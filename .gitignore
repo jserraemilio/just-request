@@ -1,0 +1,10 @@
+node_modules
+dist
+target
+gen
+.env
+.openai
+src-tauri/icons/android
+src-tauri/icons/ios
+src-tauri/icons/Square*
+src-tauri/icons/StoreLogo.png
