@@ -99,9 +99,12 @@ function App() {
   }
   const tab = (pane: string) => updatePanel(active, { pane });
   const show = (view: string) => updatePanel(active, { view });
-  const visible = tabs.order
-    .map((id) => items.find((x) => x.id === id))
-    .filter((x): x is Req => !!x);
+  const visible = useMemo(() => {
+    const requests = new Map<string, Req>(items.map((item) => [item.id, item]));
+    return tabs.order
+      .map((id) => requests.get(id))
+      .filter((x): x is Req => !!x);
+  }, [items, tabs.order]);
   const previous = visible.find((x) => x.id === tabs.history[1]);
   function closeTab(item: Req) {
     if (visible.length < 2) return;

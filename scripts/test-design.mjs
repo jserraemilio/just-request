@@ -54,8 +54,35 @@ try {
   await visit("DELETE Delete user");
   await visit("GET List products");
   assert.equal(await strip.locator("div.current").count(), 1);
-  assert.equal(await strip.locator("button[aria-pressed]").count(), 5);
-  assert.equal(await strip.getByText("Get user", { exact: true }).count(), 0);
+  assert.equal(await strip.locator("button[aria-pressed]").count(), 6);
+  assert.equal(await strip.getByText("Get user", { exact: true }).count(), 1);
+  const left = strip.getByLabel("Scroll tabs left");
+  const right = strip.getByLabel("Scroll tabs right");
+  await page.setViewportSize({ width: 820, height: 860 });
+  await left.waitFor();
+  assert.equal(await right.isVisible(), false);
+  async function scrollToEdge(arrow) {
+    await arrow.waitFor();
+    for (let i = 0; i < 4 && (await arrow.isVisible()); i++) {
+      await arrow.click();
+      await page.waitForTimeout(500);
+    }
+    await arrow.waitFor({ state: "hidden" });
+  }
+  await scrollToEdge(left);
+  await scrollToEdge(right);
+  await visit("GET Get product");
+  await visit("POST Add product");
+  await left.click();
+  await right.waitFor();
+  await capture("tab-scroll");
+  assert.ok((await left.isVisible()) && (await right.isVisible()));
+  assert.equal(await strip.locator(".current span").innerText(), "Add product");
+  await page.setViewportSize({ width: 1700, height: 860 });
+  await strip.locator(".tab-arrow").first().waitFor({ state: "detached" });
+  await button("Close Add product").click();
+  await button("Close Get product").click();
+  await page.setViewportSize({ width: 1360, height: 860 });
   await button("Close List products").click();
   assert.equal(await strip.locator(".current span").innerText(), "Delete user");
   await visit("GET Get user");

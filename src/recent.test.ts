@@ -1,13 +1,14 @@
 import { test, expect } from "vitest";
 import { startSession, visit, dismiss } from "./recent";
-test("visits preserve positions and evict only the least recently used request", () => {
-  const five = ["b", "c", "d", "e"].reduce(visit, startSession("a"));
-  const back = visit(five, "a");
-  expect(back.order).toEqual(five.order);
-  expect(visit(back, "a")).toBe(back);
-  const next = visit(back, "f");
-  expect(next.order).toEqual(["a", "c", "d", "e", "f"]);
-  expect(next.history).toEqual(["f", "a", "e", "d", "c"]);
+test("opening many requests keeps every tab in insertion order", () => {
+  const ids = Array.from({ length: 500 }, (_, i) => String(i));
+  const tabs = ids.slice(1).reduce(visit, startSession(ids[0]));
+  const back = visit(tabs, ids[0]);
+  expect(back.order).toEqual(ids);
+  expect(visit(back, ids[0])).toBe(back);
+  const next = visit(back, "new");
+  expect(next.order).toEqual([...ids, "new"]);
+  expect(next.history.slice(0, 3)).toEqual(["new", "0", "499"]);
 });
 test("closing the active request returns to the previous one, not its neighbor", () => {
   const state = ["b", "c", "a"].reduce(visit, startSession("a"));

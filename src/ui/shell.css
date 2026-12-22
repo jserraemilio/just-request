@@ -466,10 +466,11 @@
   color: var(--text);
   box-shadow: 0 1px 3px #0001;
 }
-.request-tabs {
+.tab-row {
   height: 40px;
+  min-width: 0;
   display: flex;
-  overflow: auto;
+  align-items: center;
   background: var(--panel);
   border-bottom: 1px solid var(--border);
   flex-shrink: 0;
@@ -1260,20 +1261,19 @@
 }
 
 /* Studio uses the breadcrumb's existing space, keeping the URL stationary. */
-.studio .request-tabs {
+.studio .tab-row {
   flex: 1;
   min-width: 0;
   align-items: center;
   height: 36px;
   background: transparent;
   border: 0;
-  gap: 4px;
   overscroll-behavior-x: contain;
 }
 .studio .request-tabs > div {
-  min-width: min(136px, 100%);
+  min-width: min(136px, 100cqi);
   flex: 0 1 auto;
-  max-width: 208px;
+  max-width: min(208px, 100cqi);
   border: 0;
   height: 32px;
   border-radius: 7px;
@@ -1294,9 +1294,41 @@
 .studio .request-tabs > div > button:nth-child(2) {
   color: var(--muted);
 }
-.studio .request-tabs > button {
-  flex: none;
+.tab-viewport {
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+  height: 100%;
+  container-type: inline-size;
+  flex: 1;
 }
+.tab-viewport::-webkit-scrollbar {
+  display: none;
+}
+.request-tabs {
+  display: flex;
+  width: max-content;
+  height: 100%;
+}
+.studio .request-tabs {
+  align-items: center;
+  gap: 4px;
+}
+.app .tab-row button.tab-arrow,
+.app .tab-row > button {
+  justify-content: center;
+  flex: 0 0 28px;
+  height: 28px;
+  padding: 0;
+}
+.tab-arrow:disabled {
+  visibility: hidden;
+}
+.app .tab-arrow:not(:disabled) {
+  color: var(--text);
+}
+
 .studio .request-tabs > div:focus-within {
   outline: 1px solid var(--accent);
   outline-offset: -1px;
@@ -1318,4 +1350,21 @@
     color: var(--text);
     background: color-mix(in srgb, var(--text) 10%, transparent);
   }
+}
+
+/* Fade only the edges that have more requests beyond the viewport. */
+.tab-row:has(.tab-arrow:first-child:enabled) .tab-viewport {
+  --fade-left: 24px;
+}
+.tab-row:has(.tab-arrow:last-child:enabled) .tab-viewport {
+  --fade-right: 24px;
+}
+.tab-row:has(.tab-arrow) .tab-viewport {
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    black var(--fade-left, 0px),
+    black calc(100% - var(--fade-right, 0px)),
+    transparent
+  );
 }
