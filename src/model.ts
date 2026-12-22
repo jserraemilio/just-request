@@ -35,15 +35,15 @@ export function sync(url: string, rows: Pair[]) {
   return [path.split("?")[0] + (query ? "?" + query : ""), ...hash].join("#");
 }
 export const request = (
-  group: string,
+  folderId: string,
   name = "Untitled",
   method = "GET",
   path = "",
 ) => {
   const url = path ? "https://dummyjson.com/" + path : "";
   return {
-    id: crypto.randomUUID(),
-    group,
+    id: String(crypto.randomUUID()),
+    folderId,
     name,
     method,
     url,
@@ -71,6 +71,7 @@ export const sample = [
   request("Products", "List products", "GET", "products"),
   request("Products", "Get product", "GET", "products/1"),
   request("Products", "Add product", "POST", "products/add"),
+  request("Categories", "List categories", "GET", "products/categories"),
   request("Carts", "List carts", "GET", "carts"),
   request("Posts", "List posts", "GET", "posts"),
   request("Authentication", "Sign in", "POST", "auth/login"),

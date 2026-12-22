@@ -15,23 +15,24 @@ Para compilar el binario local sin instalador, ejecuta `npm run tauri build -- -
 
 ## Uso
 
-- Pulsa My Workspace y selecciona una carpeta. Si está vacía, se abre una petición nueva. También puedes guardar directamente los ejemplos con Ctrl+S y elegir su destino.
-- Ctrl+K abre la paleta. Permite buscar peticiones, crear colecciones, duplicar, renombrar, mover y eliminar peticiones. Una colección existe mientras tenga alguna petición.
+- El nombre del proyecto abre el menú para crear, abrir, renombrar o guardar. Solo hay un proyecto activo. Crea una carpeta con el botón de la cabecera. En cada carpeta, + añade una petición y ⋯ permite crear subcarpetas, mover, renombrar o eliminar carpetas vacías.
+- Ctrl+K abre la paleta para buscar peticiones y acciones. Al abrir una segunda petición aparecen las pestañas. Arrastra para reordenarlas o usa Espacio, flechas y Espacio con el foco en una pestaña. Las pestañas y las respuestas duran hasta que cambias de proyecto o cierras la sesión.
 - Ctrl+Enter envía. Ctrl+F busca en la respuesta y toma el texto seleccionado. Ctrl+B alterna la barra lateral. En macOS también funciona Cmd.
 - Arrastra la división entre paneles para redimensionar. En Settings puedes cambiar la orientación, el tema y el color.
-- Ctrl+S guarda todas las peticiones en just-request.json mediante reemplazo atómico. Abre esa misma carpeta para recuperarlas. Las respuestas solo existen en memoria.
+- En la demo web, Ctrl+S descarga el proyecto en JSON. Para recuperarlo usa Open project. Recargar la página restaura los ejemplos.
+- En escritorio, Ctrl+S guarda el proyecto en `just-request.json` mediante reemplazo atómico. Abre esa misma carpeta para recuperarlo. Para importar una descarga web, ponla con ese nombre en una carpeta vacía. El nuevo formato no admite los antiguos archivos de colecciones.
 
 **Privacidad.** La URL, el cuerpo, los headers y los tokens se guardan en texto plano. Usa carpetas privadas fuera del control de versiones. Evita editar el archivo desde dos instancias a la vez.
 
 ## Límites
 
-Respuestas de texto UTF-8 de hasta 20 MiB, espera máxima de 60 segundos. Las redirecciones se muestran directamente. El transporte calcula Content-Length y Transfer-Encoding. Pretty interpreta JSON con JavaScript, usa Raw para conservar la representación exacta de números grandes. La demo simula las respuestas y no guarda colecciones.
+Respuestas de texto UTF-8 de hasta 20 MiB, espera máxima de 60 segundos. Las redirecciones se muestran directamente. El transporte calcula Content-Length y Transfer-Encoding. Pretty interpreta JSON con JavaScript, usa Raw para conservar la representación exacta de números grandes.
 
 ## Estructura y pruebas
 
-- src/model.ts contiene el modelo y la conversión URL ↔ parámetros. src/store.ts conecta Zustand y el puente de escritorio.
+- src/model.ts contiene el modelo y la conversión URL ↔ parámetros. src/project.ts valida la jerarquía y el formato de disco. src/store.ts conecta Zustand y el puente de escritorio.
 - src/main.tsx coordina la pantalla, atajos y mutaciones. src/ui contiene los paneles, controles shadcn/ui y Monaco.
-- src-tauri/src contiene los comandos y el acceso al workspace. src-tauri/transport aísla la red para probarla sin WebView.
+- src-tauri/src contiene los comandos y el acceso al proyecto. src-tauri/transport aísla la red para probarla sin WebView.
 
 ```sh
 npm test

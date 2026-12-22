@@ -6,43 +6,171 @@ import {
   Trash2,
   ChevronsRight,
   X,
+  Layers,
 } from "lucide-react";
+import { useState } from "react";
+import { folderPath, folderTrail, type Project, type Folder } from "../project";
 import type { Req } from "../model";
 import { Palette } from "./Palette";
 import { Button } from "./button";
-export function RequestDialog({
-  modal,
-  close,
-  commands,
-  items,
-  select,
-  r,
-  groups,
-  submit,
-}: {
+import {
+  Select,
+  SelectTrigger,
+  SelectValue,
+  SelectItem,
+  SelectContent,
+} from "./select";
+
+type Props = {
   modal: string;
   close: () => void;
   commands: Record<string, () => void>;
   items: Req[];
   select: (r: Req) => void;
-  r: Req;
-  groups: string[];
-  submit: (name: string) => void;
-}) {
+  r?: Req;
+  project: Project;
+  folder?: Folder;
+  submit: (value: string) => void;
+};
+
+function Form({ modal, folder, r, project, submit }: Props) {
+  const move = modal.startsWith("Move"),
+    danger = modal.startsWith("Delete"),
+    rename = modal.startsWith("Rename");
+  const isFolder = modal.endsWith("folder"),
+    isProject = modal.endsWith("project");
+  const item = isProject ? project : isFolder ? folder : r;
+  const label = isProject ? "Project" : isFolder ? "Folder" : "Request";
+  const [value, setValue] = useState(
+    rename
+      ? (item?.name ?? "")
+      : move
+        ? ((isFolder ? folder?.parentId : r?.folderId) ?? "")
+        : "",
+  );
+  const nonempty =
+    isFolder &&
+    danger &&
+    folder &&
+    (project.folders.some((f) => f.parentId === folder.id) ||
+      project.requests.some((x) => x.folderId === folder.id));
+  const destinations = move
+    ? project.folders.filter(
+        (f) =>
+          !isFolder ||
+          !folderTrail(project.folders, f.id).some((p) => p.id === folder?.id),
+      )
+    : [];
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (!nonempty && (move || danger || value.trim()))
+          submit(move ? value : value.trim());
+      }}
+    >
+      {danger ? (
+        <p>
+          {nonempty ? (
+            "Move the requests and subfolders out of this folder before deleting it."
+          ) : (
+            <>
+              Delete <b>{item?.name}</b>? This action can’t be undone.
+            </>
+          )}
+        </p>
+      ) : move ? (
+        <>
+          <label>Destination folder</label>
+          <Select
+            value={value}
+            onValueChange={(v) => {
+              if (v !== null) setValue(v);
+            }}
+          >
+            <SelectTrigger
+              aria-label="Destination folder"
+              className="folder-select"
+            >
+              <SelectValue>
+                {value ? folderPath(project.folders, value) : project.name}
+              </SelectValue>
+            </SelectTrigger>
+            <SelectContent
+              alignItemWithTrigger={false}
+              className="method-menu folder-options"
+            >
+              {isFolder && (
+                <SelectItem value="">{project.name} (root)</SelectItem>
+              )}
+              {destinations.map((f) => (
+                <SelectItem key={f.id} value={f.id}>
+                  {folderPath(project.folders, f.id)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </>
+      ) : (
+        <>
+          {modal === "New subfolder" && folder && (
+            <p className="mb-3">{folderPath(project.folders, folder.id)}</p>
+          )}
+          <label htmlFor="request-name">{label} name</label>
+          <input
+            id="request-name"
+            required
+            autoFocus
+            value={value}
+            onChange={(e) => setValue(e.target.value)}
+            onFocus={(e) => e.target.select()}
+            placeholder={
+              isProject
+                ? "e.g. Store API"
+                : isFolder
+                  ? "e.g. Payments"
+                  : "Request name"
+            }
+          />
+        </>
+      )}
+      <div className="dialog-actions">
+        <Dialog.Close>{nonempty ? "Close" : "Cancel"}</Dialog.Close>
+        {!nonempty && (
+          <Button
+            type="submit"
+            className="primary"
+            disabled={!move && !danger && !value.trim()}
+          >
+            {danger || move
+              ? modal
+              : rename
+                ? "Save changes"
+                : isProject
+                  ? "Create project"
+                  : "Create folder"}
+          </Button>
+        )}
+      </div>
+    </form>
+  );
+}
+export function RequestDialog(props: Props) {
+  const { modal, close, commands, items, select, project } = props;
   const palette = modal === "Commands",
-    danger = modal === "Delete request",
-    rename = modal === "Rename request",
-    move = modal === "Move to collection",
+    danger = modal.startsWith("Delete"),
     about = modal === "About";
   const Icon = danger
     ? Trash2
-    : rename
+    : modal.startsWith("Rename")
       ? Pencil
-      : move
+      : modal.startsWith("Move")
         ? FolderInput
         : about
           ? ChevronsRight
-          : FolderPlus;
+          : modal === "New project"
+            ? Layers
+            : FolderPlus;
   return (
     <Dialog.Root
       open={!!modal}
@@ -54,7 +182,7 @@ export function RequestDialog({
         <Dialog.Backdrop className={"backdrop " + (palette ? "instant" : "")} />
         <Dialog.Popup
           className={
-            "app-dialog " + (palette ? "commands " : danger ? "danger " : "")
+            "app-dialog " + (palette ? "commands" : danger ? "danger" : "")
           }
           aria-describedby={undefined}
         >
@@ -70,71 +198,14 @@ export function RequestDialog({
             <Palette
               commands={commands}
               items={items}
+              folders={project.folders}
               select={select}
               close={close}
             />
           ) : about ? (
             <p>Version 0.1.0 · Built with Tauri and React</p>
           ) : (
-            <form
-              key={modal}
-              onSubmit={(e) => {
-                e.preventDefault();
-                const name = String(
-                  new FormData(e.currentTarget).get("name") ?? "",
-                ).trim();
-                if (name || danger) submit(name);
-              }}
-            >
-              {danger ? (
-                <p>
-                  Remove <b>{r.name}</b> from {r.group}? This action can’t be
-                  undone.
-                </p>
-              ) : (
-                <>
-                  <label htmlFor="request-name">
-                    {rename ? "Request name" : "Collection name"}
-                  </label>
-                  <input
-                    id="request-name"
-                    required
-                    pattern=".*\S.*"
-                    autoFocus
-                    name="name"
-                    list={move ? "groups" : undefined}
-                    placeholder={
-                      rename
-                        ? "Name your request"
-                        : move
-                          ? "Choose or create a collection"
-                          : "e.g. Payments"
-                    }
-                    defaultValue={rename ? r.name : ""}
-                    onFocus={(e) => e.target.select()}
-                  />
-                  {move && (
-                    <datalist id="groups">
-                      {groups.map((g) => (
-                        <option key={g}>{g}</option>
-                      ))}
-                    </datalist>
-                  )}
-                </>
-              )}
-              <div className="dialog-actions">
-                <Dialog.Close>Cancel</Dialog.Close>
-                <Button type="submit" className="primary">
-                  {danger
-                    ? "Delete request"
-                    : rename
-                      ? "Save changes"
-                      : move
-                        ? "Move request"
-                        : "Create collection"}
-                </Button>
-              </div>
-            </form>
+            modal && <Form key={modal} {...props} />
           )}
           <Dialog.Close className="dialog-close" aria-label="Close">
             <X />

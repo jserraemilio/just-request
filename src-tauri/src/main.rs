@@ -1,10 +1,10 @@
 #![windows_subsystem = "windows"]
 mod http;
-mod workspace;
+mod project;
 fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
-        .manage(workspace::Directory::default())
+        .manage(project::Directory::default())
         .manage(
             transport::Client::builder()
                 .user_agent("JustRequest/0.1")
@@ -15,8 +15,8 @@ fn main() {
         )
         .invoke_handler(tauri::generate_handler![
             http::send,
-            workspace::choose,
-            workspace::save
+            project::choose,
+            project::save
         ])
         .run(tauri::generate_context!())
         .expect("Just Request");

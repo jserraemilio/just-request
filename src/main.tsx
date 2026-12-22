@@ -33,7 +33,23 @@ import {
 } from "lucide-react";
 import { invoke } from "@tauri-apps/api/core";
 import { request, parse, type Req } from "./model";
-import { choose, desktop, send, set, useWorkspace } from "./store";
+import {
+  downloadProject,
+  uploadProject,
+  choose,
+  desktop,
+  send,
+  set,
+  useProject,
+} from "./store";
+import {
+  type Project,
+  newProject,
+  folderPath,
+  folderTrail,
+  putFolder,
+  removeFolder,
+} from "./project";
 import { Sidebar } from "./ui/Sidebar";
 import { RequestPanel } from "./ui/RequestPanel";
 import { ResponsePanel } from "./ui/ResponsePanel";
@@ -45,8 +61,22 @@ function pretty(text: string) {
   }
 }
 function App() {
-  const { items, active, path, changed, answers } = useWorkspace();
-  const r = items.find((x) => x.id === active)!,
+  const { project, active, path, changed, answers, session } = useProject();
+  const { requests: items, folders } = project;
+  const [target, setTarget] = useState<string | null>(null);
+  const folder = folders.find((f) => f.id === target);
+  function manage(action: string, id: string | null = null) {
+    setTarget(id);
+    open(action);
+  }
+  function edit(data: Partial<Project>) {
+    set({ project: { ...project, ...data }, changed: true });
+  }
+  function reveal(folderId: string, tree = folders) {
+    const ids = folderTrail(tree, folderId).map((f) => f.id);
+    expand((old) => Array.from(new Set([...old, ...ids])));
+  }
+  const r = items.find((x) => x.id === active),
     answer = answers[active];
   const [filter, search] = useState(""),
     [expanded, expand] = useState(["Users", "Products"]),
@@ -58,8 +88,8 @@ function App() {
     const off = import("@tauri-apps/api/window").then(({ getCurrentWindow }) =>
       getCurrentWindow().onCloseRequested(async (e) => {
         if (
-          useWorkspace.getState().changed &&
-          !(await confirm("Close without saving workspace changes?"))
+          useProject.getState().changed &&
+          !(await confirm("Close without saving project changes?"))
         )
           e.preventDefault();
       }),
@@ -168,29 +198,81 @@ function App() {
     else patch({ hidden: !hidden });
   }
   function notify(text: string) {
-    if (text === "Copied" || text === "Workspace saved") toast.success(text);
+    if (text === "Copied" || text === "Project saved") toast.success(text);
     else toast.error(text);
   }
-  function submit(name: string) {
-    if (modal === "Delete request") {
-      const next = items.filter((x) => x !== r);
-      if (!next.length) next.push(request("Requests"));
-      set({ items: next, changed: true });
-      setTabs((t) => dismiss(t, active));
-      select(previous ?? next[0]);
-      toast.success("Request deleted");
-    } else if (modal === "New collection") {
-      add(name);
-      toast.success("Collection created");
-    } else if (modal === "Rename request") {
-      change({ name });
-      toast.success("Request renamed");
-    } else {
-      change({ group: name });
-      expand([...expanded, name]);
-      toast.success("Request moved");
+  function load(next: Project, root = "", dirty = false) {
+    const first = next.requests[0];
+    set({
+      project: next,
+      active: first?.id ?? "",
+      path: root,
+      changed: dirty,
+      answers: {},
+      session: session + 1,
+    });
+    setTabs(first ? startSession(first.id) : { order: [], history: [] });
+    setPanels({});
+    search("");
+    setMobileMenu(false);
+    setSettings(false);
+    expand(
+      first ? folderTrail(next.folders, first.folderId).map((f) => f.id) : [],
+    );
+  }
+  async function submit(value: string) {
+    try {
+      if (modal === "New project") {
+        if (
+          changed &&
+          !(await confirm("Discard unsaved changes in this project?"))
+        )
+          return;
+        load(newProject(value), "", true);
+      } else if (modal === "Rename project") {
+        edit({ name: value });
+      } else if (modal === "New folder" || modal === "New subfolder") {
+        const id = crypto.randomUUID();
+        const next = putFolder(folders, { id, name: value, parentId: target });
+        edit({ folders: next });
+        search("");
+        reveal(id, next);
+        toast.success("Folder created");
+      } else if (folder && modal === "Delete folder") {
+        edit({ folders: removeFolder(folders, items, folder.id) });
+        toast.success("Folder deleted");
+      } else if (
+        folder &&
+        (modal === "Move folder" || modal === "Rename folder")
+      ) {
+        const next = putFolder(
+          folders,
+          modal === "Move folder"
+            ? { ...folder, parentId: value || null }
+            : { ...folder, name: value },
+        );
+        edit({ folders: next });
+        reveal(folder.id, next);
+      } else if (r && modal === "Delete request") {
+        const next = items.filter((x) => x !== r);
+        edit({ requests: next });
+        setTabs((t) => dismiss(t, active));
+        if (next.length) select(previous ?? next[0]);
+        else set({ active: "" });
+        toast.success("Request deleted");
+      } else if (r && modal === "Rename request") {
+        change({ name: value });
+        toast.success("Request renamed");
+      } else if (r && modal === "Move request") {
+        change({ folderId: value });
+        reveal(value);
+        search("");
+        toast.success("Request moved");
+      }
+      open("");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : String(e));
     }
-    open("");
   }
   function drag(e: React.PointerEvent<HTMLDivElement>) {
     if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
@@ -214,69 +296,83 @@ function App() {
     [answer, raw],
   );
   function change(data: Partial<Req>) {
-    set({
-      items: items.map((x) => (x === r ? { ...x, ...data } : x)),
-      changed: true,
-    });
+    edit({ requests: items.map((x) => (x === r ? { ...x, ...data } : x)) });
   }
   function select(x: Req) {
     set({ active: x.id });
     setMobileMenu(false);
     setSettings(false);
     setTabs((t) => visit(t, x.id));
-    if (!expanded.includes(x.group)) expand([...expanded, x.group]);
+    reveal(x.folderId);
     open("");
   }
-  function add(group = r.group) {
-    const x = request(group);
-    set({ items: [...items, x], changed: true });
+  function add(folderId = r?.folderId ?? folders[0]?.id) {
+    if (!folderId) {
+      manage("New folder");
+      return;
+    }
+    const x = request(folderId);
+    const taken = new Set(
+      items.filter((r) => r.folderId === folderId).map((r) => r.name),
+    );
+    for (let i = 2; taken.has(x.name); i++) x.name = "Untitled " + i;
+    edit({ requests: [...items, x] });
     select(x);
     search("");
   }
   const mutation = useMutation({
     mutationFn: send,
+    onMutate: () => session,
     gcTime: 0,
-    onSuccess: (data, x) => {
+    onSuccess: (data, x, origin) => {
+      if (origin !== useProject.getState().session) return;
       set((s) => ({ answers: { ...s.answers, [x.id]: data } }));
       updatePanel(x.id, { view: "Body" });
     },
     onError: (e) => notify(String(e)),
   });
   function run() {
+    if (!r) return;
     if (!mutation.isPending && r.url) mutation.mutate(r);
     else if (!r.url) notify("Enter a URL");
   }
-  async function workspace(save = false) {
+  async function projectFile(save = false) {
     try {
       if (!desktop) {
-        notify("Disk workspaces are available in the desktop app");
+        if (save) {
+          downloadProject(project);
+          set({ changed: false });
+          toast.success("Project exported");
+          return;
+        }
+        const imported = await uploadProject();
+        if (
+          imported &&
+          (!changed || (await confirm("Discard unsaved changes?")))
+        )
+          load(imported);
         return;
       }
-      if (!save && changed && !(await confirm("Discard unsaved changes?")))
-        return;
       let root = path;
       if (!root || !save) {
         const data = await choose();
         if (!data) return;
-        root = data.path;
         if (!save) {
-          const list = data.items.length ? data.items : [request("Requests")];
-          set({ items: list, path: root, answers: {}, changed: false });
-          setTabs(startSession(list[0].id));
-          setPanels({});
-          select(list[0]);
+          if (!changed || (await confirm("Discard unsaved changes?")))
+            load(data.project, data.path);
           return;
         }
+        root = data.path;
         if (
-          data.items.length &&
-          !(await confirm("Replace the requests in this workspace?"))
+          data.exists &&
+          !(await confirm("Replace the project saved in this folder?"))
         )
           return;
       }
-      await invoke("save", { path: root, items });
-      if (useWorkspace.getState().items === items)
+      await invoke("save", { path: root, project });
+      if (useProject.getState().project === project)
         set({ path: root, changed: false });
-      notify("Workspace saved");
+      toast.success("Project saved");
     } catch (e) {
       notify(String(e));
     }
@@ -305,7 +401,7 @@ function App() {
       const actions: Record<string, () => void> = {
         k: () => open("Commands"),
         ...(previous ? { Tab: () => select(previous) } : {}),
-        s: () => workspace(true),
+        s: () => projectFile(true),
         Enter: run,
         b: toggleSidebar,
         ...(answer ? { f: find } : {}),
@@ -320,7 +416,7 @@ function App() {
     window.addEventListener("keydown", key, true);
     return () => window.removeEventListener("keydown", key, true);
   });
-  const groups = [...new Set(items.map((x) => x.group))];
+
   const commands: Record<string, () => void> = {
     "New request": () => add(),
     ...(previous
@@ -329,18 +425,24 @@ function App() {
           "Close other tabs": () => setTabs(startSession(active)),
         }
       : {}),
-    "New collection": () => open("New collection"),
-    "Rename request": () => open("Rename request"),
-    "Move to collection": () => open("Move to collection"),
-    "Duplicate request": () => {
-      const x = { ...r, id: crypto.randomUUID(), name: r.name + " copy" };
-      set({ items: [...items, x], changed: true });
-      select(x);
-    },
-    "Delete request": () => open("Delete request"),
-    "Send request": run,
-    "Open workspace": () => workspace(),
-    "Save workspace": () => workspace(true),
+    "New project": () => manage("New project"),
+    "Rename project": () => manage("Rename project"),
+    "New folder": () => manage("New folder"),
+    ...(r
+      ? {
+          "Rename request": () => open("Rename request"),
+          "Move request": () => open("Move request"),
+          "Duplicate request": () => {
+            const x = { ...r, id: crypto.randomUUID(), name: r.name + " copy" };
+            edit({ requests: [...items, x] });
+            select(x);
+          },
+          "Delete request": () => open("Delete request"),
+          "Send request": run,
+        }
+      : {}),
+    "Open project": () => projectFile(),
+    "Save project": () => projectFile(true),
     "Toggle sidebar": toggleSidebar,
     "Switch layout": () => layout(!side),
     Appearance: openSettings,
@@ -356,6 +458,8 @@ function App() {
   const strip = (
     <RequestTabs
       visible={visible}
+      folders={folders}
+      reorder={(order) => setTabs((t) => ({ ...t, order }))}
       active={active}
       select={select}
       close={closeTab}
@@ -414,120 +518,139 @@ function App() {
         )}
         {(!hidden || mobileMenu) && (
           <Sidebar
-            path={path}
+            key={session}
+            project={project}
+            active={active}
+            manage={manage}
             commands={commands}
             filter={filter}
             search={search}
-            groups={groups}
-            items={items}
             expanded={expanded}
             expand={expand}
             add={add}
             select={select}
-            r={r}
           />
         )}
         <main inert={settings && workbench}>
-          {workbench && strip}
-          <div className="crumb">
-            {!workbench && visible.length > 1 ? (
-              strip
-            ) : (
-              <>
-                <Folder />
-                <span title={r.group} className="truncate">
-                  {r.group}
-                </span>
-                <ChevronRight />
-                <button
-                  className="request-name"
-                  onClick={commands["Rename request"]}
-                >
-                  <span className="truncate">{r.name}</span>
-                </button>
-                <div className="flex-1" />
-              </>
-            )}
-            <button className="save" onClick={commands["Save workspace"]}>
-              <Save />
-              Save{changed ? " •" : ""}
-            </button>
-            <RequestActions commands={commands} />
-          </div>
-          <div className="address">
-            <div>
-              <MethodSelect
-                value={r.method}
-                onChange={(method) => change({ method })}
-              />
-              <input
-                placeholder="Enter request URL"
-                value={r.url}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") run();
-                }}
-                onChange={(e) =>
-                  change({
-                    url: e.target.value,
-                    params: parse(e.target.value, r.params),
-                  })
-                }
-              />
+          {!r ? (
+            <div className="empty-response">
+              <Folder />
+              <b>{project.name}</b>
+              <button
+                className="primary"
+                onClick={() => (folders.length ? add() : manage("New folder"))}
+              >
+                {folders.length ? "New request" : "Create first folder"}
+              </button>
+              <button onClick={commands["Save project"]}>Save project</button>
             </div>
-            <Button
-              className="primary send"
-              size="icon"
-              title="Send request (Ctrl+Enter)"
-              aria-label={
-                mutation.isPending ? "Sending request" : "Send request"
-              }
-              aria-busy={mutation.isPending}
-              disabled={mutation.isPending}
-              onClick={run}
-            >
-              {mutation.isPending ? (
-                <LoaderCircle className="animate-spin" />
-              ) : (
-                <SendHorizontal />
-              )}
-            </Button>
-          </div>
-          <div className={"panes " + (split ? "split" : "")}>
-            <RequestPanel
-              r={r}
-              active={active}
-              pane={pane}
-              tab={tab}
-              change={change}
-              ratio={ratio}
-              light={light}
-              wrap={wrap}
-            />
-            <div
-              className="grip"
-              role="separator"
-              title="Drag to resize"
-              onPointerDown={(e) =>
-                e.currentTarget.setPointerCapture(e.pointerId)
-              }
-              onPointerMove={drag}
-              onPointerUp={() => patch({ [ratioKey]: ratio })}
-            />
-            <ResponsePanel
-              answer={answer}
-              active={active}
-              view={view}
-              show={show}
-              light={light}
-              wrap={wrap}
-              raw={raw}
-              toggle={toggle}
-              soft={(v) => patch({ wrap: v })}
-              find={find}
-              notify={notify}
-              formatted={formatted}
-            />
-          </div>
+          ) : (
+            <>
+              {workbench && strip}
+              <div className="crumb">
+                {!workbench && visible.length > 1 ? (
+                  strip
+                ) : (
+                  <>
+                    <Folder />
+                    <span
+                      title={folderPath(folders, r.folderId)}
+                      className="truncate"
+                    >
+                      {folderPath(folders, r.folderId)}
+                    </span>
+                    <ChevronRight />
+                    <button
+                      className="request-name"
+                      onClick={commands["Rename request"]}
+                    >
+                      <span className="truncate">{r.name}</span>
+                    </button>
+                    <div className="flex-1" />
+                  </>
+                )}
+                <button className="save" onClick={commands["Save project"]}>
+                  <Save />
+                  Save{changed ? " •" : ""}
+                </button>
+                <RequestActions commands={commands} />
+              </div>
+              <div className="address">
+                <div>
+                  <MethodSelect
+                    value={r.method}
+                    onChange={(method) => change({ method })}
+                  />
+                  <input
+                    placeholder="Enter request URL"
+                    value={r.url}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") run();
+                    }}
+                    onChange={(e) =>
+                      change({
+                        url: e.target.value,
+                        params: parse(e.target.value, r.params),
+                      })
+                    }
+                  />
+                </div>
+                <Button
+                  className="primary send"
+                  size="icon"
+                  title="Send request (Ctrl+Enter)"
+                  aria-label={
+                    mutation.isPending ? "Sending request" : "Send request"
+                  }
+                  aria-busy={mutation.isPending}
+                  disabled={mutation.isPending}
+                  onClick={run}
+                >
+                  {mutation.isPending ? (
+                    <LoaderCircle className="animate-spin" />
+                  ) : (
+                    <SendHorizontal />
+                  )}
+                </Button>
+              </div>
+              <div className={"panes " + (split ? "split" : "")}>
+                <RequestPanel
+                  r={r}
+                  active={active}
+                  pane={pane}
+                  tab={tab}
+                  change={change}
+                  ratio={ratio}
+                  light={light}
+                  wrap={wrap}
+                />
+                <div
+                  className="grip"
+                  role="separator"
+                  title="Drag to resize"
+                  onPointerDown={(e) =>
+                    e.currentTarget.setPointerCapture(e.pointerId)
+                  }
+                  onPointerMove={drag}
+                  onPointerUp={() => patch({ [ratioKey]: ratio })}
+                />
+                <ResponsePanel
+                  answer={answer}
+                  active={active}
+                  view={view}
+                  show={show}
+                  light={light}
+                  wrap={wrap}
+                  raw={raw}
+                  toggle={toggle}
+                  soft={(v) => patch({ wrap: v })}
+                  find={find}
+                  notify={notify}
+                  formatted={formatted}
+                />
+              </div>
+            </>
+          )}
         </main>
         {settings && (
           <Preferences
@@ -551,12 +674,12 @@ function App() {
       <footer>
         <span className="connection">
           <i />
-          {desktop ? path || "Local workspace" : "Simulated responses"}
+          {desktop ? path || "Local project" : "Simulated responses"}
         </span>
         <button
           className="keyboard-hint"
           onClick={run}
-          disabled={mutation.isPending || (settings && workbench)}
+          disabled={!r || mutation.isPending || (settings && workbench)}
         >
           <Keyboard />
           Ctrl ↵ &nbsp; Send request
@@ -570,7 +693,8 @@ function App() {
         items={items}
         select={select}
         r={r}
-        groups={groups}
+        project={project}
+        folder={folder}
         submit={submit}
       />
       <Toaster

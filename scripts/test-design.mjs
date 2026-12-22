@@ -50,6 +50,20 @@ try {
   await visit("GET List users");
   assert.equal((await address.boundingBox()).y, top);
   await capture("studio-tabs");
+  const names = () =>
+    strip.locator("button[aria-pressed] span").allTextContents();
+  const dragFrom = await strip
+    .getByText("List users", { exact: true })
+    .boundingBox();
+  const dragTo = await strip
+    .getByText("Create user", { exact: true })
+    .boundingBox();
+  await page.mouse.move(dragFrom.x + 10, dragFrom.y + 5);
+  await page.mouse.down();
+  await page.mouse.move(dragTo.x + 20, dragTo.y + 5, { steps: 20 });
+  await page.mouse.up();
+  assert.deepEqual(await names(), ["Get user", "Create user", "List users"]);
+  await capture("sorted-tabs");
   await visit("PUT Update user");
   await visit("DELETE Delete user");
   await visit("GET List products");
@@ -71,6 +85,21 @@ try {
   }
   await scrollToEdge(left);
   await scrollToEdge(right);
+  // Drag beyond the visible tabs without releasing the pointer.
+  const viewport = await strip.locator(".tab-viewport").boundingBox();
+  const last = await strip.locator(".current span").boundingBox();
+  await page.mouse.move(last.x + 10, last.y + 5);
+  await page.mouse.down();
+  await page.mouse.move(viewport.x + 4, viewport.y + 15, { steps: 24 });
+  await left.waitFor({ state: "hidden" });
+  await page.mouse.up();
+  assert.equal((await names())[0], "List products");
+  await strip.locator("button[aria-pressed]").first().focus();
+  for (const key of ["Space", "ArrowRight", "Space"]) {
+    await page.keyboard.press(key);
+    await page.waitForTimeout(220);
+  }
+  assert.equal((await names())[1], "List products");
   await visit("GET Get product");
   await visit("POST Add product");
   await left.click();
@@ -110,18 +139,42 @@ try {
   await button("Layout").click();
   await capture("layout");
   await page.keyboard.press("Escape");
-  await button("New collection").click();
-  await capture("collection");
-  await page.getByLabel("Collection name").fill("Payments");
-  await button("Create collection").click();
-  await page.getByText("Collection created").waitFor();
+  await button("New folder").click();
+  await capture("folder");
+  await page.getByLabel("Folder name").fill("Payments");
+  await button("Create folder").click();
+  await page.getByText("Folder created").waitFor();
   await capture("toast");
+  await button("Folder actions for Payments").click();
+  await page.getByRole("menuitem", { name: "New subfolder" }).click();
+  await page.getByLabel("Folder name").fill("Refunds");
+  await button("Create folder").click();
+  await button("New request in Refunds").click();
   await button("Request actions").click();
   await capture("actions");
   await page.getByRole("menuitem", { name: "Rename request" }).click();
   await page.getByLabel("Request name").fill("List transactions");
   await button("Save changes").click();
   await page.getByText("Request renamed").waitFor();
+  await capture("nested");
+  const exported = page.waitForEvent("download");
+  await page.keyboard.press("Control+s");
+  const file = await exported;
+  await file.saveAs("out/design/fixture.json");
+  await button("Project actions").click();
+  await page.getByRole("menuitem", { name: "New project" }).click();
+  await page.getByLabel("Project name").fill("Empty API");
+  await button("Create project").click();
+  await button("Create first folder").waitFor();
+  assert.equal(await page.locator("aside .item").count(), 0);
+  await button("Project actions").click();
+  const chooser = page.waitForEvent("filechooser");
+  await page.getByRole("menuitem", { name: "Open project" }).click();
+  page.once("dialog", (d) => d.accept());
+  await (await chooser).setFiles("out/design/fixture.json");
+  await button("Payments").click();
+  await button("Refunds").click();
+  await visit("GET List transactions");
   await page.keyboard.press("Control+k");
   await capture("palette");
   await page.keyboard.press("Escape");

@@ -38,7 +38,6 @@ footer,
 nav,
 .address,
 .address > div,
-.sidebar-heading,
 label:where(:not(.monaco-editor *)),
 .metrics,
 button:where(:not(.monaco-editor *)),
@@ -126,8 +125,6 @@ small {
   padding: 2px 5px;
 }
 .palette kbd,
-.workspace svg:last-child,
-.sidebar-heading button:first-child,
 header button:nth-last-child(2),
 .groupRow small {
   margin-left: auto;
@@ -140,28 +137,10 @@ aside {
   border-right: 1px solid var(--border);
   padding: 12px;
 }
-.workspace,
 .groupRow,
 .crumb .request-name {
   font-weight: 550;
   color: var(--text);
-}
-.workspace {
-  border: 1px solid var(--border);
-  padding: 11px;
-  overflow: hidden;
-}
-.workspace svg:first-child {
-  color: var(--accent);
-}
-.sidebar-heading {
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 1px;
-  font-weight: 600;
-  color: var(--muted);
-  margin: 18px 0 7px 6px;
-  gap: 0;
 }
 aside label {
   margin-bottom: 13px;
@@ -197,7 +176,7 @@ label:focus-within,
 .item b {
   font-size: 10px;
   width: 42px;
-  text-align: right;
+  text-align: left;
   flex-shrink: 0;
 }
 .selected {

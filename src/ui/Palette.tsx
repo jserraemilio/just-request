@@ -1,3 +1,4 @@
+import { folderPath, type Folder } from "../project";
 import { Autocomplete } from "@base-ui/react/autocomplete";
 import {
   Search,
@@ -27,14 +28,14 @@ const icons: Record<string, typeof Command> = {
   "New request": Plus,
   "Previous request": ArrowLeftRight,
   "Close other tabs": ListX,
-  "New collection": FolderPlus,
+  "New folder": FolderPlus,
   "Rename request": Pencil,
   "Duplicate request": Copy,
-  "Move to collection": FolderInput,
+  "Move request": FolderInput,
   "Delete request": Trash2,
   "Send request": SendHorizontal,
-  "Save workspace": Save,
-  "Open workspace": FolderOpen,
+  "Save project": Save,
+  "Open project": FolderOpen,
   "Toggle sidebar": PanelLeft,
   "Switch layout": Columns2,
   Appearance: Paint,
@@ -46,11 +47,13 @@ const icons: Record<string, typeof Command> = {
 export function Palette({
   commands,
   items,
+  folders,
   select,
   close,
 }: {
   commands: Record<string, () => void>;
   items: Req[];
+  folders: Folder[];
   select: (r: Req) => void;
   close: () => void;
 }) {
@@ -67,7 +70,7 @@ export function Palette({
     ...items.map((r) => ({
       id: r.id,
       icon: FileText,
-      label: [r.method, r.group, "/", r.name].join(" "),
+      label: [r.method, folderPath(folders, r.folderId), "/", r.name].join(" "),
       run: () => select(r),
     })),
   ];

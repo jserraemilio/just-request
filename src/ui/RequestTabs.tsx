@@ -2,8 +2,95 @@ import { ChevronLeft, ChevronRight, Plus, X } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
 import type { Req } from "../model";
 
+import {
+  DndContext,
+  closestCenter,
+  PointerSensor,
+  KeyboardSensor,
+  useSensors,
+  useSensor,
+} from "@dnd-kit/core";
+import {
+  SortableContext,
+  useSortable,
+  sortableKeyboardCoordinates,
+  horizontalListSortingStrategy,
+  arrayMove,
+} from "@dnd-kit/sortable";
+import { restrictToHorizontalAxis } from "@dnd-kit/modifiers";
+import { CSS } from "@dnd-kit/utilities";
+import { folderPath, type Folder } from "../project";
+
+function SortableTab({
+  item,
+  selected,
+  title,
+  activate,
+  close,
+  rename,
+}: {
+  item: Req;
+  selected: boolean;
+  title: string;
+  activate: () => void;
+  close?: () => void;
+  rename: () => void;
+}) {
+  const {
+    setNodeRef,
+    setActivatorNodeRef,
+    attributes,
+    listeners,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({ id: item.id });
+  return (
+    <div
+      ref={setNodeRef}
+      className={selected ? "current" : ""}
+      data-dragging={isDragging || undefined}
+      style={{
+        transform: CSS.Translate.toString(transform),
+        transition: matchMedia("(prefers-reduced-motion: reduce)").matches
+          ? "none"
+          : transition,
+      }}
+      onMouseDown={(e) => {
+        if (e.button === 1) e.preventDefault();
+      }}
+      onAuxClick={(e) => {
+        if (e.button === 1) close?.();
+      }}
+    >
+      <button
+        {...attributes}
+        {...listeners}
+        ref={setActivatorNodeRef}
+        title={title}
+        aria-pressed={selected}
+        onClick={activate}
+        onDoubleClick={rename}
+      >
+        <b className={item.method}>{item.method}</b>
+        <span className="truncate">{item.name}</span>
+      </button>
+      {close && (
+        <button
+          aria-label={"Close " + item.name}
+          title="Close tab"
+          onClick={close}
+        >
+          <X />
+        </button>
+      )}
+    </div>
+  );
+}
 export function RequestTabs({
   visible,
+  folders,
+  reorder,
   active,
   select,
   close,
@@ -11,13 +98,22 @@ export function RequestTabs({
   rename,
 }: {
   visible: Req[];
+  folders: Folder[];
+  reorder: (order: string[]) => void;
   active: string;
   select: (r: Req) => void;
   close: (r: Req) => void;
   add: () => void;
   rename: () => void;
 }) {
-  const current = useRef<HTMLDivElement>(null);
+  const ids = visible.map((r) => r.id);
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+    }),
+  );
+
   const viewport = useRef<HTMLDivElement>(null);
   const create = useRef<HTMLButtonElement>(null);
   const track = useRef<HTMLDivElement>(null);
@@ -52,7 +148,9 @@ export function RequestTabs({
     return () => observer.disconnect();
   }, []);
   useLayoutEffect(() => {
-    current.current?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    track.current
+      ?.querySelector(".current")
+      ?.scrollIntoView({ block: "nearest", inline: "nearest" });
     edges(viewport.current!);
   }, [active, overflow]);
 
@@ -82,45 +180,44 @@ export function RequestTabs({
         ref={viewport}
         onScroll={(e) => edges(e.currentTarget)}
       >
-        <div className="request-tabs" ref={track}>
-          {visible.map((x) => {
-            const selected = x.id === active;
-            const title =
-              [x.group, x.name].join(" / ") + "\n" + x.method + " " + x.url;
-            return (
-              <div
-                key={x.id}
-                ref={selected ? current : null}
-                className={selected ? "current" : ""}
-                onMouseDown={(e) => {
-                  if (e.button === 1) e.preventDefault();
-                }}
-                onAuxClick={(e) => {
-                  if (e.button === 1 && visible.length > 1) close(x);
-                }}
-              >
-                <button
-                  title={title}
-                  aria-pressed={selected}
-                  onClick={() => select(x)}
-                  onDoubleClick={rename}
-                >
-                  <b className={x.method}>{x.method}</b>
-                  <span className="truncate">{x.name}</span>
-                </button>
-                {visible.length > 1 && (
-                  <button
-                    aria-label={"Close " + x.name}
-                    title="Close tab"
-                    onClick={() => close(x)}
-                  >
-                    <X />
-                  </button>
-                )}
-              </div>
-            );
-          })}
-        </div>
+        <DndContext
+          sensors={sensors}
+          collisionDetection={closestCenter}
+          modifiers={[restrictToHorizontalAxis]}
+          onDragEnd={({ active, over }) => {
+            if (!over || active.id === over.id) return;
+            const from = ids.indexOf(String(active.id)),
+              to = ids.indexOf(String(over.id));
+            if (from !== -1 && to !== -1) reorder(arrayMove(ids, from, to));
+          }}
+        >
+          <div className="request-tabs" ref={track}>
+            <SortableContext
+              items={ids}
+              strategy={horizontalListSortingStrategy}
+            >
+              {visible.map((x) => (
+                <SortableTab
+                  key={x.id}
+                  item={x}
+                  selected={x.id === active}
+                  title={
+                    folderPath(folders, x.folderId) +
+                    " / " +
+                    x.name +
+                    "\n" +
+                    x.method +
+                    " " +
+                    x.url
+                  }
+                  activate={() => select(x)}
+                  close={visible.length > 1 ? () => close(x) : undefined}
+                  rename={rename}
+                />
+              ))}
+            </SortableContext>
+          </div>
+        </DndContext>
       </div>
       <button ref={create} title="New request" onClick={add}>
         <Plus />

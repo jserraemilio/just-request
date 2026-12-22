@@ -85,14 +85,6 @@
   padding: 12px 10px 6px;
   background: color-mix(in srgb, var(--panel) 80%, var(--bg));
 }
-.app .workspace {
-  padding: 8px 9px;
-  border-radius: 8px;
-  background: var(--panel);
-  font-weight: 580;
-  box-shadow: 0 1px 2px #0000000d;
-}
-.workspace-icon,
 .dialog-symbol {
   display: grid;
   place-items: center;
@@ -100,27 +92,6 @@
   height: 25px;
   background: var(--tint);
   border-radius: 6px;
-}
-.app .workspace-icon svg.lucide {
-  width: 15px;
-  height: 15px;
-  margin: 0;
-  color: var(--accent);
-}
-.app .workspace > svg:last-child {
-  color: var(--muted);
-}
-.app .sidebar-heading {
-  margin: 14px 0 6px 9px;
-  font-size: 10px;
-  letter-spacing: 1.15px;
-  font-weight: 650;
-}
-.sidebar-heading button:last-child {
-  background: var(--tint);
-  color: var(--accent);
-  padding: 5px;
-  margin-left: 4px;
 }
 .app aside label {
   height: 31px;
@@ -1028,7 +999,6 @@
 }
 @media (hover: hover) and (pointer: fine) {
   .app .item:hover:not(.selected),
-  .app .workspace:hover,
   .app .response nav button:nth-last-child(-n + 4):hover {
     background: color-mix(in srgb, var(--text) 6%, transparent);
   }
@@ -1255,9 +1225,6 @@
   .app .connection {
     font-size: 10px;
   }
-  .app .sidebar-heading {
-    font-size: 10px;
-  }
 }
 
 /* Studio uses the breadcrumb's existing space, keeping the URL stationary. */
@@ -1367,4 +1334,129 @@
     black calc(100% - var(--fade-right, 0px)),
     transparent
   );
+}
+/* One project per tree. A folder owns its actions at every nesting level. */
+.app aside {
+  padding-top: 7px;
+}
+.project-bar,
+.folder-row {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+.project-bar {
+  height: 43px;
+  flex-shrink: 0;
+  gap: 1px;
+  margin-bottom: 7px;
+}
+.project-bar button:first-child {
+  min-width: 0;
+  color: var(--text);
+  font-weight: 620;
+  letter-spacing: -0.25px;
+  gap: 7px;
+  margin-right: auto;
+}
+.project-bar button:first-child svg:first-child {
+  color: var(--accent);
+}
+.app .project-bar button:first-child svg:last-child {
+  width: 13px;
+  color: var(--muted);
+}
+.project-bar button[aria-pressed="true"] {
+  color: var(--accent);
+}
+.app aside .tree-filter {
+  padding-right: 2px;
+  margin: 0 2px 8px;
+}
+.tree {
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+}
+.folder-row {
+  padding-left: var(--indent);
+}
+.app .folder-row .groupRow {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  gap: 7px;
+}
+.folder-row > button:not(:first-child) {
+  padding: 4px;
+  flex: none;
+}
+.app .folder-row > button:not(:first-child) svg {
+  width: 14px;
+}
+.app .tree .item {
+  padding-left: calc(30px + var(--indent));
+  gap: 7px;
+}
+.app .tree .item::before {
+  left: calc(13px + var(--indent));
+}
+.app .tree .item b {
+  text-align: left;
+  width: 46px;
+}
+.app .empty-folder {
+  margin-left: calc(23px + var(--indent));
+  font-size: 12px;
+}
+.app .app-dialog .folder-select {
+  width: 100%;
+  height: 39px;
+  background: var(--bg);
+  border-color: var(--border);
+  color: var(--text);
+  font-size: 13px;
+}
+.app .folder-options {
+  max-width: min(360px, 85vw);
+}
+.app .folder-options [data-slot="select-item"] span {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.app .folder-options [data-slot="select-item"] {
+  padding-right: 32px;
+}
+.app .project-menu [role="menuitem"]:last-child:not(.destructive) {
+  color: inherit;
+  margin: 0;
+}
+.app
+  .project-menu
+  [role="menuitem"]:last-child:not(.destructive)[data-highlighted] {
+  background: var(--tint);
+}
+.request-tabs > div > button:first-child {
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+}
+.app .request-tabs > div[data-dragging] {
+  position: relative;
+  z-index: 2;
+  background: var(--raised);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.app .request-tabs > div[data-dragging] > button {
+  cursor: grabbing;
+}
+@media (hover: hover) and (pointer: fine) {
+  .folder-row:not(
+      :hover,
+      :focus-within,
+      :has([aria-expanded="true"]:last-child)
+    )
+    > button:not(:first-child) {
+    opacity: 0;
+  }
 }

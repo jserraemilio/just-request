@@ -1,15 +1,17 @@
 import { create } from "zustand";
 import { invoke, isTauri } from "@tauri-apps/api/core";
-import { parse, demo, sample, type Req, type Reply } from "./model";
+import { type Project, example, readProject, newProject } from "./project";
+import { demo, sample, type Req, type Reply } from "./model";
 export const desktop = isTauri();
-export const useWorkspace = create(() => ({
-  items: sample,
-  active: sample[0].id,
+export const useProject = create(() => ({
+  project: example,
+  session: 0,
+  active: String(sample[0].id),
   path: "",
   changed: false,
   answers: desktop ? ({} as Record<string, Reply>) : { [sample[0].id]: demo },
 }));
-export const set = useWorkspace.setState;
+export const set = useProject.setState;
 export async function send(r: Req): Promise<Reply> {
   if (!desktop) {
     await new Promise((resolve) => setTimeout(resolve, 300));
@@ -36,30 +38,42 @@ export async function send(r: Req): Promise<Reply> {
   });
 }
 export async function choose() {
-  const data = await invoke<{ path: string; items: Req[] } | null>("choose");
-  if (!data) return false;
-  if (
-    !Array.isArray(data.items) ||
-    data.items.some(
-      (x) =>
-        !x ||
-        !["name", "group", "url", "method", "id", "body", "token"].every(
-          (k) => typeof x[k as keyof Req] === "string",
-        ) ||
-        ![x.params, x.headers].every(
-          (a) =>
-            Array.isArray(a) &&
-            a.every(
-              (p) =>
-                p &&
-                typeof p.key === "string" &&
-                typeof p.value === "string" &&
-                typeof p.on === "boolean",
-            ),
-        ),
-    )
-  )
-    throw Error("Invalid workspace file");
-  for (const item of data.items) item.params = parse(item.url, item.params);
-  return data;
+  const data = await invoke<{
+    path: string;
+    project: unknown;
+    exists: boolean;
+  } | null>("choose");
+  if (!data) return null;
+  const fallback = data.path.split(/[\\/]/).pop() || "My project";
+  return {
+    path: data.path,
+    exists: data.exists,
+    project: data.exists ? readProject(data.project) : newProject(fallback),
+  };
+}
+export function downloadProject(project: Project) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(
+    new Blob([JSON.stringify(project, null, 2)], { type: "application/json" }),
+  );
+  a.download = project.name.replace(/[^\p{L}\p{N}_. -]/gu, "_") + ".json";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+}
+export function uploadProject() {
+  return new Promise<Project | null>((resolve, reject) => {
+    const input = document.createElement("input");
+    input.type = "file";
+    input.accept = ".json,application/json";
+    input.oncancel = () => resolve(null);
+    input.onchange = async () => {
+      try {
+        const file = input.files?.[0];
+        resolve(file ? readProject(JSON.parse(await file.text())) : null);
+      } catch (err) {
+        reject(err);
+      }
+    };
+    input.click();
+  });
 }

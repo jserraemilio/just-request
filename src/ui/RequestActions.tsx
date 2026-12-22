@@ -16,7 +16,7 @@ export function RequestActions({
             {[
               { label: "Rename request", icon: Pencil },
               { label: "Duplicate request", icon: Copy },
-              { label: "Move to collection", icon: FolderInput },
+              { label: "Move request", icon: FolderInput },
               { label: "Delete request", icon: Trash2 },
             ].map(({ label, icon: Icon }) => (
               <Menu.Item key={label} onClick={commands[label]}>
