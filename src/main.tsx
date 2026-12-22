@@ -7,6 +7,7 @@ import {
   QueryClientProvider,
   useMutation,
 } from "@tanstack/react-query";
+import { startSession, visit, dismiss } from "./recent";
 import { RequestTabs } from "./ui/RequestTabs";
 import { RequestDialog } from "./ui/RequestDialog";
 import { Preferences, type Prefs } from "./ui/Preferences";
@@ -49,8 +50,6 @@ function App() {
     answer = answers[active];
   const [filter, search] = useState(""),
     [expanded, expand] = useState(["Users", "Products"]),
-    [pane, tab] = useState("Params"),
-    [view, show] = useState("Body"),
     [modal, open] = useState(""),
     [settings, setSettings] = useState(false),
     [raw, toggle] = useState(false);
@@ -87,7 +86,28 @@ function App() {
       : new URLSearchParams(location.search).get("ui") === "workbench",
   );
   const [startPage, startAt] = useState("Appearance");
-  const [tabs, setTabs] = useState([active]);
+  const [tabs, setTabs] = useState(() => startSession(active));
+  const [panels, setPanels] = useState<
+    Record<string, { pane?: string; view?: string }>
+  >({});
+  const { pane = "Params", view = "Body" } = panels[active] ?? {};
+  function updatePanel(id: string, patch: { pane?: string; view?: string }) {
+    setPanels((current) => ({
+      ...current,
+      [id]: { ...current[id], ...patch },
+    }));
+  }
+  const tab = (pane: string) => updatePanel(active, { pane });
+  const show = (view: string) => updatePanel(active, { view });
+  const visible = tabs.order
+    .map((id) => items.find((x) => x.id === id))
+    .filter((x): x is Req => !!x);
+  const previous = visible.find((x) => x.id === tabs.history[1]);
+  function closeTab(item: Req) {
+    if (visible.length < 2) return;
+    setTabs((t) => dismiss(t, item.id));
+    if (item.id === active && previous) select(previous);
+  }
   const [mobileMenu, setMobileMenu] = useState(false);
   const [narrow, setNarrow] = useState(() => innerWidth <= 950);
   useEffect(() => {
@@ -153,7 +173,8 @@ function App() {
       const next = items.filter((x) => x !== r);
       if (!next.length) next.push(request("Requests"));
       set({ items: next, changed: true });
-      select(next[0]);
+      setTabs((t) => dismiss(t, active));
+      select(previous ?? next[0]);
       toast.success("Request deleted");
     } else if (modal === "New collection") {
       add(name);
@@ -199,9 +220,8 @@ function App() {
     set({ active: x.id });
     setMobileMenu(false);
     setSettings(false);
-    setTabs((t) => (t.includes(x.id) ? t : [...t, x.id]));
+    setTabs((t) => visit(t, x.id));
     if (!expanded.includes(x.group)) expand([...expanded, x.group]);
-    show("Body");
     open("");
   }
   function add(group = r.group) {
@@ -209,14 +229,13 @@ function App() {
     set({ items: [...items, x], changed: true });
     select(x);
     search("");
-    tab("Params");
   }
   const mutation = useMutation({
     mutationFn: send,
     gcTime: 0,
     onSuccess: (data, x) => {
       set((s) => ({ answers: { ...s.answers, [x.id]: data } }));
-      show("Body");
+      updatePanel(x.id, { view: "Body" });
     },
     onError: (e) => notify(String(e)),
   });
@@ -240,7 +259,8 @@ function App() {
         if (!save) {
           const list = data.items.length ? data.items : [request("Requests")];
           set({ items: list, path: root, answers: {}, changed: false });
-          setTabs([list[0].id]);
+          setTabs(startSession(list[0].id));
+          setPanels({});
           select(list[0]);
           return;
         }
@@ -281,6 +301,7 @@ function App() {
       if (!(e.ctrlKey || e.metaKey)) return;
       const actions: Record<string, () => void> = {
         k: () => open("Commands"),
+        ...(previous ? { Tab: () => select(previous) } : {}),
         s: () => workspace(true),
         Enter: run,
         b: toggleSidebar,
@@ -299,6 +320,12 @@ function App() {
   const groups = [...new Set(items.map((x) => x.group))];
   const commands: Record<string, () => void> = {
     "New request": () => add(),
+    ...(previous
+      ? {
+          "Previous request": () => select(previous),
+          "Close other tabs": () => setTabs(startSession(active)),
+        }
+      : {}),
     "New collection": () => open("New collection"),
     "Rename request": () => open("Rename request"),
     "Move to collection": () => open("Move to collection"),
@@ -323,6 +350,16 @@ function App() {
     },
     "About Just Request": () => open("About"),
   };
+  const strip = (
+    <RequestTabs
+      visible={visible}
+      active={active}
+      select={select}
+      close={closeTab}
+      add={() => add()}
+      rename={commands["Rename request"]}
+    />
+  );
   return (
     <div
       className={[
@@ -388,27 +425,27 @@ function App() {
           />
         )}
         <main inert={settings && workbench}>
-          {workbench && (
-            <RequestTabs
-              tabs={tabs}
-              items={items}
-              active={active}
-              select={select}
-              setTabs={setTabs}
-              add={() => add()}
-            />
-          )}
+          {workbench && strip}
           <div className="crumb">
-            <Folder />
-            <span title={r.group} className="truncate">
-              {r.group}
-            </span>
-            <ChevronRight />
-            <button onClick={commands["Rename request"]}>
-              <span className="truncate">{r.name}</span>
-            </button>
-            <div className="flex-1" />
-            <button onClick={commands["Save workspace"]}>
+            {!workbench && visible.length > 1 ? (
+              strip
+            ) : (
+              <>
+                <Folder />
+                <span title={r.group} className="truncate">
+                  {r.group}
+                </span>
+                <ChevronRight />
+                <button
+                  className="request-name"
+                  onClick={commands["Rename request"]}
+                >
+                  <span className="truncate">{r.name}</span>
+                </button>
+                <div className="flex-1" />
+              </>
+            )}
+            <button className="save" onClick={commands["Save workspace"]}>
               <Save />
               Save{changed ? " •" : ""}
             </button>
@@ -513,19 +550,6 @@ function App() {
           <i />
           {desktop ? path || "Local workspace" : "Simulated responses"}
         </span>
-        {!desktop && (
-          <div className="variants" aria-label="UI prototypes">
-            {["Studio", "Workbench"].map((x, i) => (
-              <button
-                key={x}
-                aria-pressed={workbench === !!i}
-                onClick={() => switchUI(!!i)}
-              >
-                {x}
-              </button>
-            ))}
-          </div>
-        )}
         <button
           className="keyboard-hint"
           onClick={run}

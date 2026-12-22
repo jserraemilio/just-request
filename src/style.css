@@ -142,7 +142,7 @@ aside {
 }
 .workspace,
 .groupRow,
-.crumb button:first-of-type {
+.crumb .request-name {
   font-weight: 550;
   color: var(--text);
 }
@@ -231,7 +231,7 @@ main,
   color: var(--muted);
   flex-shrink: 0;
 }
-.crumb button:first-of-type {
+.crumb .request-name {
   font-size: 15px;
 }
 .address {
@@ -567,13 +567,13 @@ footer {
 .app .monaco-editor .find-widget .button {
   border-radius: 4px;
 }
-.crumb button:first-of-type {
+.crumb .request-name {
   min-width: 0;
 }
 .crumb > span {
   max-width: 35%;
 }
-.crumb button:not(:first-of-type) {
+.crumb > button {
   flex-shrink: 0;
 }
 .command-item {

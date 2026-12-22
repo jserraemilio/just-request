@@ -222,6 +222,7 @@ export function Preferences({
                 "Find in response": "F",
                 "Save workspace": "S",
                 "Toggle sidebar": "B",
+                "Previous request (desktop)": "Tab",
                 Settings: ",",
               }).map(([label, key]) => (
                 <div className="setting-row" key={label}>

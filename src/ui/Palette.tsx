@@ -19,10 +19,14 @@ import {
   Keyboard,
   Info,
   LayoutDashboard,
+  ArrowLeftRight,
+  ListX,
 } from "lucide-react";
 import type { Req } from "../model";
 const icons: Record<string, typeof Command> = {
   "New request": Plus,
+  "Previous request": ArrowLeftRight,
+  "Close other tabs": ListX,
   "New collection": FolderPlus,
   "Rename request": Pencil,
   "Duplicate request": Copy,

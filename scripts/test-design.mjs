@@ -33,6 +33,51 @@ try {
       ),
   );
   await capture("studio");
+  const strip = page.getByRole("group", { name: "Recent requests" });
+  const visit = (name) =>
+    page.locator("aside").getByRole("button", { name, exact: true }).click();
+  const address = page.getByPlaceholder("Enter request URL");
+  const top = (await address.boundingBox()).y;
+  assert.equal(await strip.count(), 0);
+  await visit("GET Get user");
+  await address.fill("https://example.com/users/42?test=hola");
+  await page
+    .locator("section:first-child nav")
+    .getByText("Headers")
+    .first()
+    .click();
+  await visit("POST Create user");
+  await visit("GET List users");
+  assert.equal((await address.boundingBox()).y, top);
+  await capture("studio-tabs");
+  await visit("PUT Update user");
+  await visit("DELETE Delete user");
+  await visit("GET List products");
+  assert.equal(await strip.locator("div.current").count(), 1);
+  assert.equal(await strip.locator("button[aria-pressed]").count(), 5);
+  assert.equal(await strip.getByText("Get user", { exact: true }).count(), 0);
+  await button("Close List products").click();
+  assert.equal(await strip.locator(".current span").innerText(), "Delete user");
+  await visit("GET Get user");
+  assert.equal(
+    await address.inputValue(),
+    "https://example.com/users/42?test=hola",
+  );
+  assert.match(
+    await page.locator(".panes>section:first-child nav .active").innerText(),
+    /Headers/,
+  );
+  await strip.locator(".current").click({ button: "middle" });
+  assert.equal(await strip.locator(".current span").innerText(), "Delete user");
+  await page.keyboard.press("Control+k");
+  await page
+    .getByPlaceholder("Search commands and requests…")
+    .fill("Close other tabs");
+  await page.keyboard.press("Enter");
+  await strip.waitFor({ state: "detached" });
+  await visit("GET List users");
+  await page.reload({ waitUntil: "networkidle" });
+  assert.equal(await strip.count(), 0);
   await button("Settings").click();
   await capture("drawer");
   await button("Layout").click();
@@ -54,7 +99,10 @@ try {
   await capture("palette");
   await page.keyboard.press("Escape");
   await button("GET List users").click();
-  await button("Workbench").click();
+  await page.keyboard.press("Control+k");
+  const search = page.getByPlaceholder("Search commands and requests…");
+  await search.fill("Switch to Workbench");
+  await search.press("Enter");
   await page.locator(".split").waitFor();
   assert.ok(
     await page
