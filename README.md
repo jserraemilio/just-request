@@ -39,3 +39,11 @@ npm run build
 cargo test --manifest-path src-tauri/transport/Cargo.toml
 cargo check --manifest-path src-tauri/Cargo.toml
 ```
+
+## Comprobaciones de interfaz
+
+Los controles de shadcn/ui usan Base UI (estilo Base Nova). Mantén los estilos de los diálogos en `.app-dialog` para que no se apliquen al buscador de Monaco, que también usa el rol dialog.
+
+Después de `npm run build`, ejecuta `npm run test:ui` con Chrome instalado. Para usar Chromium define CHROME_BIN con la ruta del ejecutable. La prueba abre el build local a 390 y 1440 píxeles, pliega el JSON, busca una selección, cambia el método y prueba Ctrl+K y el tema claro. Escribe capturas en out/after. Con `npx playwright-core install ffmpeg` y la variable RECORD=1 también graba vídeo con caché fría y red limitada. BASELINE permite medir un build anterior en otra carpeta.
+
+Las skills locales `fix-layout-shift` y `break-ui` proceden de [AI for UI](https://aiforui.dev/skills), [revisión 82d613b](https://github.com/emilkowalski/skills/tree/82d613b20ae1ef6e8c1951232d8f8edabf784f95). Conservan la licencia MIT en .agents/skills.

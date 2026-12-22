@@ -9,7 +9,8 @@ import {
 } from "@tanstack/react-query";
 import { Palette } from "./ui/Palette";
 import { Button } from "./ui/button";
-import { Dialog } from "radix-ui";
+import { Dialog } from "@base-ui/react/dialog";
+import { MethodSelect } from "./ui/MethodSelect";
 import {
   ChevronsRight,
   Search,
@@ -19,6 +20,7 @@ import {
   PanelLeft,
   Columns2,
   SendHorizontal,
+  LoaderCircle,
   Save,
   Ellipsis,
   Check,
@@ -259,9 +261,13 @@ function App() {
         <main>
           <div className="crumb">
             <Folder />
-            {r.group}
+            <span title={r.group} className="truncate">
+              {r.group}
+            </span>
             <ChevronRight />
-            <button onClick={commands["Rename request"]}>{r.name}</button>
+            <button onClick={commands["Rename request"]}>
+              <span className="truncate">{r.name}</span>
+            </button>
             <div className="flex-1" />
             <button onClick={commands["Save workspace"]}>
               <Save />
@@ -273,23 +279,10 @@ function App() {
           </div>
           <div className="address">
             <div>
-              <select
-                className={r.method}
+              <MethodSelect
                 value={r.method}
-                onChange={(e) => change({ method: e.target.value })}
-              >
-                {[
-                  "GET",
-                  "POST",
-                  "PUT",
-                  "PATCH",
-                  "DELETE",
-                  "HEAD",
-                  "OPTIONS",
-                ].map((m) => (
-                  <option key={m}>{m}</option>
-                ))}
-              </select>
+                onChange={(method) => change({ method })}
+              />
               <input
                 placeholder="Enter request URL"
                 value={r.url}
@@ -304,9 +297,22 @@ function App() {
                 }
               />
             </div>
-            <Button className="primary" onClick={run}>
-              {mutation.isPending ? "Sending…" : "Send"}
-              <SendHorizontal />
+            <Button
+              className="primary send"
+              size="icon"
+              title="Send request (Ctrl+Enter)"
+              aria-label={
+                mutation.isPending ? "Sending request" : "Send request"
+              }
+              aria-busy={mutation.isPending}
+              disabled={mutation.isPending}
+              onClick={run}
+            >
+              {mutation.isPending ? (
+                <LoaderCircle className="animate-spin" />
+              ) : (
+                <SendHorizontal />
+              )}
             </Button>
           </div>
           <div className={"panes " + (split ? "split" : "")}>
@@ -355,80 +361,85 @@ function App() {
         <div className="flex-1" />
         Ctrl ↵ &nbsp; Send request
       </footer>
+      <div id="overlays" />{" "}
       <Dialog.Root open={!!modal} onOpenChange={() => open("")}>
-        <Dialog.Overlay />
-        <Dialog.Content aria-describedby={undefined}>
-          <Dialog.Title>Just Request · {modal}</Dialog.Title>
-          {modal === "Commands" ? (
-            <Palette
-              commands={commands}
-              items={items}
-              select={select}
-              close={() => open("")}
-            />
-          ) : modal === "Settings" ? (
-            <>
-              <button onClick={() => pref("light", !light)}>
-                {light ? <Moon /> : <Sun />}Switch theme
-              </button>
-              <button onClick={commands["Switch layout"]}>
-                <Columns2 />
-                Switch layout
-              </button>
-              <label>
-                Accent
-                <input
-                  type="color"
-                  value={accent || "#ab96ff"}
-                  onChange={(e) => pref("accent", e.target.value)}
-                />
-              </label>
-            </>
-          ) : modal === "About" ? (
-            "Just Request 0.1.0 · Tauri + React"
-          ) : (
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                const name = String(
-                  new FormData(e.currentTarget).get("name"),
-                ).trim();
-                if (modal === "Delete request") {
-                  const next = items.filter((x) => x !== r);
-                  if (!next.length) next.push(request("Requests"));
-                  set({ items: next, changed: true });
-                  select(next[0]);
-                } else if (!name) return;
-                else if (modal === "New collection") add(name);
-                else if (modal === "Rename request") change({ name });
-                else {
-                  change({ group: name });
-                  expand([...expanded, name]);
-                }
-                open("");
-              }}
-            >
-              {modal === "Delete request" ? (
-                r.name
-              ) : (
-                <input
-                  autoFocus
-                  name="name"
-                  list="groups"
-                  placeholder="Name"
-                  defaultValue={modal === "Rename request" ? r.name : ""}
-                />
-              )}
-              <datalist id="groups">
-                {groups.map((g) => (
-                  <option key={g}>{g}</option>
-                ))}
-              </datalist>
-              <Button className="primary">{modal}</Button>
-            </form>
-          )}
-          <Dialog.Close className="close">Esc</Dialog.Close>
-        </Dialog.Content>
+        <Dialog.Portal container={document.getElementById("overlays")}>
+          <Dialog.Backdrop className="backdrop" />
+          <Dialog.Popup className="app-dialog" aria-describedby={undefined}>
+            <Dialog.Title>Just Request · {modal}</Dialog.Title>
+            {modal === "Commands" ? (
+              <Palette
+                commands={commands}
+                items={items}
+                select={select}
+                close={() => open("")}
+              />
+            ) : modal === "Settings" ? (
+              <>
+                <button onClick={() => pref("light", !light)}>
+                  {light ? <Moon /> : <Sun />}Switch theme
+                </button>
+                <button onClick={commands["Switch layout"]}>
+                  <Columns2 />
+                  Switch layout
+                </button>
+                <label>
+                  Accent
+                  <input
+                    type="color"
+                    value={accent || "#ab96ff"}
+                    onChange={(e) => pref("accent", e.target.value)}
+                  />
+                </label>
+              </>
+            ) : modal === "About" ? (
+              "Just Request 0.1.0 · Tauri + React"
+            ) : (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const name = String(
+                    new FormData(e.currentTarget).get("name"),
+                  ).trim();
+                  if (modal === "Delete request") {
+                    const next = items.filter((x) => x !== r);
+                    if (!next.length) next.push(request("Requests"));
+                    set({ items: next, changed: true });
+                    select(next[0]);
+                  } else if (!name) return;
+                  else if (modal === "New collection") add(name);
+                  else if (modal === "Rename request") change({ name });
+                  else {
+                    change({ group: name });
+                    expand([...expanded, name]);
+                  }
+                  open("");
+                }}
+              >
+                {modal === "Delete request" ? (
+                  r.name
+                ) : (
+                  <input
+                    autoFocus
+                    name="name"
+                    list="groups"
+                    placeholder="Name"
+                    defaultValue={modal === "Rename request" ? r.name : ""}
+                  />
+                )}
+                <datalist id="groups">
+                  {groups.map((g) => (
+                    <option key={g}>{g}</option>
+                  ))}
+                </datalist>
+                <Button type="submit" className="primary">
+                  {modal}
+                </Button>
+              </form>
+            )}
+            <Dialog.Close className="dialog-close">Esc</Dialog.Close>
+          </Dialog.Popup>
+        </Dialog.Portal>
       </Dialog.Root>
       {message && (
         <button className="toast" onClick={() => notify("")}>

@@ -38,10 +38,10 @@ footer,
 nav,
 .address,
 .address > div,
-.label,
-label,
+.sidebar-heading,
+label:where(:not(.monaco-editor *)),
 .metrics,
-button,
+button:where(:not(.monaco-editor *)),
 strong,
 form {
   display: flex;
@@ -83,7 +83,7 @@ strong {
   stroke-width: 3;
   padding: 2px;
 }
-button {
+button:where(:not(.monaco-editor *)) {
   cursor: pointer;
   color: var(--muted);
   padding: 7px;
@@ -91,16 +91,16 @@ button {
   white-space: nowrap;
   transition: background 0.12s;
 }
-button:hover,
-[cmdk-item][data-selected="true"] {
+button:where(:not(.monaco-editor *)):hover,
+.command-item[data-highlighted] {
   background: #989abc18;
   color: var(--text);
 }
 .palette,
-label,
+label:where(:not(.monaco-editor *)),
 .address > div,
 form input,
-[cmdk-input] {
+.command-input {
   border: 1px solid var(--border);
   border-radius: 8px;
   background: var(--bg);
@@ -124,7 +124,7 @@ small {
 }
 kbd,
 .workspace svg:last-child,
-.label button:first-child,
+.sidebar-heading button:first-child,
 header button:nth-last-child(2),
 .groupRow small {
   margin-left: auto;
@@ -151,7 +151,7 @@ aside {
 .workspace svg:first-child {
   color: var(--accent);
 }
-.label {
+.sidebar-heading {
   font-size: 11px;
   text-transform: uppercase;
   letter-spacing: 1px;
@@ -163,8 +163,7 @@ aside {
 aside label {
   margin-bottom: 13px;
 }
-input,
-select {
+input:where(:not(.monaco-editor *)) {
   min-width: 0;
   outline: none;
 }
@@ -173,7 +172,7 @@ input {
 }
 label:focus-within,
 .address > div:focus-within,
-.line input:focus {
+.line > input:focus {
   box-shadow: inset 0 0 0 1px var(--accent);
 }
 .groupRow,
@@ -208,8 +207,7 @@ label:focus-within,
 .POST {
   color: #e8ad59;
 }
-.PUT,
-.PATCH {
+.PUT {
   color: #6ca9fa;
 }
 .DELETE {
@@ -244,20 +242,12 @@ section {
   color: var(--text);
   min-width: 0;
 }
-.address input,
-.line input:not(:last-of-type) {
+.address > div > input,
+.line > input:not(:last-of-type) {
   font-family: monospace;
   font-size: 13px;
 }
-select {
-  font-weight: bold;
-  cursor: pointer;
-  margin: 0 6px;
-}
-option {
-  background: var(--panel);
-}
-.address input {
+.address > div > input {
   border-left: 1px solid var(--border);
   padding: 5px 14px;
 }
@@ -328,16 +318,16 @@ nav .active {
   font-weight: 550;
   height: 33px;
 }
-.line span,
-.line input {
+.line > span:not(.check),
+.line > input {
   border-left: 1px solid var(--border);
   padding: 0 12px;
   align-content: center;
 }
-.line input:not(:last-of-type) {
+.line > input:not(:last-of-type) {
   color: var(--text);
 }
-.line span:first-child {
+.line > span:not(.check):first-child {
   border: none;
 }
 .line button:not(.check) {
@@ -357,7 +347,7 @@ nav .active {
   border: 1px solid var(--muted);
   border-radius: 4px;
 }
-.check[data-state="checked"] {
+.line .check[data-checked] {
   background: var(--accent);
   color: #17131e;
   border-color: transparent;
@@ -399,14 +389,13 @@ footer {
 footer svg {
   color: var(--green);
 }
-[data-radix-popper-content-wrapper],
-div[data-state="open"]:not([role="dialog"]) {
+.backdrop {
   background: #0007;
   position: fixed;
   inset: 0;
   z-index: 10;
 }
-[role="dialog"],
+.app-dialog,
 .toast {
   position: fixed;
   top: 17%;
@@ -427,7 +416,7 @@ div[data-state="open"]:not([role="dialog"]) {
   white-space: normal;
   overflow-wrap: anywhere;
 }
-.close {
+.app .dialog-close {
   position: absolute;
   right: 14px;
   top: 12px;
@@ -436,16 +425,16 @@ h2 {
   font-weight: 600;
   margin-bottom: 16px;
 }
-[cmdk-input] {
+.command-input {
   width: 100%;
   color: var(--text);
 }
-[cmdk-list] {
+.command-list {
   max-height: 46vh;
   overflow: auto;
   margin-top: 8px;
 }
-[cmdk-item] {
+.command-item {
   cursor: pointer;
   padding: 10px;
   border-radius: 6px;
@@ -525,4 +514,141 @@ h2 {
 .check svg {
   width: 12px;
   height: 12px;
+}
+.PATCH {
+  color: #c59afa;
+}
+.HEAD {
+  color: #59c9dc;
+}
+.OPTIONS {
+  color: #ee90c5;
+}
+.light .POST {
+  color: #995800;
+}
+.light .PUT {
+  color: #215cc1;
+}
+.light .PATCH {
+  color: #763ec4;
+}
+.light .HEAD {
+  color: #007083;
+}
+.light .OPTIONS {
+  color: #a22677;
+}
+.light .DELETE {
+  color: #bd2236;
+}
+.light .GET {
+  color: #00744f;
+}
+.address .method-trigger {
+  width: 102px;
+  height: 34px;
+  flex: none;
+  padding: 0 7px;
+  border: 0;
+  gap: 4px;
+  font-size: 13px;
+  font-weight: 700;
+  margin-left: -6px;
+}
+.method-menu {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  padding: 4px;
+  box-shadow: 0 8px 26px #0003;
+  border-radius: 10px;
+}
+.method-menu [data-slot="select-item"] {
+  padding: 8px 10px;
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+}
+.method-menu [data-highlighted] {
+  background: color-mix(in srgb, var(--text) 9%, transparent);
+}
+.method-menu [data-slot="select-item"] svg {
+  color: var(--muted);
+}
+.app .send {
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  flex: 0 0 46px;
+  translate: none;
+  transition: filter 0.15s;
+  opacity: 1;
+}
+.app .send svg.lucide {
+  width: 19px;
+  height: 19px;
+  stroke-width: 2;
+}
+.app .send[disabled] {
+  cursor: wait;
+}
+.app button:focus-visible,
+.app .check:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.app .monaco-editor .find-widget {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: 0 4px 14px #0003;
+  background: var(--panel);
+  color: var(--text);
+  transition: none;
+}
+.app .monaco-editor .find-widget.visible {
+  transform: translateY(6px);
+}
+.app .monaco-editor .find-widget .monaco-inputbox {
+  border-radius: 4px;
+}
+.app .monaco-editor .find-widget .button {
+  border-radius: 4px;
+}
+.crumb button:first-of-type {
+  min-width: 0;
+}
+.crumb > span {
+  max-width: 35%;
+}
+.crumb button:not(:first-of-type) {
+  flex-shrink: 0;
+}
+.command-item {
+  overflow-wrap: anywhere;
+}
+.metrics {
+  font-variant-numeric: tabular-nums;
+}
+.check {
+  cursor: pointer;
+}
+@media (max-width: 720px) {
+  .address .method-trigger {
+    width: 90px;
+    font-size: 12px;
+  }
+}
+.groupRow {
+  min-width: 0;
+}
+.groupRow small {
+  flex-shrink: 0;
+}
+/* Monaco defines its hit areas as a 16px glyph plus padding. */
+.app .monaco-editor .find-widget .button:not(.toggle) {
+  box-sizing: content-box;
+}
+.app .monaco-editor .find-widget .button.codicon-widget-close {
+  top: 16px;
+  transform: translateY(-50%);
 }

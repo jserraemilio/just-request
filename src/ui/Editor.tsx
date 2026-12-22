@@ -2,6 +2,8 @@ import { useEffect, useRef } from "react";
 import * as monaco from "monaco-editor/esm/vs/editor/editor.api";
 import "monaco-editor/esm/vs/editor/contrib/find/browser/findController";
 import "monaco-editor/esm/vs/editor/contrib/clipboard/browser/clipboard";
+import "monaco-editor/esm/vs/base/browser/ui/codicons/codicon/codicon.css";
+import "monaco-editor/esm/vs/editor/contrib/folding/browser/folding";
 import Worker from "monaco-editor/esm/vs/editor/editor.worker?worker";
 self.MonacoEnvironment = { getWorker: () => new Worker() };
 monaco.languages.register({ id: "payload" });
@@ -59,7 +61,11 @@ export default function Editor({
       scrollBeyondLastLine: false,
       padding: { top: 10 },
       find: { seedSearchStringFromSelection: "always" },
-      folding: false,
+      folding: true,
+      foldingStrategy: "indentation",
+      showFoldingControls: "always",
+      foldingHighlight: true,
+      lineDecorationsWidth: 12,
       contextmenu: false,
     }));
     e.onDidChangeModelContent(() => cb.current?.(e.getValue()));

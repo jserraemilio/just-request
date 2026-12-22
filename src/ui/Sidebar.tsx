@@ -45,7 +45,7 @@ export function Sidebar({
         {path ? path.split(/[\\/]/).pop() : "My Workspace"}
         <FolderOpen />
       </button>
-      <div className="label">
+      <div className="sidebar-heading">
         Collections
         <button title="New collection" onClick={commands["New collection"]}>
           <FolderPlus />
@@ -89,7 +89,9 @@ export function Sidebar({
                     style={{ transform: visible ? "rotate(90deg)" : "" }}
                   />
                   <Folder />
-                  {g}
+                  <span className="truncate" title={g}>
+                    {g}
+                  </span>
                   <small>{list.length}</small>
                 </button>
                 {visible &&

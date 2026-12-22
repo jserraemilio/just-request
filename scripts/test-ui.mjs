@@ -1,0 +1,160 @@
+import { chromium } from "playwright-core";
+import { preview } from "vite";
+import assert from "node:assert/strict";
+import { mkdir } from "node:fs/promises";
+const before = !!process.env.BASELINE;
+const video = !!process.env.RECORD;
+const dir = "out/" + (before ? "before" : "after");
+await mkdir(dir, { recursive: true });
+const server = await preview({
+  configFile: false,
+  build: { outDir: process.env.BASELINE || "dist" },
+  preview: { host: "127.0.0.1", port: 0 },
+});
+const browser = await chromium.launch(
+  process.env.CHROME_BIN
+    ? { executablePath: process.env.CHROME_BIN }
+    : { channel: "chrome" },
+);
+async function check(width) {
+  const mobile = width === 390;
+  const viewport = { width, height: mobile ? 844 : 900 };
+  const context = await browser.newContext({
+    viewport,
+    isMobile: mobile,
+    hasTouch: mobile,
+    recordVideo: video ? { dir, size: viewport } : undefined,
+  });
+  const page = await context.newPage();
+  const clip = page.video();
+  page.on("pageerror", (err) => console.error(err));
+  page.setDefaultTimeout(4500);
+  await page.addInitScript(() => {
+    window.shifts = [];
+    new PerformanceObserver((list) => {
+      for (const entry of list.getEntries())
+        window.shifts.push([
+          entry.value,
+          entry.sources.map((x) => x.node?.className),
+        ]);
+    }).observe({ type: "layout-shift", buffered: true });
+  });
+  if (video) {
+    const cdp = await context.newCDPSession(page);
+    await cdp.send("Network.enable");
+    await cdp.send("Network.setCacheDisabled", { cacheDisabled: true });
+    await cdp.send("Network.emulateNetworkConditions", {
+      offline: false,
+      latency: 562.5,
+      downloadThroughput: 180000,
+      uploadThroughput: 84375,
+    });
+    if (mobile) await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
+  }
+  try {
+    await page.goto(server.resolvedUrls.local[0], {
+      waitUntil: "networkidle",
+      timeout: 90000,
+    });
+    await page.locator(".monaco-editor").first().waitFor();
+    if (video) await page.waitForTimeout(3000);
+    const send = page.locator(".address button.primary");
+    const measure = () =>
+      send.evaluate((b) => [b.offsetLeft, b.offsetWidth, b.offsetHeight]);
+    const initial = await measure();
+    await send.click();
+    const pending = await measure();
+    if (!before) {
+      assert.equal(await send.isDisabled(), true);
+      assert.equal(await send.locator(".animate-spin").count(), 1);
+    }
+    await page.waitForTimeout(550);
+    console.log(
+      width,
+      initial,
+      pending,
+      await measure(),
+      await page.evaluate(() => window.shifts),
+    );
+    if (before) return;
+    assert.deepEqual(initial, pending);
+    assert.deepEqual(initial, await measure());
+    await page.screenshot({ path: dir + "/" + width + ".png" });
+    const fold = page
+      .locator(".monaco-editor .codicon-folding-expanded")
+      .first();
+    await fold.click();
+    await page.locator(".codicon-folding-collapsed").first().waitFor();
+    await page.locator(".codicon-folding-collapsed").first().click();
+    await page
+      .locator(".view-line")
+      .filter({ hasText: '"firstName": "Emily"' })
+      .first()
+      .locator("span")
+      .filter({ hasText: "Emily" })
+      .last()
+      .dblclick();
+    await page.keyboard.press("Control+f");
+    await page.locator(".find-widget.visible").waitFor();
+    await page.evaluate(() => document.fonts.ready);
+    const widget = page.locator(".find-widget.visible");
+    await widget.getByRole("textbox").first().waitFor();
+    assert.equal(
+      await widget.getByRole("textbox").first().inputValue(),
+      "Emily",
+    );
+    const box = await widget.boundingBox();
+    assert.ok(box.x >= 0 && box.x + box.width <= width);
+    assert.ok(
+      await widget.evaluate(
+        (el) =>
+          document.fonts.check("16px codicon") &&
+          getComputedStyle(el.querySelector(".codicon-widget-close"), "::before")
+            .content !== "none",
+      ),
+    );
+    await page.screenshot({ path: dir + "/find" + width + ".png" });
+    await page.keyboard.press("Escape");
+    const method = page.getByLabel("HTTP method", { exact: true }).first();
+    await method.click();
+    await page.screenshot({ path: dir + "/methods" + width + ".png" });
+    await page.getByRole("option", { name: "OPTIONS" }).click();
+    await page
+      .getByPlaceholder("Enter request URL")
+      .fill(
+        "https://example.com/organizations/architecture/inventory?owner=bartholomew.fitzgerald%40northwind-industries-holdings.example.com&sortBy=lastUpdated",
+      );
+    assert.equal(
+      await method.locator("[data-slot=select-value]").textContent(),
+      "OPTIONS",
+    );
+    await page.keyboard.press("Control+k");
+    const input = page.getByPlaceholder("Search commands and requests…");
+    await input.fill("Appearance");
+    await input.press("Enter");
+    await page.getByText("Switch theme", { exact: true }).click();
+    await page.keyboard.press("Escape");
+    await method.click();
+    await page.screenshot({ path: dir + "/light" + width + ".png" });
+  } catch (e) {
+    await page.screenshot({ path: dir + "/error" + width + ".png" });
+    throw e;
+  } finally {
+    await context.close();
+    if (clip) {
+      await clip.saveAs(dir + "/" + width + ".webm");
+      await clip.delete();
+    }
+  }
+}
+try {
+  const results = await Promise.allSettled([check(390), check(1440)]);
+  for (const result of results)
+    if (result.status === "rejected") {
+      console.error(result.reason);
+      process.exitCode = 1;
+    }
+} finally {
+  await browser.close();
+  server.httpServer.close();
+}
