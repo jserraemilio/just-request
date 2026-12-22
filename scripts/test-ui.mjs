@@ -109,8 +109,10 @@ async function check(width) {
       await widget.evaluate(
         (el) =>
           document.fonts.check("16px codicon") &&
-          getComputedStyle(el.querySelector(".codicon-widget-close"), "::before")
-            .content !== "none",
+          getComputedStyle(
+            el.querySelector(".codicon-widget-close"),
+            "::before",
+          ).content !== "none",
       ),
     );
     await page.screenshot({ path: dir + "/find" + width + ".png" });
@@ -132,7 +134,7 @@ async function check(width) {
     const input = page.getByPlaceholder("Search commands and requests…");
     await input.fill("Appearance");
     await input.press("Enter");
-    await page.getByText("Switch theme", { exact: true }).click();
+    await page.getByRole("button", { name: "Light", exact: true }).click();
     await page.keyboard.press("Escape");
     await method.click();
     await page.screenshot({ path: dir + "/light" + width + ".png" });

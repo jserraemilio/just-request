@@ -32,6 +32,21 @@ monaco.editor.defineTheme("ink", {
     "editor.lineHighlightBackground": "#ffffff05",
   },
 });
+monaco.editor.defineTheme("paper", {
+  base: "vs",
+  inherit: true,
+  rules: [
+    { token: "field", foreground: "2555A3" },
+    { token: "str", foreground: "137147" },
+    { token: "bool", foreground: "7A34B7" },
+    { token: "num", foreground: "B24A11" },
+  ],
+  colors: {
+    "editorLineNumber.foreground": "#8991A1",
+    "editor.background": "#ffffff",
+    "editor.lineHighlightBackground": "#f6f7fa",
+  },
+});
 export default function Editor({
   value,
   change,
@@ -51,7 +66,7 @@ export default function Editor({
     const e = (ref.current = monaco.editor.create(el.current!, {
       value,
       language: "payload",
-      theme: light ? "vs" : "ink",
+      theme: light ? "paper" : "ink",
       automaticLayout: true,
       readOnly: !change,
       minimap: { enabled: false },
@@ -84,7 +99,7 @@ export default function Editor({
     if (e.getValue() !== value) e.setValue(value);
   }, [value]);
   useEffect(() => {
-    monaco.editor.setTheme(light ? "vs" : "ink");
+    monaco.editor.setTheme(light ? "paper" : "ink");
     ref.current?.updateOptions({ wordWrap: wrap ? "on" : "off" });
   }, [light, wrap]);
   return <div ref={el} className="h-full min-h-0 overflow-hidden" />;

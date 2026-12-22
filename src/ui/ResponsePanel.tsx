@@ -3,6 +3,8 @@ import { Suspense } from "react";
 import { Editor } from "./LazyEditor";
 import {
   Copy,
+  ArrowDownLeft,
+  SendHorizontal,
   Clock3,
   HardDrive,
   WrapText,
@@ -39,7 +41,8 @@ export function ResponsePanel({
   return (
     <section className="response">
       <div className="metrics">
-        Response
+        <ArrowDownLeft />
+        <strong>Response</strong>
         {answer && (
           <>
             <em className={answer.status >= 400 ? "DELETE" : "GET"}>
@@ -72,7 +75,11 @@ export function ResponsePanel({
             <button title="Find (Ctrl F)" onClick={find}>
               <Search />
             </button>
-            <button title="Word wrap" onClick={() => soft(!wrap)}>
+            <button
+              aria-pressed={wrap}
+              title="Word wrap"
+              onClick={() => soft(!wrap)}
+            >
               <WrapText />
             </button>
             <button
@@ -107,8 +114,11 @@ export function ResponsePanel({
           </Suspense>
         </>
       ) : (
-        <div className="m-auto opacity-60">
-          Send a request with Ctrl + Enter
+        <div className="empty-response">
+          <SendHorizontal /> <b>Ready to send</b>
+          <span>
+            Press <kbd>Ctrl</kbd> + <kbd>Enter</kbd> to send this request
+          </span>
         </div>
       )}
     </section>

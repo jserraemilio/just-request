@@ -63,7 +63,7 @@ header {
   padding: 0 16px;
   flex-shrink: 0;
 }
-strong {
+header strong {
   font-size: 16px;
   letter-spacing: -0.6px;
   width: 210px;
@@ -89,12 +89,15 @@ button:where(:not(.monaco-editor *)) {
   padding: 7px;
   border-radius: 6px;
   white-space: nowrap;
-  transition: background 0.12s;
+  transition:
+    background-color 100ms,
+    color 100ms;
 }
-button:where(:not(.monaco-editor *)):hover,
-.command-item[data-highlighted] {
-  background: #989abc18;
-  color: var(--text);
+@media (hover: hover) and (pointer: fine) {
+  button:where(:not(.monaco-editor *)):hover {
+    background: #989abc18;
+    color: var(--text);
+  }
 }
 .palette,
 label:where(:not(.monaco-editor *)),
@@ -114,7 +117,7 @@ form input,
   width: 32%;
   font-size: 12px;
 }
-kbd,
+.palette kbd,
 small {
   font: 11px "Inter Variable";
   color: var(--muted);
@@ -122,7 +125,7 @@ small {
   border-radius: 4px;
   padding: 2px 5px;
 }
-kbd,
+.palette kbd,
 .workspace svg:last-child,
 .sidebar-heading button:first-child,
 header button:nth-last-child(2),
@@ -214,7 +217,7 @@ label:focus-within,
   color: #f57483;
 }
 main,
-section {
+.panes > section {
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -269,13 +272,13 @@ section {
   min-height: 0;
   flex: 1;
 }
-section:first-child {
+.panes > section:first-child {
   flex: 0 0 clamp(210px, 35vh, 350px);
 }
 .split {
   flex-direction: row;
 }
-.split section {
+.panes.split > section {
   flex: 1;
 }
 .split section:first-child {
@@ -386,58 +389,8 @@ footer {
   font-size: 11px;
   padding: 0 16px;
 }
-footer svg {
+.connection svg {
   color: var(--green);
-}
-.backdrop {
-  background: #0007;
-  position: fixed;
-  inset: 0;
-  z-index: 10;
-}
-.app-dialog,
-.toast {
-  position: fixed;
-  top: 17%;
-  left: 50%;
-  transform: translateX(-50%);
-  padding: 20px;
-  background: var(--panel);
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  box-shadow: 0 18px 70px #0006;
-  width: min(510px, 90%);
-  z-index: 12;
-}
-.toast {
-  top: auto;
-  bottom: 40px;
-  color: var(--text);
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-.app .dialog-close {
-  position: absolute;
-  right: 14px;
-  top: 12px;
-}
-h2 {
-  font-weight: 600;
-  margin-bottom: 16px;
-}
-.command-input {
-  width: 100%;
-  color: var(--text);
-}
-.command-list {
-  max-height: 46vh;
-  overflow: auto;
-  margin-top: 8px;
-}
-.command-item {
-  cursor: pointer;
-  padding: 10px;
-  border-radius: 6px;
 }
 @media (max-width: 950px) {
   aside {
@@ -485,10 +438,10 @@ h2 {
   nav {
     font-size: 11px;
   }
-  strong {
+  header strong {
     width: auto;
   }
-  section:first-child {
+  .panes > section:first-child {
     flex-basis: 30vh;
   }
 }

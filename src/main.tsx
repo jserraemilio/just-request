@@ -7,14 +7,19 @@ import {
   QueryClientProvider,
   useMutation,
 } from "@tanstack/react-query";
-import { Palette } from "./ui/Palette";
+import { RequestTabs } from "./ui/RequestTabs";
+import { RequestDialog } from "./ui/RequestDialog";
+import { Preferences, type Prefs } from "./ui/Preferences";
+import { RequestActions } from "./ui/RequestActions";
+import { Toaster, toast } from "sonner";
+import "./ui/shell.css";
 import { Button } from "./ui/button";
-import { Dialog } from "@base-ui/react/dialog";
+
 import { MethodSelect } from "./ui/MethodSelect";
 import {
   ChevronsRight,
   Search,
-  Settings2,
+  Settings,
   ChevronRight,
   Folder,
   PanelLeft,
@@ -22,10 +27,8 @@ import {
   SendHorizontal,
   LoaderCircle,
   Save,
-  Ellipsis,
-  Check,
-  Sun,
-  Moon,
+  Rows2,
+  Keyboard,
 } from "lucide-react";
 import { invoke } from "@tauri-apps/api/core";
 import { request, parse, type Req } from "./model";
@@ -49,9 +52,8 @@ function App() {
     [pane, tab] = useState("Params"),
     [view, show] = useState("Body"),
     [modal, open] = useState(""),
-    [message, notify] = useState(""),
-    [raw, toggle] = useState(false),
-    [wrap, soft] = useState(true);
+    [settings, setSettings] = useState(false),
+    [raw, toggle] = useState(false);
   useEffect(() => {
     if (!desktop) return;
     const off = import("@tauri-apps/api/window").then(({ getCurrentWindow }) =>
@@ -67,16 +69,105 @@ function App() {
       off.then((dispose) => dispose());
     };
   }, []);
-  const [prefs, savePrefs] = useState(() =>
+  const [prefs, savePrefs] = useState<Prefs>(() =>
     JSON.parse(localStorage.prefs || "{}"),
   );
-  function pref(k: string, v: unknown) {
-    const next = { ...prefs, [k]: v };
+  const [systemLight, followSystem] = useState(
+    () => matchMedia("(prefers-color-scheme:light)").matches,
+  );
+  useEffect(() => {
+    const q = matchMedia("(prefers-color-scheme:light)");
+    const update = () => followSystem(q.matches);
+    q.addEventListener("change", update);
+    return () => q.removeEventListener("change", update);
+  }, []);
+  const [workbench, variant] = useState(() =>
+    desktop
+      ? localStorage.interface === "workbench"
+      : new URLSearchParams(location.search).get("ui") === "workbench",
+  );
+  const [startPage, startAt] = useState("Appearance");
+  const [tabs, setTabs] = useState([active]);
+  const [mobileMenu, setMobileMenu] = useState(false);
+  const [narrow, setNarrow] = useState(() => innerWidth <= 950);
+  useEffect(() => {
+    const update = () => setNarrow(innerWidth <= 950);
+    window.addEventListener("resize", update);
+    return () => window.removeEventListener("resize", update);
+  }, []);
+  const light =
+    prefs.theme === "System"
+      ? systemLight
+      : prefs.theme
+        ? prefs.theme === "Light"
+        : !!prefs.light;
+  const { hidden, wrap = true } = prefs;
+  const accent = prefs.accent ?? (workbench ? "#55d9b2" : "#a18bff");
+  const luminance = [1, 3, 5].reduce(
+    (sum, start, i) =>
+      sum +
+      [0.2126, 0.7152, 0.0722][i] *
+        (parseInt(accent.slice(start, start + 2), 16) / 255) ** 2.2,
+    0,
+  );
+  const contrast = luminance < 0.2 ? "white" : "#14141e";
+  const side = workbench
+    ? (prefs.workbenchSplit ?? true)
+    : (prefs.studioSplit ?? prefs.split ?? false);
+  const split = side && !narrow;
+  const ratioKey = workbench ? "workbenchRatio" : "studioRatio";
+  const [ratio, resize] = useState<number | undefined>(prefs[ratioKey]);
+  function patch(data: Prefs, reset = false) {
+    const next = reset ? {} : { ...prefs, ...data };
     savePrefs(next);
     localStorage.prefs = JSON.stringify(next);
   }
-  const { light, split, hidden, accent } = prefs;
-  const [ratio, resize] = useState<number | undefined>(prefs.ratio);
+  function layout(value: boolean) {
+    resize(undefined);
+    patch({
+      [workbench ? "workbenchSplit" : "studioSplit"]: value,
+      [ratioKey]: undefined,
+    });
+  }
+  function switchUI(next: boolean) {
+    variant(next);
+    resize(prefs[next ? "workbenchRatio" : "studioRatio"]);
+    if (desktop) localStorage.interface = next ? "workbench" : "studio";
+    else history.replaceState(null, "", next ? "?ui=workbench" : "?ui=studio");
+  }
+  const openSettings = () => {
+    startAt("Appearance");
+    setSettings((v) => !v);
+    setMobileMenu(false);
+  };
+  function toggleSidebar() {
+    if (innerWidth <= 720) setMobileMenu(!mobileMenu);
+    else patch({ hidden: !hidden });
+  }
+  function notify(text: string) {
+    if (text === "Copied" || text === "Workspace saved") toast.success(text);
+    else toast.error(text);
+  }
+  function submit(name: string) {
+    if (modal === "Delete request") {
+      const next = items.filter((x) => x !== r);
+      if (!next.length) next.push(request("Requests"));
+      set({ items: next, changed: true });
+      select(next[0]);
+      toast.success("Request deleted");
+    } else if (modal === "New collection") {
+      add(name);
+      toast.success("Collection created");
+    } else if (modal === "Rename request") {
+      change({ name });
+      toast.success("Request renamed");
+    } else {
+      change({ group: name });
+      expand([...expanded, name]);
+      toast.success("Request moved");
+    }
+    open("");
+  }
   function drag(e: React.PointerEvent<HTMLDivElement>) {
     if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
     const box = e.currentTarget.parentElement!.getBoundingClientRect();
@@ -105,8 +196,10 @@ function App() {
     });
   }
   function select(x: Req) {
-    notify("");
     set({ active: x.id });
+    setMobileMenu(false);
+    setSettings(false);
+    setTabs((t) => (t.includes(x.id) ? t : [...t, x.id]));
     if (!expanded.includes(x.group)) expand([...expanded, x.group]);
     show("Body");
     open("");
@@ -128,7 +221,6 @@ function App() {
     onError: (e) => notify(String(e)),
   });
   function run() {
-    notify("");
     if (!mutation.isPending && r.url) mutation.mutate(r);
     else if (!r.url) notify("Enter a URL");
   }
@@ -148,6 +240,7 @@ function App() {
         if (!save) {
           const list = data.items.length ? data.items : [request("Requests")];
           set({ items: list, path: root, answers: {}, changed: false });
+          setTabs([list[0].id]);
           select(list[0]);
           return;
         }
@@ -172,20 +265,25 @@ function App() {
     );
   }
   useEffect(() => {
-    if (message) {
-      const t = setTimeout(() => notify(""), 6000);
-      return () => clearTimeout(t);
-    }
-  }, [message]);
-  useEffect(() => {
     function key(e: KeyboardEvent) {
       if (modal) return;
+      if (e.key === "Escape") {
+        setSettings(false);
+        setMobileMenu(false);
+        return;
+      }
+      if ((e.ctrlKey || e.metaKey) && e.key === ",") {
+        e.preventDefault();
+        openSettings();
+        return;
+      }
+      if (settings && workbench && e.key.toLowerCase() !== "k") return;
       if (!(e.ctrlKey || e.metaKey)) return;
       const actions: Record<string, () => void> = {
         k: () => open("Commands"),
         s: () => workspace(true),
         Enter: run,
-        b: () => pref("hidden", !hidden),
+        b: toggleSidebar,
         ...(answer ? { f: find } : {}),
       };
       const action = actions[e.key.length === 1 ? e.key.toLowerCase() : e.key];
@@ -213,37 +311,68 @@ function App() {
     "Send request": run,
     "Open workspace": () => workspace(),
     "Save workspace": () => workspace(true),
-    "Toggle sidebar": () => pref("hidden", !hidden),
-    "Switch layout": () => pref("split", !split),
-    Appearance: () => open("Settings"),
+    "Toggle sidebar": toggleSidebar,
+    "Switch layout": () => layout(!side),
+    Appearance: openSettings,
+    [workbench ? "Switch to Studio" : "Switch to Workbench"]: () =>
+      switchUI(!workbench),
+    "Keyboard shortcuts": () => {
+      startAt("Shortcuts");
+      setSettings(true);
+      setMobileMenu(false);
+    },
     "About Just Request": () => open("About"),
   };
   return (
     <div
-      className={light ? "app light" : "app"}
-      style={{ "--accent": accent } as React.CSSProperties}
+      className={[
+        "app",
+        light ? "light" : "",
+        workbench ? "workbench" : "studio",
+        prefs.compact ? "compact" : "",
+        mobileMenu ? "navigation-open" : "",
+      ].join(" ")}
+      style={
+        {
+          "--chosen": accent,
+          "--on-chosen": contrast,
+          "--readable":
+            !light && luminance < 0.22
+              ? "color-mix(in srgb,var(--chosen) 50%,white)"
+              : undefined,
+        } as React.CSSProperties
+      }
     >
       <header>
         <strong>
           <ChevronsRight />
           Just Request
         </strong>
-        <button title="Toggle sidebar" onClick={commands["Toggle sidebar"]}>
+        <button title="Toggle sidebar" onClick={toggleSidebar}>
           <PanelLeft />
         </button>
         <button className="palette" onClick={() => open("Commands")}>
           <Search />
-          Search or run a command…<kbd>Ctrl K</kbd>
+          <span>Search or run a command…</span>
+          <kbd>Ctrl K</kbd>
         </button>
+        <div className="flex-1" />
         <button title="Switch layout" onClick={commands["Switch layout"]}>
-          <Columns2 />
+          {split ? <Rows2 /> : <Columns2 />}
         </button>
-        <button title="Settings" onClick={commands.Appearance}>
-          <Settings2 />
+        <button title="Settings" aria-pressed={settings} onClick={openSettings}>
+          <Settings />
         </button>
       </header>
-      <div className="flex flex-1 min-h-0">
-        {!hidden && (
+      <div className="shell flex flex-1 min-h-0">
+        {mobileMenu && (
+          <button
+            className="scrim"
+            aria-label="Close navigation"
+            onClick={() => setMobileMenu(false)}
+          />
+        )}
+        {(!hidden || mobileMenu) && (
           <Sidebar
             path={path}
             commands={commands}
@@ -258,7 +387,17 @@ function App() {
             r={r}
           />
         )}
-        <main>
+        <main inert={settings && workbench}>
+          {workbench && (
+            <RequestTabs
+              tabs={tabs}
+              items={items}
+              active={active}
+              select={select}
+              setTabs={setTabs}
+              add={() => add()}
+            />
+          )}
           <div className="crumb">
             <Folder />
             <span title={r.group} className="truncate">
@@ -273,9 +412,7 @@ function App() {
               <Save />
               Save{changed ? " •" : ""}
             </button>
-            <button title="Request actions" onClick={() => open("Commands")}>
-              <Ellipsis />
-            </button>
+            <RequestActions commands={commands} />
           </div>
           <div className="address">
             <div>
@@ -334,7 +471,7 @@ function App() {
                 e.currentTarget.setPointerCapture(e.pointerId)
               }
               onPointerMove={drag}
-              onPointerUp={() => pref("ratio", ratio)}
+              onPointerUp={() => patch({ [ratioKey]: ratio })}
             />
             <ResponsePanel
               answer={answer}
@@ -345,107 +482,78 @@ function App() {
               wrap={wrap}
               raw={raw}
               toggle={toggle}
-              soft={soft}
+              soft={(v) => patch({ wrap: v })}
               find={find}
               notify={notify}
               formatted={formatted}
             />
           </div>
         </main>
+        {settings && (
+          <Preferences
+            key={startPage}
+            initial={startPage}
+            page={workbench}
+            prefs={prefs}
+            patch={patch}
+            accent={accent}
+            split={side}
+            layout={layout}
+            close={() => setSettings(false)}
+            reset={() => {
+              resize(undefined);
+              patch({}, true);
+              toast.success("Defaults restored");
+            }}
+          />
+        )}
       </div>
       <footer>
-        <Check />
-        {desktop
-          ? path || "Choose a workspace to save"
-          : "Web preview · Simulated responses"}
-        <div className="flex-1" />
-        Ctrl ↵ &nbsp; Send request
-      </footer>
-      <div id="overlays" />{" "}
-      <Dialog.Root open={!!modal} onOpenChange={() => open("")}>
-        <Dialog.Portal container={document.getElementById("overlays")}>
-          <Dialog.Backdrop className="backdrop" />
-          <Dialog.Popup className="app-dialog" aria-describedby={undefined}>
-            <Dialog.Title>Just Request · {modal}</Dialog.Title>
-            {modal === "Commands" ? (
-              <Palette
-                commands={commands}
-                items={items}
-                select={select}
-                close={() => open("")}
-              />
-            ) : modal === "Settings" ? (
-              <>
-                <button onClick={() => pref("light", !light)}>
-                  {light ? <Moon /> : <Sun />}Switch theme
-                </button>
-                <button onClick={commands["Switch layout"]}>
-                  <Columns2 />
-                  Switch layout
-                </button>
-                <label>
-                  Accent
-                  <input
-                    type="color"
-                    value={accent || "#ab96ff"}
-                    onChange={(e) => pref("accent", e.target.value)}
-                  />
-                </label>
-              </>
-            ) : modal === "About" ? (
-              "Just Request 0.1.0 · Tauri + React"
-            ) : (
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  const name = String(
-                    new FormData(e.currentTarget).get("name"),
-                  ).trim();
-                  if (modal === "Delete request") {
-                    const next = items.filter((x) => x !== r);
-                    if (!next.length) next.push(request("Requests"));
-                    set({ items: next, changed: true });
-                    select(next[0]);
-                  } else if (!name) return;
-                  else if (modal === "New collection") add(name);
-                  else if (modal === "Rename request") change({ name });
-                  else {
-                    change({ group: name });
-                    expand([...expanded, name]);
-                  }
-                  open("");
-                }}
+        <span className="connection">
+          <i />
+          {desktop ? path || "Local workspace" : "Simulated responses"}
+        </span>
+        {!desktop && (
+          <div className="variants" aria-label="UI prototypes">
+            {["Studio", "Workbench"].map((x, i) => (
+              <button
+                key={x}
+                aria-pressed={workbench === !!i}
+                onClick={() => switchUI(!!i)}
               >
-                {modal === "Delete request" ? (
-                  r.name
-                ) : (
-                  <input
-                    autoFocus
-                    name="name"
-                    list="groups"
-                    placeholder="Name"
-                    defaultValue={modal === "Rename request" ? r.name : ""}
-                  />
-                )}
-                <datalist id="groups">
-                  {groups.map((g) => (
-                    <option key={g}>{g}</option>
-                  ))}
-                </datalist>
-                <Button type="submit" className="primary">
-                  {modal}
-                </Button>
-              </form>
-            )}
-            <Dialog.Close className="dialog-close">Esc</Dialog.Close>
-          </Dialog.Popup>
-        </Dialog.Portal>
-      </Dialog.Root>
-      {message && (
-        <button className="toast" onClick={() => notify("")}>
-          {message}
+                {x}
+              </button>
+            ))}
+          </div>
+        )}
+        <button
+          className="keyboard-hint"
+          onClick={run}
+          disabled={mutation.isPending || (settings && workbench)}
+        >
+          <Keyboard />
+          Ctrl ↵ &nbsp; Send request
         </button>
-      )}
+      </footer>
+      <div id="overlays" />
+      <RequestDialog
+        modal={modal}
+        close={() => open("")}
+        commands={commands}
+        items={items}
+        select={select}
+        r={r}
+        groups={groups}
+        submit={submit}
+      />
+      <Toaster
+        theme={light ? "light" : "dark"}
+        position="bottom-right"
+        offset={48}
+        closeButton
+        duration={2900}
+        toastOptions={{ className: "notice" }}
+      />
     </div>
   );
 }

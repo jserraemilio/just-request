@@ -1,3 +1,4 @@
+import { SlidersHorizontal, List, Braces, LockKeyhole } from "lucide-react";
 import type { Req } from "../model";
 import { Suspense } from "react";
 import { Editor } from "./LazyEditor";
@@ -31,6 +32,7 @@ export function RequestPanel({
             className={pane === x ? "active" : ""}
             onClick={() => tab(x)}
           >
+            {[<SlidersHorizontal />, <List />, <Braces />, <LockKeyhole />][i]}
             {x}
             {i < 2 && <small>{(i ? r.headers : r.params).length}</small>}
           </button>
@@ -48,13 +50,15 @@ export function RequestPanel({
             />
           </Suspense>
         ) : pane === "Auth" ? (
-          <label className="m-5">
-            Bearer token (saved in plain text)
+          <label className="auth-field">
+            Bearer token
             <input
               type="password"
+              placeholder="Enter token"
               value={r.token}
               onChange={(e) => change({ token: e.target.value })}
             />
+            <span>Saved as plain text in the workspace file.</span>
           </label>
         ) : (
           <Fields

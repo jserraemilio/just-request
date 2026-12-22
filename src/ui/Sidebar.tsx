@@ -7,7 +7,7 @@ import {
   Search,
   ChevronRight,
   Folder,
-  Settings2,
+  Keyboard,
 } from "lucide-react";
 export function Sidebar({
   path,
@@ -41,7 +41,9 @@ export function Sidebar({
         onClick={commands["Open workspace"]}
         title={path || "Open workspace"}
       >
-        <Layers />
+        <span className="workspace-icon">
+          <Layers />
+        </span>
         {path ? path.split(/[\\/]/).pop() : "My Workspace"}
         <FolderOpen />
       </button>
@@ -63,6 +65,17 @@ export function Sidebar({
         />
       </label>
       <div className="overflow-auto flex-1">
+        {filter &&
+          !items.some((x) =>
+            (x.group + x.name + x.method + x.url)
+              .toLowerCase()
+              .includes(filter.toLowerCase()),
+          ) && (
+            <div className="empty-sidebar">
+              No requests found
+              <button onClick={() => search("")}>Clear filter</button>
+            </div>
+          )}
         {groups.map((g) => {
           const list = items.filter(
             (x) =>
@@ -110,9 +123,9 @@ export function Sidebar({
           );
         })}
       </div>
-      <button className="bottom" onClick={commands.Appearance}>
-        <Settings2 />
-        Settings
+      <button className="bottom" onClick={commands["Keyboard shortcuts"]}>
+        <Keyboard />
+        Shortcuts
       </button>
     </aside>
   );

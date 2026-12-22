@@ -46,4 +46,13 @@ Los controles de shadcn/ui usan Base UI (estilo Base Nova). Mantén los estilos 
 
 Después de `npm run build`, ejecuta `npm run test:ui` con Chrome instalado. Para usar Chromium define CHROME_BIN con la ruta del ejecutable. La prueba abre el build local a 390 y 1440 píxeles, pliega el JSON, busca una selección, cambia el método y prueba Ctrl+K y el tema claro. Escribe capturas en out/after. Con `npx playwright-core install ffmpeg` y la variable RECORD=1 también graba vídeo con caché fría y red limitada. BASELINE permite medir un build anterior en otra carpeta.
 
-Las skills locales `fix-layout-shift` y `break-ui` proceden de [AI for UI](https://aiforui.dev/skills), [revisión 82d613b](https://github.com/emilkowalski/skills/tree/82d613b20ae1ef6e8c1951232d8f8edabf784f95). Conservan la licencia MIT en .agents/skills.
+Las skills locales `emil-design-eng`, `fix-layout-shift` y `break-ui` proceden de [AI for UI](https://aiforui.dev/skills), [revisión 82d613b](https://github.com/emilkowalski/skills/tree/82d613b20ae1ef6e8c1951232d8f8edabf784f95). Conservan la licencia MIT en .agents/skills.
+
+## Variantes de diseño
+
+En la demo, cambia de interfaz desde la barra inferior o añade `?ui=studio` o `?ui=workbench` a la URL. En escritorio, abre Ctrl+K y busca `Switch to Workbench` o `Switch to Studio`. Ctrl+, abre los ajustes. El tema, el color y la densidad son comunes a las dos vistas. Cada variante conserva su orientación y proporción de paneles.
+
+- Studio abre los ajustes en un panel lateral. En ventanas anchas se reserva espacio para que la petición siga accesible.
+- Workbench mantiene las peticiones abiertas en pestañas y muestra los ajustes en una página. Cerrar una pestaña conserva la petición en su colección.
+
+`npm run test:design` verifica la navegación entre las dos interfaces, los diálogos de colección y petición, las notificaciones de Sonner y la vista estrecha. Las capturas se guardan en `out/design`.
