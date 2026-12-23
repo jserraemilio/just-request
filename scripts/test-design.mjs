@@ -1,7 +1,7 @@
 import { chromium } from "playwright-core";
 import { preview } from "vite";
 import assert from "node:assert/strict";
-import { mkdir } from "node:fs/promises";
+import { mkdir, readFile } from "node:fs/promises";
 await mkdir("out/design", { recursive: true });
 const server = await preview({
   configFile: false,
@@ -205,7 +205,17 @@ try {
     await page.locator(".panes>section:first-child nav .active").innerText(),
     /Headers/,
   );
+  const closeDialog = page.locator(".close-tabs-dialog");
   await strip.locator(".current").click({ button: "middle" });
+  await closeDialog.getByText("Modified").waitFor();
+  await page.keyboard.press("Escape");
+  assert.equal(
+    await address.inputValue(),
+    "https://example.com/users/42?test=hola",
+  );
+  await button("Close Get user").click();
+  await closeDialog.getByText("Discard", { exact: true }).click();
+  await closeDialog.waitFor({ state: "detached" });
   assert.equal(await strip.locator(".current span").innerText(), "Delete user");
   await page.keyboard.press("Control+k");
   await page
@@ -226,6 +236,55 @@ try {
     await menu.getByRole("menuitem", { name: action, exact: true }).click();
     await menu.waitFor({ state: "detached" });
   };
+  await address.fill("https://example.com/pinned");
+  await tabMenu("List users", "Pin tab");
+  await visit("GET Get user");
+  await address.fill("https://example.com/edited");
+  await visit("POST Create user");
+  await strip.getByTitle("New request").click();
+  await address.fill("https://example.com/new");
+  await tabMenu("Untitled", "Close all tabs");
+  assert.deepEqual(await closeDialog.locator("li b").allTextContents(), [
+    "Get user",
+    "Untitled",
+  ]);
+  await capture("confirm-close");
+  await closeDialog.getByText("Cancel").click();
+  assert.deepEqual(await names(), [
+    "List users",
+    "Get user",
+    "Create user",
+    "Untitled",
+  ]);
+  await tabMenu("Untitled", "Close all tabs");
+  const batch = page.waitForEvent("download");
+  await closeDialog.getByText("Save all").click();
+  const fileData = JSON.parse(
+    await readFile(await (await batch).path(), "utf8"),
+  );
+  assert.ok(fileData.requests.some((r) => r.url.endsWith("/edited")));
+  assert.ok(fileData.requests.some((r) => r.url.endsWith("/new")));
+  assert.ok(!fileData.requests.some((r) => r.url.endsWith("/pinned")));
+  assert.deepEqual(await names(), ["List users"]);
+  assert.equal(await strip.locator(".unsaved-dot").count(), 1);
+  await visit("GET Get user");
+  await address.fill("https://example.com/discard");
+  await strip.getByTitle("New request").click();
+  await tabMenu("Get user", "Close all tabs");
+  await closeDialog.getByText("Discard all").click();
+  await page.reload({ waitUntil: "networkidle" });
+  assert.deepEqual(await names(), ["List users"]);
+  assert.equal(await address.inputValue(), "https://example.com/pinned");
+  assert.equal(
+    await page
+      .locator("aside")
+      .getByText("Untitled 2", { exact: true })
+      .count(),
+    0,
+  );
+  await tabMenu("List users", "Reopen closed tab");
+  assert.equal(await address.inputValue(), "https://example.com/edited");
+  await freshProject();
   const dots = strip.locator(".unsaved-dot");
   const original = await address.inputValue();
   await address.fill("https://example.com/draft");
@@ -277,6 +336,7 @@ try {
   assert.deepEqual(await names(), ["Get user", "Create user"]);
   await tabMenu("Create user", "Close tab");
   await tabMenu("Get user", "Close all tabs");
+  await closeDialog.getByRole("button", { name: "Save", exact: true }).click();
   await page.getByText("No open tabs").waitFor();
   await capture("closed-tabs");
   await button("Reopen closed tab").click();

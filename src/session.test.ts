@@ -3,7 +3,7 @@ import { pair, request } from "./model";
 import { newProject } from "./project";
 import { startSession, visit, togglePin } from "./recent";
 import {
-  commitRequest,
+  commitRequests,
   restore,
   sameRequest,
   savedIndex,
@@ -31,15 +31,18 @@ describe("manual saves and recovery", () => {
     panels: { [a.id]: { pane: "Body" } },
   };
   it("only commits the active request", () => {
-    expect(commitRequest(project, savedIndex(saved), a.id).requests).toEqual([
-      edited,
-      b,
-    ]);
-    expect(commitRequest(project, savedIndex(saved), c.id).requests).toEqual([
-      a,
-      b,
-      c,
-    ]);
+    expect(
+      commitRequests(project, savedIndex(saved), new Set([a.id])).requests,
+    ).toEqual([edited, b]);
+    expect(
+      commitRequests(project, savedIndex(saved), new Set([c.id])).requests,
+    ).toEqual([a, b, c]);
+  });
+  it("saves only the selected batch and keeps other drafts out of the file", () => {
+    expect(
+      commitRequests(project, savedIndex(saved), new Set([a.id, c.id]))
+        .requests,
+    ).toEqual([edited, b, c]);
   });
   it("restores pinned order, history, incomplete JSON and disabled params without committing drafts", () => {
     const result = restore(JSON.parse(JSON.stringify(snapshot(session))));

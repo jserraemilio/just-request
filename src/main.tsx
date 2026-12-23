@@ -14,8 +14,10 @@ import {
   closeTabs,
   togglePin,
   type CloseScope,
+  type Recent,
 } from "./recent";
 import { RequestTabs } from "./ui/RequestTabs";
+import { CloseTabsDialog } from "./ui/CloseTabsDialog";
 import { RequestDialog } from "./ui/RequestDialog";
 import { Preferences, type Prefs } from "./ui/Preferences";
 import { RequestActions } from "./ui/RequestActions";
@@ -68,7 +70,7 @@ function pretty(text: string) {
   }
 }
 import {
-  commitRequest,
+  commitRequests,
   savedIndex,
   sameRequest,
   type Session,
@@ -163,8 +165,46 @@ function App({ initial }: { initial: Session | null }) {
   const previous = visible.find((x) => x.id === tabs.history[1]);
   const lastClosed = items.find((item) => item.id === tabs.closed[0]);
   const reopen = lastClosed ? () => select(lastClosed) : undefined;
+  const [closing, setClosing] = useState<{
+    next: Recent;
+    requests: Req[];
+  } | null>(null);
   function closeTab(id: string, scope: CloseScope) {
+    if (closing || saving.current) return;
     const next = closeTabs(tabs, id, scope);
+    const retained = new Set(next.order);
+    const requests = visible.filter(
+      (x) => !retained.has(x.id) && dirty.has(x.id),
+    );
+    if (requests.length) setClosing({ next, requests });
+    else finishClose(next);
+  }
+  function discardAndClose() {
+    if (!closing) return;
+    const discarded = new Set(closing.requests.map((x) => x.id));
+    // Keep every other working copy, even if it is an unsaved draft.
+    const keep = new Set(
+      items.filter((x) => !discarded.has(x.id)).map((x) => x.id),
+    );
+    const nextProject = commitRequests(project, baseline, keep);
+    const removed = new Set(
+      closing.requests.filter((x) => !baseline.has(x.id)).map((x) => x.id),
+    );
+    const nextPanels = { ...panels };
+    const nextAnswers = { ...answers };
+    for (const id of removed) {
+      delete nextPanels[id];
+      delete nextAnswers[id];
+    }
+    setPanels(nextPanels);
+    set({ project: nextProject, answers: nextAnswers });
+    finishClose({
+      ...closing.next,
+      closed: closing.next.closed.filter((id) => !removed.has(id)),
+    });
+  }
+  function finishClose(next: Recent) {
+    setClosing(null);
     setTabs(next);
     const nextActive = next.history[0] ?? "";
     if (nextActive === active) return;
@@ -386,13 +426,26 @@ function App({ initial }: { initial: Session | null }) {
     if (!item.url) return notify("Enter a URL");
     mutation.mutate(item);
   }
-  async function projectFile(mode: "open" | "request" | "all" = "open") {
+  async function projectFile(
+    mode: "open" | "request" | "all" | Set<string> = "open",
+  ) {
     if (saving.current || (mode === "request" && !r)) return;
     saving.current = true;
     const save = mode !== "open";
-    const single = mode === "request";
-    const next = single ? commitRequest(project, baseline, active) : project;
-    const message = single ? "Request saved" : "Project saved";
+    const selected =
+      mode instanceof Set
+        ? mode
+        : mode === "request"
+          ? new Set([active])
+          : null;
+    const next = selected
+      ? commitRequests(project, baseline, selected)
+      : project;
+    const message = !selected
+      ? "Project saved"
+      : selected.size === 1
+        ? "Request saved"
+        : selected.size + " requests saved";
     try {
       if (!desktop) {
         if (save) {
@@ -400,7 +453,7 @@ function App({ initial }: { initial: Session | null }) {
           writeLocal({ ...recovery, saved: next });
           set({ saved: next });
           toast.success(message);
-          return;
+          return true;
         }
         const imported = await uploadProject();
         if (
@@ -427,9 +480,10 @@ function App({ initial }: { initial: Session | null }) {
           return;
       }
       await invoke("save", { path: root, project: next });
-      if (useProject.getState().session === session)
-        set({ path: root, saved: next });
+      if (useProject.getState().session !== session) return;
+      set({ path: root, saved: next });
       toast.success(message);
+      return true;
     } catch (e) {
       toast.error(String(e));
     } finally {
@@ -444,7 +498,9 @@ function App({ initial }: { initial: Session | null }) {
   }
   useEffect(() => {
     function key(e: KeyboardEvent) {
-      if (modal) return;
+      if (closing && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s")
+        e.preventDefault();
+      if (modal || closing) return;
       if (e.key === "Escape") {
         setSettings(false);
         setMobileMenu(false);
@@ -777,6 +833,18 @@ function App({ initial }: { initial: Session | null }) {
         </button>
       </footer>
       <div id="overlays" />
+      {closing && (
+        <CloseTabsDialog
+          requests={closing.requests}
+          saved={baseline}
+          cancel={() => setClosing(null)}
+          discard={discardAndClose}
+          save={async () => {
+            if (await projectFile(new Set(closing.requests.map((x) => x.id))))
+              finishClose(closing.next);
+          }}
+        />
+      )}
       <RequestDialog
         modal={modal}
         close={() => open("")}

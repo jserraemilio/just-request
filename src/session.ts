@@ -39,15 +39,15 @@ export function savedIndex(saved: Project | null) {
 }
 
 // Preserve other requests' committed content, including when their folders move.
-export function commitRequest(
+export function commitRequests(
   project: Project,
   saved: Map<string, Req>,
-  active: string,
+  selected: ReadonlySet<string>,
 ): Project {
   const requests: Req[] = [];
   for (const r of project.requests) {
     const previous = saved.get(r.id);
-    if (r.id === active) requests.push(r);
+    if (selected.has(r.id)) requests.push(r);
     else if (previous)
       requests.push({
         ...previous,
