@@ -69,6 +69,7 @@ import {
 import { RequestPanes } from "./ui/RequestPanes";
 import { Sidebar } from "./ui/Sidebar";
 import { RequestPanel } from "./ui/RequestPanel";
+import { preloadEditor } from "./ui/LazyEditor";
 import { ResponsePanel } from "./ui/ResponsePanel";
 function pretty(text: string, indent: string) {
   try {
@@ -445,6 +446,7 @@ function App({ initial }: { initial: Session | null }) {
     const { signal } = controller;
     try {
       const resolved = resolveRequest(item, values);
+      preloadEditor();
       setPending((current) => new Map(current).set(item.id, controller));
       const data = await mutation.mutateAsync({ item: resolved, signal });
       if (signal.aborted || session !== useProject.getState().session) return;

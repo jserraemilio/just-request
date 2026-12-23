@@ -33,7 +33,25 @@ try {
     await page.evaluate(() => (sessionStorage.resetFixture = "1"));
     await page.reload({ waitUntil: "networkidle" });
   }
-  await page.goto(server.resolvedUrls.local[0], { waitUntil: "networkidle" });
+  // Hold the lazy chunk to check the cold start before Monaco mounts.
+  const { promise: hold, resolve: release } = Promise.withResolvers();
+  await page.route(
+    "**/Editor-*.js",
+    async (route) => {
+      await hold;
+      await route.continue();
+    },
+    { times: 1 },
+  );
+  await page.goto(server.resolvedUrls.local[0], {
+    waitUntil: "domcontentloaded",
+  });
+  await page.locator(".response-bar").waitFor();
+  assert.doesNotMatch(
+    await page.locator(".response").innerText(),
+    /loading editor/i,
+  );
+  release();
   await page.locator(".view-line").first().waitFor();
   assert.equal(await page.locator("footer").count(), 0);
   assert.ok(
@@ -158,7 +176,10 @@ try {
   await page.getByText(/Web preview supports/).waitFor();
   await address.fill("https://dummyjson.com/products/999999");
   await button("Send request").click();
-  await page.locator(".response").getByText("404 Not Found").waitFor();
+  await page
+    .locator('.response [data-status-family="4"]')
+    .filter({ hasText: "404 Not Found" })
+    .waitFor();
   await page
     .locator(".response")
     .getByText(/Missing\s+product/)

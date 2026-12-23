@@ -119,7 +119,8 @@ export function ResponsePanel({
             ) : (
               <div className="response-stats">
                 <span
-                  className={answer.status >= 400 ? "DELETE" : "GET"}
+                  data-long={answer.reason.length > 12 || undefined}
+                  data-status-family={Math.floor(answer.status / 100)}
                   title={answer.status + " " + answer.reason}
                 >
                   {answer.status} {answer.reason}
@@ -132,7 +133,7 @@ export function ResponsePanel({
         )}
       </nav>
       {answer ? (
-        <Suspense fallback="Loading editor…">
+        <Suspense fallback={null}>
           <Editor key={active + view} options={editor} value={content} />
         </Suspense>
       ) : (
