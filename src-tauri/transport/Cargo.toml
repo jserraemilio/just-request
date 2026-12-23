@@ -3,6 +3,7 @@ name="transport"
 version="0.1.0"
 edition="2021"
 [dependencies]
+tokio-util={version="0.7.16",features=["rt"]}
 reqwest={version="0.12",default-features=false,features=["rustls-tls","gzip","brotli"]}
 serde={version="1",features=["derive"]}
 [dev-dependencies]

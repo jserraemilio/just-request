@@ -90,6 +90,7 @@ try {
   assert.equal(await field.inputValue(), "https://dev.example.org");
   await field.fill("https://edited.dev.example.org");
   await capture("edit-variable");
+  assert.equal(await inline.locator('button[type="submit"],p').count(), 0);
   await page.locator("header strong").click();
   await hoverVariable("baseUrl");
   assert.equal(await field.inputValue(), "https://edited.dev.example.org");
@@ -106,7 +107,7 @@ try {
   await address.fill(template + "&org={{orgId}}");
   await page.locator(".url-popover input").fill("42");
   await capture("inline-variable");
-  await button("Create").click();
+  await field.press("Enter");
   await hoverVariable("orgId");
   assert.equal(await field.inputValue(), "42");
   await address.fill(template + "&region={{region}}");
@@ -130,6 +131,10 @@ try {
   await inline.locator("input").fill("   ");
   await page.locator("header strong").click();
   await page.locator('mark[data-variable="empty"][data-missing]').waitFor();
+  await address.fill("https://cancel.example/test");
+  await button("Send request").click();
+  await button("Cancel request").click();
+  await button("Send request").waitFor();
   await address.fill(template);
   await button("Send request").click();
   await page

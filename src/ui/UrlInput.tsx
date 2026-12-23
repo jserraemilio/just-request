@@ -14,7 +14,6 @@ import {
   type Bindings,
 } from "../variables";
 import { VariableInput, VariablesContext } from "./VariableInput";
-import { Button } from "./button";
 import "./url-input.css";
 
 type Props = {
@@ -246,11 +245,6 @@ function VariableEditor({
         close();
       }}
     >
-      <p>
-        {editing
-          ? "Changes are saved on close."
-          : "Enter a value to save it on close."}
-      </p>
       <input
         aria-label="Variable value"
         placeholder="Enter value"
@@ -281,9 +275,6 @@ function VariableEditor({
             <span className="truncate">{environment.name}</span>
           </button>
         )}
-        <Button type="submit" className="primary" disabled={!changed}>
-          {editing ? "Save" : "Create"}
-        </Button>
       </div>
     </form>
   );

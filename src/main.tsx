@@ -42,7 +42,7 @@ import {
   PanelLeft,
   Columns2,
   SendHorizontal,
-  LoaderCircle,
+  X,
   Save,
   Rows2,
   Keyboard,
@@ -218,6 +218,7 @@ function App({ initial }: { initial: Session | null }) {
     const nextPanels = { ...panels };
     const nextAnswers = { ...answers };
     for (const id of removed) {
+      pending.get(id)?.abort();
       delete nextPanels[id];
       delete nextAnswers[id];
     }
@@ -298,6 +299,8 @@ function App({ initial }: { initial: Session | null }) {
     else toast.error(text);
   }
   function load(next: Project, root = "", dirty = false) {
+    pending.forEach((controller) => controller.abort());
+    setPending(new Map());
     const first = next.requests[0];
     set({
       project: next,
@@ -358,6 +361,7 @@ function App({ initial }: { initial: Session | null }) {
         edit({ folders: next });
         if (modal === "Move folder") reveal(folder.id, next);
       } else if (dialogRequest && modal === "Delete request") {
+        pending.get(dialogRequest.id)?.abort();
         const next = items.filter((x) => x !== dialogRequest);
         edit({ requests: next });
         setTabs((t) => dismiss(t, dialogRequest.id));
@@ -431,29 +435,44 @@ function App({ initial }: { initial: Session | null }) {
     select(x);
     search("");
   }
+  const [pending, setPending] = useState(
+    () => new Map<string, AbortController>(),
+  );
+  const sending = pending.get(active);
   const mutation = useMutation({
-    mutationFn: send,
-    onMutate: () => session,
+    networkMode: "always",
+    mutationFn: ({ item, signal }: { item: Req; signal: AbortSignal }) =>
+      send(item, signal),
     gcTime: 0,
-    onSuccess: (data, x, origin) => {
-      if (origin !== useProject.getState().session) return;
-      set((s) => ({ answers: { ...s.answers, [x.id]: data } }));
-      updatePanel(x.id, { view: "Body" });
-      if (x.id !== useProject.getState().active)
-        toast(x.name + " · " + data.status + " " + data.reason);
-    },
-    onError: (e) => notify(String(e)),
   });
   function run() {
-    if (r) sendRequest(r);
+    if (r) void sendRequest(r);
   }
-  function sendRequest(item: Req) {
-    if (mutation.isPending) return notify("A request is already in progress");
+  async function sendRequest(item: Req) {
+    if (pending.has(item.id))
+      return notify("This request is already in progress");
     if (!item.url) return notify("Enter a URL");
+    const controller = new AbortController();
+    const { signal } = controller;
     try {
-      mutation.mutate(resolveRequest(item, values));
+      const resolved = resolveRequest(item, values);
+      setPending((current) => new Map(current).set(item.id, controller));
+      const data = await mutation.mutateAsync({ item: resolved, signal });
+      if (signal.aborted || session !== useProject.getState().session) return;
+      set((s) => ({ answers: { ...s.answers, [item.id]: data } }));
+      updatePanel(item.id, { view: "Body" });
+      if (item.id !== useProject.getState().active)
+        toast(item.name + " · " + data.status + " " + data.reason);
     } catch (error) {
-      notify(error instanceof Error ? error.message : String(error));
+      if (!signal.aborted && session === useProject.getState().session)
+        notify(error instanceof Error ? error.message : String(error));
+    } finally {
+      setPending((current) => {
+        if (current.get(item.id) !== controller) return current;
+        const next = new Map(current);
+        next.delete(item.id);
+        return next;
+      });
     }
   }
   async function projectFile(
@@ -803,21 +822,15 @@ function App({ initial }: { initial: Session | null }) {
                     />
                   </div>
                   <Button
-                    className="primary send"
+                    className={sending ? "send cancel" : "send primary"}
                     size="icon"
-                    title="Send request (Ctrl+Enter)"
-                    aria-label={
-                      mutation.isPending ? "Sending request" : "Send request"
+                    title={
+                      sending ? "Cancel request" : "Send request (Ctrl+Enter)"
                     }
-                    aria-busy={mutation.isPending}
-                    disabled={mutation.isPending}
-                    onClick={run}
+                    aria-label={sending ? "Cancel request" : "Send request"}
+                    onClick={sending ? () => sending.abort() : run}
                   >
-                    {mutation.isPending ? (
-                      <LoaderCircle className="animate-spin" />
-                    ) : (
-                      <SendHorizontal />
-                    )}
+                    {sending ? <X /> : <SendHorizontal />}
                   </Button>
                 </div>
                 <div className={"panes " + (split ? "split" : "")}>
@@ -902,7 +915,7 @@ function App({ initial }: { initial: Session | null }) {
         <button
           className="keyboard-hint"
           onClick={run}
-          disabled={!r || mutation.isPending || (settings && workbench)}
+          disabled={!r || !!sending || (settings && workbench)}
         >
           <Keyboard />
           Ctrl ↵ &nbsp; Send request

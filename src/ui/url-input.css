@@ -1,10 +1,7 @@
 .url-field {
-  --inset: 14px;
   position: relative;
   min-width: 0;
   flex: 1;
-  padding: 0 var(--inset);
-  border-left: 1px solid var(--border);
 }
 .url-mirror,
 .url-field > input {
@@ -30,7 +27,7 @@
 .url-mirror {
   pointer-events: none;
   position: absolute;
-  inset: 0 var(--inset);
+  inset: 0;
   overflow: hidden;
   white-space: pre;
 }
@@ -70,8 +67,7 @@
   color: var(--accent);
   flex: none;
 }
-.url-popover-title button,
-.url-scopes button.primary {
+.url-popover-title button {
   margin-left: auto;
 }
 .app .url-popover-title button {
@@ -81,6 +77,7 @@
 }
 .url-popover form {
   display: block;
+  margin-top: 9px;
 }
 .url-popover p {
   color: var(--muted);
@@ -110,14 +107,10 @@
   color: var(--accent);
   background: var(--tint);
 }
-.url-scopes button:first-child,
-.url-scopes button.primary {
+.url-scopes button:first-child {
   flex: none;
 }
 @media (max-width: 720px) {
-  .url-field {
-    --inset: 8px;
-  }
   .url-field > input,
   .url-mirror {
     font-size: 12px;

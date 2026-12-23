@@ -21,7 +21,11 @@ export function MethodSelect({
       }}
       modal={false}
     >
-      <SelectTrigger aria-label="HTTP method" className="method-trigger">
+      <SelectTrigger
+        showChevron={false}
+        aria-label="HTTP method"
+        className="method-trigger"
+      >
         <SelectValue className={value} />
       </SelectTrigger>
       <SelectContent

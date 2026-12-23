@@ -1,3 +1,5 @@
+mod pending;
+pub use pending::Pending;
 pub use reqwest::Client;
 use reqwest::Method;
 use serde::Serialize;

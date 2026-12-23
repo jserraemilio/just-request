@@ -5,6 +5,7 @@ fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .manage(project::Directory::default())
+        .manage(transport::Pending::default())
         .manage(
             transport::Client::builder()
                 .user_agent("JustRequest/0.1")
@@ -15,6 +16,7 @@ fn main() {
         )
         .invoke_handler(tauri::generate_handler![
             http::send,
+            http::cancel,
             project::choose,
             project::save,
             project::save_session,

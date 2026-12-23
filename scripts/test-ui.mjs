@@ -58,15 +58,22 @@ async function check(width) {
     });
     await page.locator(".monaco-editor").first().waitFor();
     if (video) await page.waitForTimeout(3000);
-    const send = page.locator(".address button.primary");
+    const send = page.locator(
+      before ? ".address button.primary" : ".address button.send",
+    );
     const measure = () =>
       send.evaluate((b) => [b.offsetLeft, b.offsetWidth, b.offsetHeight]);
     const initial = await measure();
     await send.click();
     const pending = await measure();
     if (!before) {
-      assert.equal(await send.isDisabled(), true);
-      assert.equal(await send.locator(".animate-spin").count(), 1);
+      assert.ok(await send.isEnabled());
+      assert.equal(await send.getAttribute("aria-label"), "Cancel request");
+      assert.equal(await send.locator(".lucide-x").count(), 1);
+      await send.click();
+      await page
+        .getByRole("button", { name: "Send request", exact: true })
+        .waitFor();
     }
     await page.waitForTimeout(550);
     console.log(
@@ -118,6 +125,7 @@ async function check(width) {
     await page.screenshot({ path: dir + "/find" + width + ".png" });
     await page.keyboard.press("Escape");
     const method = page.getByLabel("HTTP method", { exact: true }).first();
+    assert.equal(await method.locator("svg").count(), 0);
     await method.click();
     await page.screenshot({ path: dir + "/methods" + width + ".png" });
     await page.getByRole("option", { name: "OPTIONS" }).click();
@@ -136,6 +144,7 @@ async function check(width) {
     await input.press("Enter");
     await page.getByRole("button", { name: "Light", exact: true }).click();
     await page.keyboard.press("Escape");
+    assert.equal(await method.locator("svg").count(), 0);
     await method.click();
     await page.screenshot({ path: dir + "/light" + width + ".png" });
   } catch (e) {

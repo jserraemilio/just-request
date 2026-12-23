@@ -3514,6 +3514,7 @@ dependencies = [
  "bytes",
  "futures-core",
  "futures-sink",
+ "futures-util",
  "pin-project-lite",
  "tokio",
 ]
@@ -3641,6 +3642,7 @@ version = "0.1.0"
 dependencies = [
  "reqwest 0.12.28",
  "serde",
+ "tokio-util",
 ]
 
 [[package]]
