@@ -153,6 +153,39 @@ try {
     await page.mouse.up();
     await page.waitForTimeout(250);
   };
+  const hoverFolder = async (from, to) => {
+    const start = await button(from).boundingBox();
+    const end = await button(to).boundingBox();
+    await page.mouse.move(start.x + 40, start.y + 12);
+    await page.mouse.down();
+    await page.mouse.move(end.x + 40, end.y + end.height / 2, { steps: 10 });
+    await page.locator('.tree [data-placement="inside"]').waitFor();
+  };
+  await hoverFolder("Products", "Carts");
+  await button("GET List carts").waitFor();
+  await capture("opened-on-hover");
+  await page.mouse.up();
+  const branch = (name) => button(name).locator("../..");
+  await branch("Carts").getByText("Products", { exact: true }).waitFor();
+  await branch("Carts").getByText("Categories", { exact: true }).waitFor();
+  await dragTree("Products", "Carts", "before");
+  assert.equal(
+    await branch("Carts").getByText("Products", { exact: true }).count(),
+    0,
+  );
+  await hoverFolder("GET Get user", "Posts");
+  await button("GET List posts").waitFor();
+  await page.keyboard.press("Escape");
+  await page.mouse.up();
+  await hoverFolder("Users", "Authentication");
+  await page.keyboard.press("Escape");
+  await page.mouse.up();
+  await page.waitForTimeout(650);
+  assert.equal(
+    await button("Authentication").getAttribute("aria-expanded"),
+    "false",
+  );
+  await page.reload({ waitUntil: "networkidle" });
   await dragTree("Users", "Products", "after", "folder-drop");
   assert.deepEqual(
     (await page.locator(".groupRow").allTextContents()).slice(0, 3),

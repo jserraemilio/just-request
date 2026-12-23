@@ -13,8 +13,9 @@ import {
   type KeyboardCoordinateGetter,
   type Modifier,
 } from "@dnd-kit/core";
-import { type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import type { Folder, Project } from "../project";
+import { toast } from "sonner";
 import type { Req } from "../model";
 import { moveTreeItem, type TreeItem, type Placement } from "../tree";
 
@@ -22,7 +23,7 @@ const keyOf = (item: TreeItem) => item.kind + ":" + item.id;
 const peers = (a: TreeItem, b: TreeItem) =>
   a.kind === b.kind && a.parentId === b.parentId;
 
-// A folder covers its entire branch. For requests the deepest hit wins.
+// Each folder covers its whole branch. Resolve the deepest visible target first.
 const locate: CollisionDetection = ({
   active,
   droppableContainers,
@@ -33,12 +34,11 @@ const locate: CollisionDetection = ({
   const source: TreeItem = active.data.current!.item;
   const origin = droppableRects.get(active.id);
   if (!origin) return [];
+  const branch = droppableContainers.find((n) => n.id === active.id)?.node
+    .current;
   // Clipped rows can extend behind the sidebar header or footer.
   if (point) {
-    const viewport = droppableContainers
-      .find((n) => n.id === active.id)
-      ?.node.current?.closest(".tree")
-      ?.getBoundingClientRect();
+    const viewport = branch?.closest(".tree")?.getBoundingClientRect();
     if (viewport && (point.y < viewport.top || point.y > viewport.bottom))
       return [];
   }
@@ -48,7 +48,11 @@ const locate: CollisionDetection = ({
   for (const node of droppableContainers) {
     const item: TreeItem = node.data.current!.item;
     const rect = droppableRects.get(node.id);
-    if (!rect || ((source.kind === "folder" || !point) && !peers(source, item)))
+    if (
+      !rect ||
+      (source.kind === "folder" && item.kind !== "folder") ||
+      (!point && !peers(source, item))
+    )
       continue;
     if (
       point &&
@@ -61,16 +65,24 @@ const locate: CollisionDetection = ({
     const score = point ? -item.depth : Math.abs(rect.top - collisionRect.top);
     if (score >= best) continue;
     best = score;
-    const inside = source.kind === "request" && item.kind === "folder";
-    const after = point
-      ? point.y >
-        rect.top +
-          (node.data.current!.handle.current?.offsetHeight ?? rect.height) / 2
-      : rect.top > origin.top;
-    hit = {
-      id: keyOf(item),
-      data: { item, placement: inside ? "inside" : after ? "after" : "before" },
-    };
+    // Never fall back to an ancestor when hovering the dragged subtree.
+    if (source.kind === "folder" && branch?.contains(node.node.current)) {
+      hit = undefined;
+      continue;
+    }
+    const height =
+      node.data.current!.handle.current?.offsetHeight ?? rect.height;
+    const fraction = point ? (point.y - rect.top) / height : 0;
+    let placement: Placement = rect.top > origin.top ? "after" : "before";
+    if (point) {
+      if (item.kind === "request")
+        placement = fraction > 0.5 ? "after" : "before";
+      else if (source.kind === "request") placement = "inside";
+      else if (fraction < 0.25) placement = "before";
+      else if (fraction >= 0.75 && fraction <= 1) placement = "after";
+      else placement = "inside";
+    }
+    hit = { id: keyOf(item), data: { item, placement } };
   }
   return hit ? [hit] : [];
 };
@@ -152,13 +164,17 @@ export function TreeDrag({
       onDragEnd={({ active, collisions }) => {
         const target = collisions?.[0]?.data;
         if (!target) return;
-        const result = moveTreeItem(
-          project,
-          active.data.current!.item,
-          target.item,
-          target.placement,
-        );
-        if (result) commit(result.change, result.destination);
+        try {
+          const result = moveTreeItem(
+            project,
+            active.data.current!.item,
+            target.item,
+            target.placement,
+          );
+          if (result) commit(result.change, result.destination);
+        } catch (error) {
+          toast.error(error instanceof Error ? error.message : String(error));
+        }
       }}
     >
       {children}
@@ -173,11 +189,16 @@ function useTreeRow(item: TreeItem, disabled: boolean) {
   const drop = useDroppable({ id, data: { item, handle: drag.node } });
   const { active, collisions } = useDndContext();
   const hit = collisions?.[0];
+  const placement =
+    hit?.id === id && id !== active?.id ? hit.data?.placement : undefined;
   return {
     container: {
       ref: drop.setNodeRef,
-      "data-placement":
-        hit?.id === id && id !== active?.id ? hit.data?.placement : undefined,
+      "data-placement": placement,
+      "data-nesting":
+        (placement === "inside" &&
+          active?.data.current?.item.kind === "folder") ||
+        undefined,
     },
     handle: {
       ref: drag.setNodeRef,
@@ -249,6 +270,14 @@ export function FolderNode({
   toggle: () => void;
 }) {
   const row = useTreeRow({ kind: "folder", ...folder, depth }, disabled);
+  const open = useRef(toggle);
+  open.current = toggle;
+  const hovering = row.container["data-placement"] === "inside";
+  useEffect(() => {
+    if (shown || !hovering) return;
+    const timer = window.setTimeout(() => open.current(), 550);
+    return () => window.clearTimeout(timer);
+  }, [shown, hovering]);
   return (
     <div
       {...row.container}

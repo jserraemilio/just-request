@@ -1502,8 +1502,20 @@
   background: var(--tint);
   border-radius: 6px;
 }
-.tree [data-placement]::after,
-.tree [data-placement]::before {
+.tree [data-nesting] > .folder-row {
+  position: relative;
+  --line-start: calc(var(--indent) + 20px);
+}
+.tree
+  :is(
+    [data-placement]:not([data-nesting]),
+    [data-nesting] > .folder-row
+  )::after,
+.tree
+  :is(
+    [data-placement]:not([data-nesting]),
+    [data-nesting] > .folder-row
+  )::before {
   content: "";
   position: absolute;
   z-index: 4;
@@ -1515,7 +1527,11 @@
   height: 2px;
   right: 3px;
 }
-.tree [data-placement]::before {
+.tree
+  :is(
+    [data-placement]:not([data-nesting]),
+    [data-nesting] > .folder-row
+  )::before {
   width: 7px;
   height: 7px;
   transform: translate(-3px, 2.5px);

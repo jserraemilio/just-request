@@ -105,7 +105,7 @@ export function Sidebar({
         key={id}
         folder={folder}
         depth={depth}
-        disabled={!!query || (children.get(folder.parentId)?.length ?? 0) < 2}
+        disabled={!!query}
         shown={shown}
         toggle={() => {
           if (query) search("");

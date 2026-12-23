@@ -47,3 +47,55 @@ it("ignores no-op drops and cannot place a parent inside its child", () => {
       .folders![0].id,
   ).toBe("Products");
 });
+it("nests an entire branch and promotes it back to the root", () => {
+  const moved = moveTreeItem(
+    example,
+    folder("Products"),
+    folder("Carts"),
+    "inside",
+  )!;
+  expect(moved.destination).toBe("Carts");
+  const nested = readProject({ ...example, ...moved.change });
+  expect(nested.folders.find((f) => f.id === "Products")?.parentId).toBe(
+    "Carts",
+  );
+  expect(nested.folders.find((f) => f.id === "Categories")?.parentId).toBe(
+    "Products",
+  );
+  expect(nested.requests).toEqual(example.requests);
+  const promoted = moveTreeItem(
+    nested,
+    folder("Products"),
+    folder("Users"),
+    "before",
+  )!;
+  expect(promoted.change.folders![0]).toMatchObject({
+    id: "Products",
+    parentId: null,
+  });
+  expect(
+    moveTreeItem(nested, folder("Carts"), folder("Categories"), "inside"),
+  ).toBeUndefined();
+});
+it("places folders next to nested siblings and rejects duplicate names", () => {
+  const moved = moveTreeItem(
+    example,
+    folder("Users"),
+    folder("Categories"),
+    "after",
+  )!;
+  expect(
+    moved.change
+      .folders!.filter((f) => f.parentId === "Products")
+      .map((f) => f.id),
+  ).toEqual(["Categories", "Users"]);
+  const project = {
+    ...example,
+    folders: example.folders.map((f) =>
+      f.id === "Users" ? { ...f, name: "categories" } : f,
+    ),
+  };
+  expect(() =>
+    moveTreeItem(project, folder("Users"), folder("Products"), "inside"),
+  ).toThrow(/already exists/);
+});
