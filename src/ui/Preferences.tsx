@@ -234,13 +234,21 @@ export function Preferences({
                 "Find in response": "F",
                 "Save request": "S",
                 "Toggle sidebar": "B",
+                "New tab (desktop)": "T",
+                "Close tab (desktop)": "W",
+                "Reopen closed tab (desktop)": "Shift T",
+                "Focus URL (desktop)": "L",
+                "Go to tab (desktop)": "1–8",
+                "Last tab (desktop)": "9",
                 "Previous request (desktop)": "Tab",
                 Settings: ",",
               }).map(([label, key]) => (
                 <div className="setting-row" key={label}>
                   {label}
                   <kbd>Ctrl</kbd>
-                  <kbd>{key}</kbd>
+                  {key.split(" ").map((part) => (
+                    <kbd key={part}>{part}</kbd>
+                  ))}
                 </div>
               ))}
             </>

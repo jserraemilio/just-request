@@ -8,6 +8,7 @@
     "build": "tsc && vite build",
     "tauri": "tauri",
     "test:ui": "node scripts/test-ui.mjs",
+    "test:tabs": "node scripts/test-tabs.mjs",
     "test:design": "node scripts/test-design.mjs",
     "build:pages": "tsc && vite build --mode pages --base /just-request/ --outDir dist-pages"
   },

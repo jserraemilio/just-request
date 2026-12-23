@@ -76,6 +76,8 @@ En la demo, añade `?ui=studio` o `?ui=workbench` a la URL. En ambas versiones, 
 
 Usa `Pin tab` y `Unpin tab` para fijar y desfijar pestañas. Las fijadas permanecen a la izquierda y solo se cierran individualmente. Al hacer clic derecho en el espacio libre de la fila, el menú actúa sobre la pestaña activa.
 
+En escritorio, Ctrl+T crea una petición y enfoca la URL, Ctrl+W cierra la pestaña activa y Ctrl+Mayús+T recupera la última cerrada. Puedes repetirlo para recuperar más. Ctrl+L selecciona la URL. Ctrl+1 a Ctrl+8 saltan a la posición indicada y Ctrl+9 a la última, contando las fijadas. En la web, el navegador puede reservar estos atajos. Usa la paleta con Ctrl+K.
+
 Puedes abrir tantas pestañas como necesites. Mantienen su orden y aparecen flechas en los extremos cuando hay pestañas fuera de la vista. Al cerrar una o más pestañas con cambios, un único aviso permite guardar las peticiones afectadas, descartar sus cambios o cancelar el cierre completo. Descartar elimina los borradores nuevos y restaura la última versión de las peticiones ya guardadas. Cerrar la aplicación conserva la sesión. Guarda con Ctrl+S para escribirlos en disco. Usa Ctrl+Tab en escritorio o busca `Previous request` desde Ctrl+K para alternar entre las dos últimas. Haz clic derecho sobre una pestaña para cerrarla, cerrar las demás, las de un lado o todas. El cierre respeta el orden visual. Usa `Reopen closed tab` desde el menú, la paleta o la vista vacía para recuperar la última pestaña cerrada. Un doble clic sobre el nombre permite renombrar la petición.
 
 `npm run test:design` verifica la navegación entre las dos interfaces, los diálogos de colección y petición, las notificaciones de Sonner y la vista estrecha. Las capturas se guardan en `out/design`.

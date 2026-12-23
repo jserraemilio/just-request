@@ -415,6 +415,11 @@ function App({ initial }: { initial: Session | null }) {
     reveal(x.folderId);
     open("");
   }
+  function focusUrl() {
+    const field = document.querySelector<HTMLInputElement>(".url-field input");
+    field?.focus();
+    field?.select();
+  }
   function add(folderId: string | null = r ? r.folderId : null) {
     const x = request(folderId);
     const taken = new Set(
@@ -424,6 +429,7 @@ function App({ initial }: { initial: Session | null }) {
     edit({ requests: [...items, x] });
     select(x);
     search("");
+    requestAnimationFrame(focusUrl);
   }
   const [pending, setPending] = useState(
     () => new Map<string, AbortController>(),
@@ -562,7 +568,30 @@ function App({ initial }: { initial: Session | null }) {
         return;
       }
       if (settings && workbench && e.key.toLowerCase() !== "k") return;
-      if (!(e.ctrlKey || e.metaKey)) return;
+      if (!(e.ctrlKey || e.metaKey) || e.altKey || e.isComposing) return;
+      const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+      if (
+        !settings &&
+        (key === "t" ||
+          (!e.shiftKey && (key === "w" || key === "l" || /^[1-9]$/.test(key))))
+      ) {
+        e.preventDefault();
+        e.stopPropagation();
+        if (e.repeat || saving.current) return;
+        if (key === "t") {
+          if (e.shiftKey) reopen?.();
+          else add();
+        } else if (key === "w") {
+          if (r) closeTab(active, "one");
+        } else if (key === "l") {
+          if (r) focusUrl();
+        } else {
+          const tab =
+            visible[key === "9" ? visible.length - 1 : Number(key) - 1];
+          if (tab) select(tab);
+        }
+        return;
+      }
       const actions: Record<string, () => void> = {
         k: () => open("Commands"),
         ...(previous ? { Tab: () => select(previous) } : {}),
@@ -574,7 +603,7 @@ function App({ initial }: { initial: Session | null }) {
           ? { f: find }
           : {}),
       };
-      const action = actions[e.key.length === 1 ? e.key.toLowerCase() : e.key];
+      const action = actions[key];
       if (action) {
         e.preventDefault();
         e.stopPropagation();
@@ -614,6 +643,7 @@ function App({ initial }: { initial: Session | null }) {
       : {}),
     ...(r
       ? {
+          "Focus URL": focusUrl,
           "Close tab": () => closeTab(active, "one"),
           "Close all tabs": () => closeTab(active, "all"),
         }
