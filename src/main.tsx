@@ -451,8 +451,14 @@ function App({ initial }: { initial: Session | null }) {
       if (item.id !== useProject.getState().active)
         toast(item.name + " · " + data.status + " " + data.reason);
     } catch (error) {
-      if (!signal.aborted && session === useProject.getState().session)
+      if (!signal.aborted && session === useProject.getState().session) {
+        set((s) => {
+          const answers = { ...s.answers };
+          delete answers[item.id];
+          return { answers };
+        });
         notify(error instanceof Error ? error.message : String(error));
+      }
     } finally {
       setPending((current) => {
         if (current.get(item.id) !== controller) return current;
@@ -899,7 +905,7 @@ function App({ initial }: { initial: Session | null }) {
       <footer>
         <span className="connection">
           <i />
-          {desktop ? path || "Local project" : "Simulated responses"}
+          {desktop ? path || "Local project" : "Web preview · DummyJSON only"}
         </span>
         <button
           className="keyboard-hint"

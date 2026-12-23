@@ -14,29 +14,43 @@ export const useProject = create(() => ({
 export const set = useProject.setState;
 export async function send(r: Req, signal: AbortSignal): Promise<Reply> {
   signal.throwIfAborted();
+  const headers = r.headers
+    .filter((h) => h.on && h.key)
+    .map((h) => [h.key, h.value]);
+  if (r.token) headers.push(["Authorization", "Bearer " + r.token]);
+  const request = { method: r.method, url: r.url, body: r.body, headers };
   if (!desktop) {
-    await new Promise<void>((resolve, reject) => {
-      const timer = setTimeout(() => {
-        signal.removeEventListener("abort", stop);
-        resolve();
-      }, 900);
-      function stop() {
-        clearTimeout(timer);
-        reject(signal.reason);
-      }
-      signal.addEventListener("abort", stop, { once: true });
+    // The browser only talks to the same-origin Rust preview bridge.
+    const target = new URL(r.url);
+    if (
+      target.origin !== "https://dummyjson.com" ||
+      target.username ||
+      target.password
+    )
+      throw new Error(
+        "Web preview supports https://dummyjson.com only. Use desktop for other APIs.",
+      );
+    if (
+      headers.some(
+        ([name]) =>
+          !["accept", "content-type", "accept-language"].includes(
+            name.toLowerCase(),
+          ),
+      )
+    )
+      throw new Error("Use desktop for authentication and custom headers.");
+    const response = await fetch("/api/dummyjson", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(request),
+      signal,
+      redirect: "error",
     });
-    return r.url.startsWith("https://dummyjson.com/users?")
-      ? demo
-      : {
-          ...demo,
-          body: JSON.stringify({
-            preview: true,
-            method: r.method,
-            url: r.url,
-            body: r.body,
-          }),
-        };
+    if (!response.headers.get("content-type")?.includes("application/json"))
+      throw new Error("Rust preview service unavailable.");
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "Preview request failed.");
+    return data;
   }
   const requestId = crypto.randomUUID();
   let finished = false;
@@ -56,13 +70,7 @@ export async function send(r: Req, signal: AbortSignal): Promise<Reply> {
   try {
     return await invoke<Reply>("send", {
       requestId,
-      method: r.method,
-      url: r.url,
-      body: r.body,
-      headers: [
-        ...r.headers.filter((h) => h.on && h.key).map((h) => [h.key, h.value]),
-        ...(r.token ? [["Authorization", "Bearer " + r.token]] : []),
-      ],
+      ...request,
     });
   } finally {
     finished = true;

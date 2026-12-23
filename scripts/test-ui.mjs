@@ -156,6 +156,11 @@ async function check(width) {
     const measure = () =>
       send.evaluate((b) => [b.offsetLeft, b.offsetWidth, b.offsetHeight]);
     const initial = await measure();
+    if (!before)
+      await page.route("**/api/dummyjson", async (route) => {
+        await new Promise((resolve) => setTimeout(resolve, 750));
+        await route.abort();
+      });
     await send.click();
     const pending = await measure();
     if (!before) {

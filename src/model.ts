@@ -107,8 +107,8 @@ export type Reply = {
 export const demo: Reply = {
   status: 200,
   reason: "OK",
-  ms: 142,
-  size: 2489,
+  ms: 0,
+  size: 0,
   headers: [
     ["content-type", "application/json"],
     ["server", "Demo"],

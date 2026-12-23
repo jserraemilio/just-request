@@ -1,6 +1,6 @@
 # Just Request
 
-Cliente REST personal. La interfaz se sirve desde el binario de Tauri y el motor de red reutiliza un cliente reqwest. El navegador solo ejecuta una demo simulada.
+Cliente REST personal. La interfaz se sirve desde el binario de Tauri y el motor de red reutiliza un cliente reqwest. La demo web envía peticiones reales a https://dummyjson.com mediante el mismo transporte Rust. La primera respuesta marcada como Sample es un ejemplo local.
 
 ## Desarrollo
 
@@ -11,7 +11,7 @@ npm ci
 npm run tauri dev
 ```
 
-Para compilar el binario local sin instalador, ejecuta `npm run tauri build -- --no-bundle`. Para la demo visual usa `npm run dev`. Monaco se carga desde el paquete local al abrir el editor.
+Para compilar el binario local sin instalador, ejecuta `npm run tauri build -- --no-bundle`. Para la demo web compila primero el adaptador con `cargo build --manifest-path src-tauri/transport/Cargo.toml --example preview`. Después usa `npm run dev` o `npm run build && npx vite preview`. Un servidor de archivos estáticos por sí solo no permite enviar peticiones. La demo limita las solicitudes a 256 KiB y admite Accept, Content-Type y Accept-Language. Para otras APIs, autenticación o cabeceras personalizadas, usa la aplicación de escritorio. Monaco se carga desde el paquete local al abrir el editor.
 
 ## Uso
 

@@ -1,3 +1,4 @@
+import { demo } from "../model";
 import type { Reply } from "../model";
 import { Suspense } from "react";
 import { Editor } from "./LazyEditor";
@@ -43,16 +44,20 @@ export function ResponsePanel({
       <div className="metrics">
         <ArrowDownLeft />
         <strong>Response</strong>
-        {answer && (
-          <>
-            <em className={answer.status >= 400 ? "DELETE" : "GET"}>
-              {answer.status} {answer.reason}
-            </em>
-            <Clock3 />
-            {answer.ms} ms
-            <HardDrive />
-            {(answer.size / 1024).toFixed(2)} KB
-          </>
+        {answer === demo ? (
+          <small>Sample · Send to load live data</small>
+        ) : (
+          answer && (
+            <>
+              <em className={answer.status >= 400 ? "DELETE" : "GET"}>
+                {answer.status} {answer.reason}
+              </em>
+              <Clock3 />
+              {answer.ms} ms
+              <HardDrive />
+              {(answer.size / 1024).toFixed(2)} KB
+            </>
+          )
         )}
       </div>
       {answer ? (

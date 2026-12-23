@@ -28,9 +28,36 @@
   --accent: #8765ec;
   color-scheme: light;
 }
-.app * {
-  scrollbar-width: thin;
-  scrollbar-color: #71778455 transparent;
+/* Native scroll areas and Monaco share the same thumb and hit target. */
+.app {
+  --scroll-thumb: color-mix(in srgb, var(--muted) 40%, transparent);
+  --scroll-hover: color-mix(in srgb, var(--muted) 60%, transparent);
+  --scroll-active: color-mix(in srgb, var(--muted) 76%, transparent);
+}
+.app ::-webkit-scrollbar {
+  width: 14px;
+  height: 14px;
+}
+.app ::-webkit-scrollbar-track,
+.app ::-webkit-scrollbar-corner {
+  background: transparent;
+}
+.app ::-webkit-scrollbar-thumb {
+  border: 4px solid transparent;
+  border-radius: 8px;
+  background: var(--scroll-thumb) padding-box;
+}
+.app ::-webkit-scrollbar-thumb:hover {
+  background-color: var(--scroll-hover);
+}
+.app ::-webkit-scrollbar-thumb:active {
+  background-color: var(--scroll-active);
+}
+@supports not selector(::-webkit-scrollbar) {
+  .app * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--scroll-thumb) transparent;
+  }
 }
 header,
 footer,
@@ -221,6 +248,12 @@ main,
   flex-direction: column;
   min-height: 0;
   flex: 1;
+}
+.panes.split #request-panel > .overflow-auto {
+  margin-right: 6px;
+}
+.panes:not(.split) #request-panel > .overflow-auto {
+  margin-bottom: 6px;
 }
 .panes > section:first-child {
   flex: 0 0 var(--request-size);
@@ -480,7 +513,11 @@ footer {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
-/* Keep Monaco’s full drag target around a 6px rounded thumb. */
+.app .monaco-editor .editor-scrollable {
+  --vscode-scrollbarSlider-background: var(--scroll-thumb);
+  --vscode-scrollbarSlider-hoverBackground: var(--scroll-hover);
+  --vscode-scrollbarSlider-activeBackground: var(--scroll-active);
+}
 .app .monaco-editor .editor-scrollable > .scrollbar > .slider {
   box-sizing: border-box;
   border: 4px solid transparent;

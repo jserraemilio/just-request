@@ -1347,7 +1347,6 @@ aside > .resize-handle {
 }
 .tree {
   scrollbar-gutter: stable;
-  scrollbar-width: thin;
 }
 .folder-row {
   padding-left: var(--indent);

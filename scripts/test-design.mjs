@@ -131,17 +131,39 @@ try {
   await inline.locator("input").fill("   ");
   await page.locator("header .app-logo").click();
   await page.locator('mark[data-variable="empty"][data-missing]').waitFor();
-  await address.fill("https://cancel.example/test");
+  await page.route("**/api/dummyjson", async (route) => {
+    const { url } = route.request().postDataJSON();
+    if (url.endsWith("/slow")) {
+      await new Promise((resolve) => setTimeout(resolve, 800));
+      return route.abort();
+    }
+    await route.fulfill({
+      json: {
+        status: 404,
+        reason: "Not Found",
+        ms: 14,
+        size: 23,
+        headers: [],
+        body: JSON.stringify({ message: "Missing product" }),
+      },
+    });
+  });
+  await address.fill("https://dummyjson.com/slow");
   await button("Send request").click();
   await button("Cancel request").click();
   await button("Send request").waitFor();
   await address.fill(template);
   await button("Send request").click();
+  await page.getByText(/Web preview supports/).waitFor();
+  await address.fill("https://dummyjson.com/products/999999");
+  await button("Send request").click();
+  await page.locator(".response").getByText("404 Not Found").waitFor();
   await page
     .locator(".response")
-    .getByText(/edited.dev.example.org/)
+    .getByText(/Missing\s+product/)
     .first()
     .waitFor();
+  await address.fill(template);
   await button("Body").click();
   await page.locator(".body-editor .view-line").first().click();
   await page.keyboard.insertText('{"id":"');
