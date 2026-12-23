@@ -178,10 +178,6 @@ label:focus-within,
   text-align: left;
   flex-shrink: 0;
 }
-.selected {
-  background: color-mix(in srgb, var(--accent) 15%, transparent);
-  color: var(--accent);
-}
 .GET {
   color: var(--green);
 }

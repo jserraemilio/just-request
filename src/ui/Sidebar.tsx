@@ -19,7 +19,11 @@ import {
   FilePlus2,
 } from "lucide-react";
 import type { Req } from "../model";
-import type { Project, Folder as ProjectFolder } from "../project";
+import {
+  folderTrail,
+  type Project,
+  type Folder as ProjectFolder,
+} from "../project";
 type Action = [string, typeof Plus, () => void];
 function Actions({
   title,
@@ -82,6 +86,14 @@ export function Sidebar({
   const [searching, toggle] = useState(false);
   const query = filter.trim().toLowerCase();
   const levels = treeLevels(project);
+  const activeFolder = project.requests.find((r) => r.id === active)?.folderId;
+  // Only the first collapsed ancestor is visible. Filtering expands all branches.
+  const currentBranch =
+    activeFolder && !query
+      ? folderTrail(project.folders, activeFolder).find(
+          (f) => !expanded.includes(f.id),
+        )?.id
+      : undefined;
   function rows(
     parent: string | null,
     depth: number,
@@ -126,6 +138,7 @@ export function Sidebar({
         depth={depth}
         disabled={!!query}
         shown={shown}
+        selected={id === currentBranch}
         toggle={() => {
           if (query) search("");
           expand(shown ? expanded.filter((x) => x !== id) : [...expanded, id]);

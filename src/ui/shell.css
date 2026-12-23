@@ -126,12 +126,6 @@
   font-weight: 700;
   letter-spacing: 0.015em;
 }
-.app .item.selected {
-  background: var(--tint);
-  color: var(--text);
-  font-weight: 540;
-}
-
 .app .bottom {
   border-radius: 0;
   padding: 12px 8px 7px;
@@ -974,7 +968,7 @@
   max-width: 330px;
 }
 @media (hover: hover) and (pointer: fine) {
-  .app .item:hover:not(.selected),
+  .app .item:hover:not([aria-current]),
   .app .response nav button:nth-last-child(-n + 4):hover {
     background: color-mix(in srgb, var(--text) 6%, transparent);
   }
@@ -1392,15 +1386,24 @@
   width: 1px;
   background: color-mix(in srgb, var(--muted) 28%, transparent);
 }
-.tree-children > .request-node > .item.selected::before {
-  content: "";
-  position: absolute;
-  left: calc(var(--indent) + 13px);
-  top: 7px;
-  bottom: 7px;
-  width: 2px;
-  border-radius: 2px;
-  background: var(--accent);
+.tree .folder-row {
+  border-radius: 6px;
+  transition: background-color 110ms var(--ease);
+}
+.app .tree [aria-current] {
+  color: var(--text);
+  font-weight: 540;
+}
+.app .tree .groupRow[aria-current] {
+  background: transparent;
+}
+.app .tree .item[aria-current],
+.app .tree .folder-row:has(> .groupRow[aria-current]) {
+  background: color-mix(in srgb, var(--accent) 11%, transparent);
+}
+.app .tree .item[aria-current]:focus,
+.app .tree .folder-row:has(> .groupRow[aria-current]:focus) {
+  background: color-mix(in srgb, var(--accent) 24%, transparent);
 }
 .app .tree .item b {
   text-align: left;

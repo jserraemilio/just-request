@@ -235,7 +235,7 @@ export function RequestNode({
         {...row.handle}
         title={r.name + " · " + r.url}
         aria-current={selected ? "true" : undefined}
-        className={"item " + (selected ? "selected" : "")}
+        className="item"
         onClick={() => select(r)}
       >
         <b className={r.method}>{r.method}</b>
@@ -251,6 +251,7 @@ export function FolderNode({
   children,
   actions,
   shown,
+  selected,
   toggle,
 }: {
   folder: Folder;
@@ -259,6 +260,7 @@ export function FolderNode({
   children: ReactNode;
   actions: ReactNode;
   shown: boolean;
+  selected: boolean;
   toggle: () => void;
 }) {
   const row = useTreeRow({ kind: "folder", ...folder, depth }, disabled);
@@ -284,6 +286,7 @@ export function FolderNode({
           className="groupRow"
           title={folder.name}
           aria-expanded={shown}
+          aria-current={selected ? "true" : undefined}
           onClick={toggle}
         >
           <ChevronRight style={{ transform: shown ? "rotate(90deg)" : "" }} />

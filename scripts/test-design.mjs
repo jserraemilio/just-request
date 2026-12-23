@@ -37,6 +37,41 @@ try {
   const visit = (name) =>
     page.locator("aside").getByRole("button", { name, exact: true }).click();
   const address = page.getByPlaceholder("Enter request URL");
+  const current = page.locator('aside .tree [aria-current="true"]');
+  async function highlight(label, shot) {
+    await page.mouse.move(600, 120);
+    await capture(shot);
+    assert.equal(await current.count(), 1);
+    assert.equal(await current.locator("span").innerText(), label);
+    return current.evaluate(
+      (el) => getComputedStyle(el.closest(".folder-row") ?? el).backgroundColor,
+    );
+  }
+  await visit("Categories");
+  await visit("GET List categories");
+  const strong = await highlight("List categories", "request-focused");
+  assert.equal(
+    await current.evaluate((el) => getComputedStyle(el, "::before").content),
+    "none",
+  );
+  await button("Send request").click();
+  const subtle = await highlight("List categories", "request-unfocused");
+  assert.notEqual(strong, subtle);
+  assert.notEqual(subtle, "rgba(0, 0, 0, 0)");
+  await visit("Categories");
+  assert.equal(await highlight("Categories", "folder-focused"), strong);
+  await address.click();
+  assert.equal(await highlight("Categories", "folder-unfocused"), subtle);
+  await visit("Products");
+  assert.equal(await highlight("Products", "parent-collapsed"), strong);
+  await visit("Products");
+  assert.equal(await highlight("Categories", "parent-expanded"), subtle);
+  await visit("Categories");
+  assert.equal(
+    await highlight("List categories", "selection-restored"),
+    subtle,
+  );
+  await page.reload({ waitUntil: "networkidle" });
   const top = (await address.boundingBox()).y;
   assert.equal(await strip.locator("button[aria-pressed]").count(), 1);
   await visit("GET Get user");
