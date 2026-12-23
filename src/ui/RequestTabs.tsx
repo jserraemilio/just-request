@@ -4,6 +4,8 @@ import {
   ChevronLeft,
   ChevronRight,
   Plus,
+  Pin,
+  PinOff,
   X,
   ListX,
   ArrowLeftToLine,
@@ -11,7 +13,7 @@ import {
   RotateCcw,
   SquareMinus,
 } from "lucide-react";
-import { useLayoutEffect, useRef, useState } from "react";
+import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import type { Req } from "../model";
 
 import {
@@ -37,6 +39,7 @@ function SortableTab({
   item,
   selected,
   targeted,
+  pinned,
   title,
   activate,
   close,
@@ -45,6 +48,7 @@ function SortableTab({
   item: Req;
   selected: boolean;
   targeted: boolean;
+  pinned: boolean;
   title: string;
   activate: () => void;
   close: () => void;
@@ -88,6 +92,7 @@ function SortableTab({
         onClick={activate}
         onDoubleClick={rename}
       >
+        {pinned && <Pin className="pin-icon" aria-label="Pinned" />}
         <b className={item.method}>{item.method}</b>
         <span className="truncate">{item.name}</span>
       </button>
@@ -101,42 +106,130 @@ function SortableTab({
     </div>
   );
 }
-export function RequestTabs({
-  visible,
-  folders,
-  reorder,
-  active,
-  select,
-  close,
-  reopen,
-  add,
-  rename,
-}: {
+
+type StripProps = {
   visible: Req[];
   folders: Folder[];
   reorder: (order: string[]) => void;
   active: string;
   select: (r: Req) => void;
   close: (id: string, scope: CloseScope) => void;
-  reopen?: () => void;
   add: () => void;
   rename: () => void;
+};
+
+export function RequestTabs({
+  pinned,
+  pin,
+  reopen,
+  children,
+  ...props
+}: StripProps & {
+  pinned: number;
+  pin: (id: string) => void;
+  reopen?: () => void;
+  children: ReactNode;
 }) {
+  const { active, visible, close, reorder } = props;
   const ids = visible.map((r) => r.id);
   const [target, setTarget] = useState<string | null>(null);
   const index = target === null ? -1 : ids.indexOf(target);
+  const isPinned = index >= 0 && index < pinned;
   const actions: [CloseScope, string, typeof X, boolean][] = [
     ["one", "Close tab", X, false],
-    ["others", "Close other tabs", SquareMinus, ids.length < 2],
-    ["left", "Close tabs to the left", ArrowLeftToLine, index <= 0],
+    [
+      "others",
+      "Close other tabs",
+      SquareMinus,
+      ids.length - pinned <= (isPinned ? 0 : 1),
+    ],
+    ["left", "Close tabs to the left", ArrowLeftToLine, index <= pinned],
     [
       "right",
       "Close tabs to the right",
       ArrowRightToLine,
-      index >= ids.length - 1,
+      Math.max(index + 1, pinned) >= ids.length,
     ],
-    ["all", "Close all tabs", ListX, false],
+    ["all", "Close all tabs", ListX, pinned === ids.length],
   ];
+  return (
+    <ContextMenu.Root
+      onOpenChange={(open, details) => {
+        if (!open) return;
+        const el = details.event.target;
+        const id =
+          el instanceof Element
+            ? el.closest<HTMLElement>("[data-tab-id]")?.dataset.tabId
+            : undefined;
+        setTarget(id ?? active);
+      }}
+      onOpenChangeComplete={(open) => {
+        if (!open) setTarget(null);
+      }}
+    >
+      <ContextMenu.Trigger className="request-toolbar">
+        <div className="tab-groups" role="group" aria-label="Recent requests">
+          {pinned > 0 && (
+            <TabStrip
+              {...props}
+              pinned
+              target={target}
+              visible={visible.slice(0, pinned)}
+              reorder={(order) => reorder([...order, ...ids.slice(pinned)])}
+            />
+          )}
+          <TabStrip
+            {...props}
+            pinned={false}
+            target={target}
+            visible={visible.slice(pinned)}
+            reorder={(order) => reorder([...ids.slice(0, pinned), ...order])}
+          />
+        </div>
+        {children}
+      </ContextMenu.Trigger>
+      <ContextMenu.Portal container={document.getElementById("overlays")}>
+        <ContextMenu.Positioner className="z-50" sideOffset={3}>
+          <ContextMenu.Popup className="action-menu tab-menu">
+            <ContextMenu.Item onClick={() => target && pin(target)}>
+              {isPinned ? <PinOff /> : <Pin />}
+              {isPinned ? "Unpin tab" : "Pin tab"}
+            </ContextMenu.Item>
+            <ContextMenu.Separator />
+            {actions.map(([scope, label, Icon, disabled]) => (
+              <ContextMenu.Item
+                key={scope}
+                disabled={disabled}
+                onClick={() => target && close(target, scope)}
+              >
+                <Icon />
+                {label}
+              </ContextMenu.Item>
+            ))}
+            <ContextMenu.Separator />
+            <ContextMenu.Item disabled={!reopen} onClick={reopen}>
+              <RotateCcw />
+              Reopen closed tab
+            </ContextMenu.Item>
+          </ContextMenu.Popup>
+        </ContextMenu.Positioner>
+      </ContextMenu.Portal>
+    </ContextMenu.Root>
+  );
+}
+function TabStrip({
+  visible,
+  folders,
+  reorder,
+  active,
+  select,
+  close,
+  add,
+  rename,
+  pinned,
+  target,
+}: StripProps & { pinned: boolean; target: string | null }) {
+  const ids = visible.map((r) => r.id);
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
     useSensor(KeyboardSensor, {
@@ -160,29 +253,31 @@ export function RequestTabs({
     const scroller = viewport.current!;
     const content = track.current!;
     const row = scroller.parentElement!;
-    const addButton = create.current!;
+    const addButton = create.current;
     // Measure against the space without arrows so showing them cannot
     // cause a permanent overflow when the window grows again.
     function measure() {
+      if (pinned)
+        row.style.setProperty("--pinned-width", content.offsetWidth + "px");
       setOverflow(
-        content.offsetWidth + addButton.offsetWidth > row.clientWidth,
+        content.offsetWidth + (addButton?.offsetWidth ?? 0) > row.clientWidth,
       );
       edges(scroller);
     }
     const observer = new ResizeObserver(measure);
     observer.observe(row);
-    observer.observe(addButton);
+    if (addButton) observer.observe(addButton);
     observer.observe(content);
     observer.observe(scroller);
     measure();
     return () => observer.disconnect();
-  }, []);
+  }, [pinned]);
   useLayoutEffect(() => {
     track.current
       ?.querySelector(".current")
       ?.scrollIntoView({ block: "nearest", inline: "nearest" });
     edges(viewport.current!);
-  }, [active, overflow]);
+  }, [active, overflow, visible.length]);
 
   function scroll(direction: number) {
     const el = viewport.current!;
@@ -194,7 +289,7 @@ export function RequestTabs({
     });
   }
   return (
-    <div className="tab-row" role="group" aria-label="Recent requests">
+    <div className="tab-row" data-pinned={pinned || undefined}>
       {overflow && (
         <button
           className="tab-arrow"
@@ -221,76 +316,42 @@ export function RequestTabs({
             if (from !== -1 && to !== -1) reorder(arrayMove(ids, from, to));
           }}
         >
-          <ContextMenu.Root
-            onOpenChange={(open, details) => {
-              if (!open) return;
-              const el = details.event.target;
-              const id =
-                el instanceof Element
-                  ? el.closest<HTMLElement>("[data-tab-id]")?.dataset.tabId
-                  : undefined;
-              if (id) setTarget(id);
-              else details.cancel();
-            }}
-            onOpenChangeComplete={(open) => {
-              if (!open) setTarget(null);
-            }}
-          >
-            <ContextMenu.Trigger className="request-tabs" ref={track}>
-              <SortableContext
-                items={ids}
-                strategy={horizontalListSortingStrategy}
-              >
-                {visible.map((x) => (
-                  <SortableTab
-                    key={x.id}
-                    item={x}
-                    selected={x.id === active}
-                    targeted={target === x.id}
-                    title={
-                      (x.folderId
-                        ? folderPath(folders, x.folderId) + " / "
-                        : "") +
-                      x.name +
-                      "\n" +
-                      x.method +
-                      " " +
-                      x.url
-                    }
-                    activate={() => select(x)}
-                    close={() => close(x.id, "one")}
-                    rename={rename}
-                  />
-                ))}
-              </SortableContext>
-            </ContextMenu.Trigger>
-            <ContextMenu.Portal container={document.getElementById("overlays")}>
-              <ContextMenu.Positioner className="z-50" sideOffset={3}>
-                <ContextMenu.Popup className="action-menu tab-menu">
-                  {actions.map(([scope, label, Icon, disabled]) => (
-                    <ContextMenu.Item
-                      key={scope}
-                      disabled={disabled}
-                      onClick={() => target && close(target, scope)}
-                    >
-                      <Icon />
-                      {label}
-                    </ContextMenu.Item>
-                  ))}
-                  <ContextMenu.Separator />
-                  <ContextMenu.Item disabled={!reopen} onClick={reopen}>
-                    <RotateCcw />
-                    Reopen closed tab
-                  </ContextMenu.Item>
-                </ContextMenu.Popup>
-              </ContextMenu.Positioner>
-            </ContextMenu.Portal>
-          </ContextMenu.Root>
+          <div className="request-tabs" ref={track}>
+            <SortableContext
+              items={ids}
+              strategy={horizontalListSortingStrategy}
+            >
+              {visible.map((x) => (
+                <SortableTab
+                  key={x.id}
+                  item={x}
+                  selected={x.id === active}
+                  targeted={target === x.id}
+                  pinned={pinned}
+                  title={
+                    (x.folderId
+                      ? folderPath(folders, x.folderId) + " / "
+                      : "") +
+                    x.name +
+                    "\n" +
+                    x.method +
+                    " " +
+                    x.url
+                  }
+                  activate={() => select(x)}
+                  close={() => close(x.id, "one")}
+                  rename={rename}
+                />
+              ))}
+            </SortableContext>
+          </div>
         </DndContext>
       </div>
-      <button ref={create} title="New request" onClick={add}>
-        <Plus />
-      </button>
+      {!pinned && (
+        <button ref={create} title="New request" onClick={add}>
+          <Plus />
+        </button>
+      )}
       {overflow && (
         <button
           className="tab-arrow"

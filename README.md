@@ -57,6 +57,8 @@ En la demo, añade `?ui=studio` o `?ui=workbench` a la URL. En ambas versiones, 
 - Studio muestra las pestañas en lugar de la ruta cuando hay varias peticiones abiertas. Abre los ajustes en un panel lateral. En ventanas anchas se reserva espacio para que la petición siga accesible.
 - Workbench mantiene las pestañas en una fila separada y muestra los ajustes en una página.
 
+Usa `Pin tab` y `Unpin tab` para fijar y desfijar pestañas durante la sesión. Las fijadas permanecen a la izquierda y solo se cierran individualmente. Al hacer clic derecho en el espacio libre de la fila, el menú actúa sobre la pestaña activa.
+
 Cada sesión empieza con una sola petición. Puedes abrir tantas pestañas como necesites. Mantienen su orden y aparecen flechas en los extremos cuando hay pestañas fuera de la vista. El cierre con la X o el botón central del ratón conserva los cambios en memoria. Guarda con Ctrl+S para escribirlos en disco. Usa Ctrl+Tab en escritorio o busca `Previous request` desde Ctrl+K para alternar entre las dos últimas. Haz clic derecho sobre una pestaña para cerrarla, cerrar las demás, las de un lado o todas. El cierre respeta el orden visual. Usa `Reopen closed tab` desde el menú, la paleta o la vista vacía para recuperar la última pestaña cerrada. Un doble clic sobre el nombre permite renombrar la petición.
 
 `npm run test:design` verifica la navegación entre las dos interfaces, los diálogos de colección y petición, las notificaciones de Sonner y la vista estrecha. Las capturas se guardan en `out/design`.

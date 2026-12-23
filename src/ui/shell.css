@@ -1602,3 +1602,26 @@
   padding: 10px 14px;
   gap: 7px;
 }
+.tab-groups {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  flex: 1;
+  gap: 6px;
+}
+.app .tab-row[data-pinned] {
+  flex: 0 1 var(--pinned-width, 45%);
+  max-width: 50%;
+}
+.app .tab-row[data-pinned] .pin-icon {
+  width: 12px;
+  height: 12px;
+  color: var(--accent);
+  transform: rotate(32deg);
+}
+.tab-groups:has([data-pinned]) .tab-row:last-child {
+  min-width: 28px;
+}
+.app .tab-row[data-pinned]:has(.tab-arrow) button.tab-arrow {
+  flex-basis: 18px;
+}

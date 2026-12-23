@@ -12,6 +12,7 @@ import {
   visit,
   dismiss,
   closeTabs,
+  togglePin,
   type CloseScope,
 } from "./recent";
 import { RequestTabs } from "./ui/RequestTabs";
@@ -507,6 +508,8 @@ function App() {
   const strip = (
     <RequestTabs
       visible={visible}
+      pinned={tabs.pinned}
+      pin={(id) => setTabs((t) => togglePin(t, id))}
       folders={folders}
       reorder={(order) => setTabs((t) => ({ ...t, order }))}
       active={active}
@@ -515,7 +518,13 @@ function App() {
       reopen={reopen}
       add={() => add()}
       rename={commands["Rename request"]}
-    />
+    >
+      <button className="save" onClick={commands["Save project"]}>
+        <Save />
+        Save{changed ? " •" : ""}
+      </button>
+      <RequestActions commands={commands} />
+    </RequestTabs>
   );
   return (
     <div
@@ -620,14 +629,7 @@ function App() {
             </div>
           ) : (
             <>
-              <div className="request-toolbar">
-                {strip}
-                <button className="save" onClick={commands["Save project"]}>
-                  <Save />
-                  Save{changed ? " •" : ""}
-                </button>
-                <RequestActions commands={commands} />
-              </div>
+              {strip}
               <div className="address">
                 <div>
                   <MethodSelect

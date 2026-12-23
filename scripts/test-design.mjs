@@ -239,6 +239,42 @@ try {
   await visit("GET Get user");
   assert.equal(await address.inputValue(), "https://example.com/unsaved");
   await page.reload({ waitUntil: "networkidle" });
+  await visit("GET Get user");
+  await visit("POST Create user");
+  await visit("PUT Update user");
+  await tabMenu("Get user", "Pin tab");
+  assert.deepEqual(await names(), [
+    "Get user",
+    "List users",
+    "Create user",
+    "Update user",
+  ]);
+  assert.equal(await strip.locator(".current span").innerText(), "Update user");
+  const blankMenu = async (action) => {
+    const rect = await strip.boundingBox();
+    await page.mouse.click(rect.x + rect.width - 55, rect.y + rect.height / 2, {
+      button: "right",
+    });
+    const menu = page.locator(".tab-menu");
+    await menu.getByRole("menuitem", { name: action, exact: true }).click();
+    await menu.waitFor({ state: "detached" });
+  };
+  await blankMenu("Pin tab");
+  assert.deepEqual(await names(), [
+    "Get user",
+    "Update user",
+    "List users",
+    "Create user",
+  ]);
+  await tabMenu("Create user", "Close other tabs", "pinned-tabs");
+  assert.deepEqual(await names(), ["Get user", "Update user", "Create user"]);
+  await blankMenu("Close all tabs");
+  assert.deepEqual(await names(), ["Get user", "Update user"]);
+  await tabMenu("Get user", "Unpin tab", "unpin-tab");
+  assert.deepEqual(await names(), ["Update user", "Get user"]);
+  await tabMenu("Get user", "Close all tabs");
+  assert.deepEqual(await names(), ["Update user"]);
+  await page.reload({ waitUntil: "networkidle" });
   const branch = (name) => button(name).locator("../..");
   const dragTree = async (from, to, placement, screenshot, cancel = false) => {
     const start = await button(from).boundingBox();
