@@ -91,3 +91,27 @@ it("defines URL variables in the chosen scope without modifying saved data", () 
   });
   expect(valuesFor(bindings, "dev").has("id")).toBe(false);
 });
+
+it("updates only the selected source without duplicating variables", () => {
+  const local = defineVariable(bindings, "dev", {
+    name: "host",
+    value: "https://edited.test",
+  });
+  expect(local.environments[0].variables.length).toBe(2);
+  expect(valuesFor(local, "dev").get("host")?.value).toBe(
+    "https://edited.test",
+  );
+  expect(valuesFor(local).get("host")?.value).toBe("https://api.example");
+  const shared = defineVariable(local, "", {
+    name: "host",
+    value: "https://shared.test",
+  });
+  expect(shared.variables.length).toBe(bindings.variables.length);
+  expect(valuesFor(shared).get("host")?.value).toBe("https://shared.test");
+  expect(valuesFor(shared, "dev").get("host")?.value).toBe(
+    "https://edited.test",
+  );
+  expect(valuesFor(bindings, "dev").get("host")?.value).toBe(
+    "http://localhost:3000",
+  );
+});

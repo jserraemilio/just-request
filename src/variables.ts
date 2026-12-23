@@ -94,11 +94,15 @@ export function defineVariable(
   variable: Variable,
 ): Bindings {
   const data = bindings ?? { variables: [], environments: [] };
-  if (!scope) return { ...data, variables: [...data.variables, variable] };
+  function upsert(rows: Variable[]) {
+    const index = rows.findIndex((row) => row.name === variable.name);
+    return index < 0 ? [...rows, variable] : rows.with(index, variable);
+  }
+  if (!scope) return { ...data, variables: upsert(data.variables) };
   return {
     ...data,
     environments: data.environments.map((e) =>
-      e.id === scope ? { ...e, variables: [...e.variables, variable] } : e,
+      e.id === scope ? { ...e, variables: upsert(e.variables) } : e,
     ),
   };
 }

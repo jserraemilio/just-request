@@ -70,26 +70,14 @@
   color: var(--accent);
   flex: none;
 }
-.url-popover-title small,
 .url-popover-title button,
 .url-scopes button.primary {
   margin-left: auto;
-}
-.url-popover-title small {
-  max-width: 48%;
 }
 .app .url-popover-title button {
   height: 22px;
   width: 22px;
   padding: 2px;
-}
-.url-popover code {
-  display: block;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  margin-top: 8px;
-  font-size: 12.5px;
-  color: var(--text);
 }
 .url-popover form {
   display: block;

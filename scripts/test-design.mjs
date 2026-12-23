@@ -84,16 +84,20 @@ try {
       position: { x: box.x - input.x + box.width / 2, y: input.height / 2 },
     });
   }
+  const inline = page.locator(".url-popover");
+  const field = inline.getByLabel("Variable value");
   await hoverVariable("baseUrl");
-  await page
-    .getByRole("tooltip")
-    .getByText("https://dev.example.org")
-    .waitFor();
+  assert.equal(await field.inputValue(), "https://dev.example.org");
+  await field.fill("https://edited.dev.example.org");
+  await capture("edit-variable");
+  await page.locator("header strong").click();
+  await hoverVariable("baseUrl");
+  assert.equal(await field.inputValue(), "https://edited.dev.example.org");
   await button("Environment: Development").click();
   await page.getByRole("menuitem", { name: "No environment" }).click();
   await page.locator(".env-menu").waitFor({ state: "detached" });
   await hoverVariable("baseUrl");
-  await page.getByRole("tooltip").getByText("https://dummyjson.com").waitFor();
+  assert.equal(await field.inputValue(), "https://dummyjson.com");
   await page.locator("mark[data-missing]").waitFor();
   await button("Environment: No environment").click();
   await page.getByRole("menuitem", { name: "Development" }).click();
@@ -104,16 +108,24 @@ try {
   await capture("inline-variable");
   await button("Create").click();
   await hoverVariable("orgId");
-  await page.getByRole("tooltip").getByText("42").waitFor();
+  assert.equal(await field.inputValue(), "42");
   await address.fill(template + "&region={{region}}");
-  const inline = page.locator(".url-popover");
   await inline.locator("input").fill("eu-west");
   await inline.getByRole("button", { name: "Project", exact: true }).click();
   await inline.locator("input").fill("eu-central");
   await page.locator("header strong").click();
   await hoverVariable("region");
-  await page.getByRole("tooltip").getByText("eu-central").waitFor();
-  await page.getByRole("tooltip").getByText("Project").waitFor();
+  assert.equal(await field.inputValue(), "eu-central");
+  assert.equal(
+    await inline.getByText("Project").getAttribute("aria-pressed"),
+    "true",
+  );
+  await inline.getByRole("button", { name: "Development" }).click();
+  await field.fill("eu-east");
+  await field.press("Enter");
+  await hoverVariable("region");
+  assert.equal(await field.inputValue(), "eu-east");
+  await inline.getByText("Development").waitFor();
   await address.fill(template + "&empty={{empty}}");
   await inline.locator("input").fill("   ");
   await page.locator("header strong").click();
@@ -122,7 +134,7 @@ try {
   await button("Send request").click();
   await page
     .locator(".response")
-    .getByText(/dev.example.org/)
+    .getByText(/edited.dev.example.org/)
     .first()
     .waitFor();
   await button("Body").click();

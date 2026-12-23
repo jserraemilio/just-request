@@ -22,11 +22,17 @@ type Props = {
   update: (url: string) => void;
   run: () => void;
   environment?: Bindings["environments"][number];
-  create: (scope: string, variable: Variable) => void;
+  saveVariable: (scope: string, variable: Variable) => void;
 };
 type Anchor = { name: string; left: number; top: number };
 
-export function UrlInput({ value, update, run, environment, create }: Props) {
+export function UrlInput({
+  value,
+  update,
+  run,
+  environment,
+  saveVariable,
+}: Props) {
   const values = useContext(VariablesContext);
   const root = useRef<HTMLDivElement>(null);
   const mirror = useRef<HTMLDivElement>(null);
@@ -148,7 +154,7 @@ export function UrlInput({ value, update, run, environment, create }: Props) {
         onMouseMove={point}
         onClick={point}
         onKeyDown={(e) => {
-          if (anchor && !entry && e.key === "Tab" && !e.shiftKey) {
+          if (anchor && e.key === "Tab" && !e.shiftKey) {
             const field =
               root.current?.querySelector<HTMLInputElement>(
                 ".url-popover input",
@@ -169,27 +175,22 @@ export function UrlInput({ value, update, run, environment, create }: Props) {
           key={anchor.name}
           style={{ top: anchor.top, left: anchor.left }}
           onMouseEnter={keep}
-          role={entry ? "tooltip" : "dialog"}
+          role="dialog"
           aria-label={anchor.name}
         >
           <div className="url-popover-title">
             <Braces />
             <b className="truncate">{anchor.name || "Missing name"}</b>
-            {entry ? (
-              <small className="truncate">{entry.source}</small>
-            ) : (
-              <button aria-label="Close variable" onClick={dismiss}>
-                <X />
-              </button>
-            )}
+            <button aria-label="Close variable" onClick={dismiss}>
+              <X />
+            </button>
           </div>
-          {entry ? (
-            <code>{entry.value || "Empty value"}</code>
-          ) : variableName.test(anchor.name) ? (
-            <CreateVariable
+          {variableName.test(anchor.name) ? (
+            <VariableEditor
+              initialValue={entry?.value}
               name={anchor.name}
               environment={environment}
-              create={create}
+              saveVariable={saveVariable}
               close={() => {
                 dismiss();
                 input()?.focus();
@@ -207,27 +208,34 @@ export function UrlInput({ value, update, run, environment, create }: Props) {
   );
 }
 
-function CreateVariable({
+function VariableEditor({
+  initialValue,
   name,
   environment,
-  create,
+  saveVariable,
   close,
-}: Pick<Props, "environment" | "create"> & {
+}: Pick<Props, "environment" | "saveVariable"> & {
   name: string;
+  initialValue?: string;
   close: () => void;
 }) {
-  const [scope, select] = useState(environment?.id ?? "");
-  const [value, setValue] = useState("");
+  const editing = initialValue !== undefined;
+  const local = environment?.variables.some((v) => v.name === name);
+  const initialScope = editing && !local ? "" : (environment?.id ?? "");
+  const [scope, select] = useState(initialScope);
+  const [value, setValue] = useState(initialValue ?? "");
+  const changed =
+    !!value.trim() && (value !== initialValue || scope !== initialScope);
   // All dismissal paths, including tab switches, unmount this keyed form.
   // Read the latest committed edit once, never on a change of focus within it.
-  const draft = useRef({ scope, value, create });
+  const draft = useRef({ scope, value, saveVariable, changed });
   useLayoutEffect(() => {
-    draft.current = { scope, value, create };
+    draft.current = { scope, value, saveVariable, changed };
   });
   useLayoutEffect(
     () => () => {
-      const { scope, value, create } = draft.current;
-      if (value.trim()) create(scope, { name, value });
+      const { scope, value, saveVariable, changed } = draft.current;
+      if (changed) saveVariable(scope, { name, value });
     },
     [name],
   );
@@ -235,10 +243,14 @@ function CreateVariable({
     <form
       onSubmit={(e) => {
         e.preventDefault();
-        if (value.trim()) close();
+        close();
       }}
     >
-      <p>Enter a value to save it on close.</p>
+      <p>
+        {editing
+          ? "Changes are saved on close."
+          : "Enter a value to save it on close."}
+      </p>
       <input
         aria-label="Variable value"
         placeholder="Enter value"
@@ -248,15 +260,19 @@ function CreateVariable({
         onChange={(e) => setValue(e.target.value)}
       />
       <div className="url-scopes">
-        <button
-          type="button"
-          disabled={!environment}
-          aria-pressed={!scope}
-          onClick={() => select("")}
-        >
-          Project
-        </button>
-        {environment && (
+        {local ? (
+          <small className="truncate">{environment?.name}</small>
+        ) : (
+          <button
+            type="button"
+            disabled={!environment}
+            aria-pressed={!scope}
+            onClick={() => select("")}
+          >
+            Project
+          </button>
+        )}
+        {environment && !local && (
           <button
             type="button"
             aria-pressed={!!scope}
@@ -265,8 +281,8 @@ function CreateVariable({
             <span className="truncate">{environment.name}</span>
           </button>
         )}
-        <Button type="submit" className="primary" disabled={!value.trim()}>
-          Create
+        <Button type="submit" className="primary" disabled={!changed}>
+          {editing ? "Save" : "Create"}
         </Button>
       </div>
     </form>

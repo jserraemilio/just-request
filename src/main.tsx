@@ -772,7 +772,7 @@ function App({ initial }: { initial: Session | null }) {
                       environment={project.bindings?.environments.find(
                         (e) => e.id === environment,
                       )}
-                      create={(scope, variable) =>
+                      saveVariable={(scope, variable) =>
                         set((state) => {
                           if (state.session !== session) return state;
                           const project = state.project;
