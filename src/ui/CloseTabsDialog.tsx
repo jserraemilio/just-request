@@ -67,7 +67,7 @@ export function CloseTabsDialog({
             <Dialog.Close ref={safeFocus} disabled={busy}>
               Cancel
             </Dialog.Close>
-            <button disabled={busy} onClick={discard}>
+            <button className="discard" disabled={busy} onClick={discard}>
               {count === 1 ? "Discard" : "Discard all"}
             </button>
             <Button
