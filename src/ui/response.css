@@ -1,0 +1,117 @@
+.response {
+  container-type: inline-size;
+}
+.panes:not(.split) .response-bar {
+  border-top: 1px solid var(--border);
+}
+.app .response .response-bar {
+  gap: 16px;
+  padding-inline: 16px;
+  white-space: nowrap;
+}
+.response-tools,
+.response-stats {
+  display: flex;
+  align-items: center;
+}
+.response-tools {
+  gap: 2px;
+}
+.app .response-bar .response-tools button,
+.app .response-bar .response-more {
+  height: 26px;
+  padding-inline: 6px;
+  border-radius: 5px;
+  font-size: 11.5px;
+}
+.app .response-bar .response-tools button:hover,
+.app .response-bar .response-more:hover {
+  background: var(--raised);
+}
+.app .response-bar .response-more {
+  display: none;
+}
+.response-stats,
+.response-sample {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+}
+.response-stats {
+  min-width: 0;
+}
+.response-stats span:first-child {
+  font-weight: 600;
+  background: color-mix(in srgb, currentColor 10%, transparent);
+  padding: 3px 7px;
+  border-radius: 5px;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  min-width: 5.6ch;
+}
+.response-stats span + span {
+  display: flex;
+  align-items: center;
+}
+.response-stats span + span::before {
+  content: "";
+  margin-inline: 9px;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.6;
+}
+@container (max-width: 570px) {
+  .app .response .response-bar {
+    gap: 9px;
+    padding-inline: 10px;
+  }
+  .response-stats span + span::before {
+    margin-inline: 6px;
+  }
+}
+@container (max-width: 465px) {
+  .response-tools {
+    display: none;
+  }
+  .app .response-bar .response-more {
+    display: flex;
+  }
+}
+@container (max-width: 390px) {
+  .app .response .response-bar {
+    gap: 5px;
+    padding-inline: 6px;
+  }
+  .app .response .response-bar button {
+    font-size: 11px;
+  }
+  .response-stats {
+    font-size: 10.5px;
+  }
+  .response-stats span + span::before {
+    margin-inline: 4px;
+  }
+}
+@container (max-width: 535px) {
+  .response-tools span {
+    display: none;
+  }
+}
+@container (max-width: 350px) {
+  .app .response .response-bar {
+    gap: 3px;
+    padding-inline: 4px;
+  }
+  .app .response .response-bar button {
+    padding-inline: 1px;
+  }
+  .response-stats span:first-child {
+    padding-inline: 4px;
+  }
+  .response-stats span + span::before {
+    margin-inline: 3px;
+  }
+}

@@ -66,7 +66,6 @@ nav,
 .address,
 .address > div,
 label:where(:not(.monaco-editor *)),
-.metrics,
 button:where(:not(.monaco-editor *)),
 strong,
 form {
@@ -80,8 +79,7 @@ footer {
   background: var(--panel);
 }
 header,
-nav,
-.metrics {
+nav {
   border-bottom: 1px solid var(--border);
 }
 header {
@@ -209,8 +207,7 @@ main,
   min-height: 0;
   flex: 1;
 }
-.request-toolbar,
-.metrics {
+.request-toolbar {
   padding: 0 22px;
   height: 54px;
   color: var(--muted);
@@ -339,26 +336,6 @@ nav .active {
   padding: 0;
   border: none;
 }
-.metrics {
-  border-top: 1px solid var(--border);
-  height: 44px;
-  background: var(--panel);
-  font-size: 12px;
-}
-.metrics:first-letter {
-  color: white;
-}
-em {
-  margin-left: auto;
-  background: color-mix(in srgb, currentColor 10%, transparent);
-  padding: 4px 8px;
-  border-radius: 6px;
-  font-style: normal;
-  font-weight: 600;
-}
-.metrics svg {
-  margin-left: 9px;
-}
 footer,
 .bottom {
   border-top: 1px solid var(--border);
@@ -398,7 +375,6 @@ footer {
     padding: 0 10px;
   }
   nav,
-  .metrics,
   .request-toolbar {
     padding: 0 9px;
   }
@@ -551,9 +527,6 @@ footer {
 }
 .command-item {
   overflow-wrap: anywhere;
-}
-.metrics {
-  font-variant-numeric: tabular-nums;
 }
 .check {
   cursor: pointer;

@@ -81,4 +81,4 @@ Puedes abrir tantas pestañas como necesites. Mantienen su orden y aparecen flec
 
 ## Demo pública
 
-[Just Request Studio](https://jserraemilio.github.io/just-request/?ui=studio) se publica en GitHub Pages desde la rama `gh-pages` con los archivos generados por `npm run build:pages`. Esta variante estática consulta únicamente DummyJSON desde el navegador, sin credenciales. Se aplican las restricciones de CORS y no se envía el cuerpo en GET o HEAD. Cada dominio mantiene sus propios proyectos y preferencias locales. La aplicación de escritorio sigue utilizando reqwest.
+[Just Request Studio](https://jserraemilio.github.io/just-request/?ui=studio) se actualiza con cada push a `main`. El workflow `Deploy Just Request demo` ejecuta las pruebas, compila con `npm run build:pages`, actualiza la rama `gh-pages` y solicita la publicación a GitHub Pages. Esta variante estática consulta únicamente DummyJSON desde el navegador, sin credenciales. Se aplican las restricciones de CORS y no se envía el cuerpo en GET o HEAD. Cada dominio mantiene sus propios proyectos y preferencias locales. La aplicación de escritorio sigue utilizando reqwest.

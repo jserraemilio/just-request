@@ -1,5 +1,8 @@
 import type { Reply } from "./model";
 
+// HTTP/2 and HTTP/3 omit the reason phrase. Vite supplies the standard names.
+declare const __HTTP_REASONS__: Record<number, string>;
+
 // Static GitHub Pages demo only. The caller restricts URLs and headers to DummyJSON.
 export async function pagesPreview(
   url: URL,
@@ -25,7 +28,8 @@ export async function pagesPreview(
   const bytes = await response.arrayBuffer();
   return {
     status: response.status,
-    reason: response.statusText,
+    reason:
+      response.statusText.trim() || __HTTP_REASONS__[response.status] || "",
     headers: Array.from(response.headers.entries()),
     body: new TextDecoder().decode(bytes),
     size: bytes.byteLength,

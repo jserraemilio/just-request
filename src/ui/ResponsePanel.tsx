@@ -1,13 +1,14 @@
+import { Menu } from "@base-ui/react/menu";
+import { overlays } from "./overlays";
+import "./response.css";
 import { demo } from "../model";
 import type { Reply } from "../model";
 import { Suspense } from "react";
 import { Editor } from "./LazyEditor";
 import {
   Copy,
-  ArrowDownLeft,
+  Ellipsis,
   SendHorizontal,
-  Clock3,
-  HardDrive,
   WrapText,
   Braces,
   Search,
@@ -39,85 +40,107 @@ export function ResponsePanel({
   notify: (value: string) => void;
   formatted: string;
 }) {
+  const content =
+    view === "Body"
+      ? formatted
+      : (answer?.headers.map((h) => h.join(": ")).join("\n") ?? "");
+  const controls = [
+    { icon: Braces, label: raw ? "Raw" : "Pretty", run: () => toggle(!raw) },
+    { icon: Search, label: "Find (Ctrl F)", run: find },
+    {
+      icon: WrapText,
+      label: "Word wrap",
+      run: () => soft(!wrap),
+      pressed: wrap,
+    },
+    {
+      icon: Copy,
+      label: "Copy",
+      run: () =>
+        navigator.clipboard.writeText(content).then(
+          () => notify("Copied"),
+          () => notify("Clipboard unavailable"),
+        ),
+    },
+  ];
   return (
     <section className="response">
-      <div className="metrics">
-        <ArrowDownLeft />
-        <strong>Response</strong>
-        {answer === demo ? (
-          <small>Sample · Send to load live data</small>
-        ) : (
-          answer && (
-            <>
-              <em className={answer.status >= 400 ? "DELETE" : "GET"}>
-                {answer.status} {answer.reason}
-              </em>
-              <Clock3 />
-              {answer.ms} ms
-              <HardDrive />
-              {(answer.size / 1024).toFixed(2)} KB
-            </>
-          )
-        )}
-      </div>
-      {answer ? (
-        <>
-          <nav>
-            {["Body", "Headers"].map((x) => (
-              <button
-                key={x}
-                className={view === x ? "active" : ""}
-                onClick={() => show(x)}
+      <nav className="response-bar" aria-label="Response">
+        {["Body", "Headers"].map((x) => (
+          <button
+            key={x}
+            className={view === x ? "active" : ""}
+            aria-pressed={view === x}
+            onClick={() => show(x)}
+          >
+            {x === "Body" ? "Response" : x}
+          </button>
+        ))}
+        {answer && (
+          <>
+            <div className="response-tools">
+              {controls.map(({ icon: Icon, label, run, pressed }) => (
+                <button
+                  key={label}
+                  title={label}
+                  aria-label={label}
+                  aria-pressed={pressed}
+                  onClick={run}
+                >
+                  <Icon />
+                  {Icon === Braces && <span>{label}</span>}
+                </button>
+              ))}
+            </div>
+            <Menu.Root>
+              <Menu.Trigger
+                className="response-more"
+                aria-label="Response actions"
               >
-                {x}
-              </button>
-            ))}
-            <div className="flex-1" />
-            <button onClick={() => toggle(!raw)}>
-              <Braces />
-              {raw ? "Raw" : "Pretty"}
-            </button>
-            <button title="Find (Ctrl F)" onClick={find}>
-              <Search />
-            </button>
-            <button
-              aria-pressed={wrap}
-              title="Word wrap"
-              onClick={() => soft(!wrap)}
-            >
-              <WrapText />
-            </button>
-            <button
-              title="Copy"
-              onClick={() =>
-                navigator.clipboard
-                  .writeText(
-                    view === "Body"
-                      ? formatted
-                      : answer.headers.map((h) => h.join(": ")).join("\n"),
-                  )
-                  .then(
-                    () => notify("Copied"),
-                    () => notify("Clipboard unavailable"),
-                  )
-              }
-            >
-              <Copy />
-            </button>
-          </nav>
-          <Suspense fallback="Loading editor…">
-            <Editor
-              key={active + view}
-              light={light}
-              wrap={wrap}
-              value={
-                view === "Body"
-                  ? formatted
-                  : answer.headers.map((h) => h.join(": ")).join("\n")
-              }
-            />
-          </Suspense>
-        </>
+                <Ellipsis />
+              </Menu.Trigger>
+              <Menu.Portal container={overlays}>
+                <Menu.Positioner sideOffset={5} className="z-50">
+                  <Menu.Popup className="action-menu response-menu">
+                    {controls.map(({ icon: Icon, label, run, pressed }) => (
+                      <Menu.Item key={label} onClick={run}>
+                        <Icon />
+                        {label}
+                        {pressed && " ✓"}
+                      </Menu.Item>
+                    ))}
+                  </Menu.Popup>
+                </Menu.Positioner>
+              </Menu.Portal>
+            </Menu.Root>
+            {answer === demo ? (
+              <small className="response-sample" title="Send to load live data">
+                Sample
+              </small>
+            ) : (
+              <div className="response-stats">
+                <span
+                  className={answer.status >= 400 ? "DELETE" : "GET"}
+                  title={answer.status + " " + answer.reason}
+                >
+                  {answer.status} {answer.reason}
+                </span>
+                <span>{answer.ms} ms</span>
+                <span>{(answer.size / 1024).toFixed(2)} KB</span>
+              </div>
+            )}
+          </>
+        )}
+      </nav>
+      {answer ? (
+        <Suspense fallback="Loading editor…">
+          <Editor
+            key={active + view}
+            light={light}
+            wrap={wrap}
+            value={content}
+          />
+        </Suspense>
       ) : (
         <div className="empty-response">
           <SendHorizontal /> <b>Ready to send</b>
