@@ -19,6 +19,7 @@ import {
 import { RequestTabs } from "./ui/RequestTabs";
 import { CloseTabsDialog } from "./ui/CloseTabsDialog";
 import { RequestDialog } from "./ui/RequestDialog";
+import { editorDefaults, indentation } from "./ui/EditorSettings";
 import { Preferences, type Prefs } from "./ui/Preferences";
 import { RequestActions } from "./ui/RequestActions";
 import { Toaster, toast } from "sonner";
@@ -46,7 +47,6 @@ import {
   X,
   Save,
   Rows2,
-  Keyboard,
 } from "lucide-react";
 import { invoke } from "@tauri-apps/api/core";
 import { request, parse, type Req } from "./model";
@@ -70,9 +70,9 @@ import { RequestPanes } from "./ui/RequestPanes";
 import { Sidebar } from "./ui/Sidebar";
 import { RequestPanel } from "./ui/RequestPanel";
 import { ResponsePanel } from "./ui/ResponsePanel";
-function pretty(text: string) {
+function pretty(text: string, indent: string) {
   try {
-    return JSON.stringify(JSON.parse(text), null, 2);
+    return JSON.stringify(JSON.parse(text), null, indent);
   } catch {
     return text;
   }
@@ -253,7 +253,9 @@ function App({ initial }: { initial: Session | null }) {
       : prefs.theme
         ? prefs.theme === "Light"
         : !!prefs.light;
-  const { hidden, wrap = true } = prefs;
+  const { hidden } = prefs;
+  const editor = { ...editorDefaults, ...prefs, light };
+  const indent = indentation(editor);
   const accent = prefs.accent ?? (workbench ? "#55d9b2" : "#a18bff");
   const luminance = [1, 3, 5].reduce(
     (sum, start, i) =>
@@ -398,8 +400,8 @@ function App({ initial }: { initial: Session | null }) {
     }
   }
   const formatted = useMemo(
-    () => (answer ? (raw ? answer.body : pretty(answer.body)) : ""),
-    [answer, raw],
+    () => (answer ? (raw ? answer.body : pretty(answer.body, indent)) : ""),
+    [answer, raw, indent],
   );
   function change(data: Partial<Req>, item = r) {
     edit({ requests: items.map((x) => (x === item ? { ...x, ...data } : x)) });
@@ -628,6 +630,11 @@ function App({ initial }: { initial: Session | null }) {
     Appearance: openSettings,
     [workbench ? "Switch to Studio" : "Switch to Workbench"]: () =>
       switchUI(!workbench),
+    "Editor settings": () => {
+      startAt("Editor");
+      setSettings(true);
+      setMobileMenu(false);
+    },
     "Keyboard shortcuts": () => {
       startAt("Shortcuts");
       setSettings(true);
@@ -847,16 +854,14 @@ function App({ initial }: { initial: Session | null }) {
                     pane={pane}
                     tab={tab}
                     change={change}
-                    light={light}
-                    wrap={wrap}
+                    editor={editor}
                   />
                   <ResponsePanel
                     answer={answer}
                     active={active}
                     view={view}
                     show={show}
-                    light={light}
-                    wrap={wrap}
+                    editor={editor}
                     raw={raw}
                     toggle={toggle}
                     soft={(v) => patch({ wrap: v })}
@@ -874,6 +879,7 @@ function App({ initial }: { initial: Session | null }) {
               initial={startPage}
               page={workbench}
               prefs={prefs}
+              editor={editor}
               patch={patch}
               accent={accent}
               split={side}
@@ -902,20 +908,6 @@ function App({ initial }: { initial: Session | null }) {
           }}
         />
       )}
-      <footer>
-        <span className="connection">
-          <i />
-          {desktop ? path || "Local project" : "Web preview · DummyJSON only"}
-        </span>
-        <button
-          className="keyboard-hint"
-          onClick={run}
-          disabled={!r || !!sending || (settings && workbench)}
-        >
-          <Keyboard />
-          Ctrl ↵ &nbsp; Send request
-        </button>
-      </footer>
       <div id="overlays" ref={overlays} />
       {closing && (
         <CloseTabsDialog
@@ -943,7 +935,7 @@ function App({ initial }: { initial: Session | null }) {
       <Toaster
         theme={light ? "light" : "dark"}
         position="bottom-right"
-        offset={48}
+        offset={18}
         closeButton
         duration={2900}
         toastOptions={{ className: "notice" }}

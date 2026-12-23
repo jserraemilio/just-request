@@ -1,10 +1,18 @@
 import {
+  EditorSettings,
+  ToggleSetting,
+  editorDefaults,
+  type EditorPrefs,
+  type EditorOptions,
+} from "./EditorSettings";
+import {
   ArrowLeft,
   Check,
   X,
   Keyboard,
   Palette,
   PanelsTopLeft,
+  CodeXml,
   PanelLeft,
   PanelRight,
   RotateCcw,
@@ -14,9 +22,8 @@ import {
   Pipette,
 } from "lucide-react";
 import { useState, useRef, useEffect } from "react";
-import { Switch } from "@base-ui/react/switch";
 
-export type Prefs = {
+export type Prefs = Partial<EditorPrefs> & {
   light?: boolean;
   theme?: string;
   accent?: string;
@@ -25,7 +32,6 @@ export type Prefs = {
   sidebarWidth?: number;
   sidebar?: "left" | "right";
   compact?: boolean;
-  wrap?: boolean;
   studioSplit?: boolean;
   workbenchSplit?: boolean;
   studioWidth?: number;
@@ -38,6 +44,7 @@ export function Preferences({
   page,
   close,
   prefs,
+  editor,
   patch,
   accent,
   split,
@@ -48,6 +55,7 @@ export function Preferences({
   page: boolean;
   close: () => void;
   prefs: Prefs;
+  editor: EditorOptions;
   patch: (changes: Prefs) => void;
   accent: string;
   split: boolean;
@@ -67,6 +75,7 @@ export function Preferences({
   const sections = [
     { name: "Appearance", icon: Palette },
     { name: "Layout", icon: PanelsTopLeft },
+    { name: "Editor", icon: CodeXml },
     { name: "Shortcuts", icon: Keyboard },
   ];
   const theme = prefs.theme ?? (prefs.light ? "Light" : "Dark");
@@ -209,33 +218,14 @@ export function Preferences({
                   </button>
                 ))}
               </div>
-              {(
-                [
-                  [
-                    "Show sidebar",
-                    !prefs.hidden,
-                    () => patch({ hidden: !prefs.hidden }),
-                  ],
-                  [
-                    "Wrap long lines",
-                    prefs.wrap !== false,
-                    () => patch({ wrap: prefs.wrap === false }),
-                  ],
-                ] as const
-              ).map(([label, on, action]) => (
-                <div key={label} className="setting-row">
-                  {label}
-                  <Switch.Root
-                    aria-label={label}
-                    className="toggle-switch"
-                    checked={!!on}
-                    onCheckedChange={action}
-                  >
-                    <Switch.Thumb />
-                  </Switch.Root>
-                </div>
-              ))}
+              <ToggleSetting
+                label="Show sidebar"
+                checked={!prefs.hidden}
+                change={(on) => patch({ hidden: !on })}
+              />
             </>
+          ) : category === "Editor" ? (
+            <EditorSettings options={editor} patch={patch} />
           ) : (
             <>
               {Object.entries({
@@ -256,9 +246,14 @@ export function Preferences({
             </>
           )}
           {category !== "Shortcuts" && (
-            <button className="reset" onClick={reset}>
+            <button
+              className="reset"
+              onClick={
+                category === "Editor" ? () => patch(editorDefaults) : reset
+              }
+            >
               <RotateCcw />
-              Restore defaults
+              {category === "Editor" ? "Reset editor" : "Restore defaults"}
             </button>
           )}
         </div>

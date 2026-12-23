@@ -1,3 +1,4 @@
+import type { EditorOptions } from "./EditorSettings";
 import { VariableInput } from "./VariableInput";
 import { SlidersHorizontal, List, Braces, LockKeyhole } from "lucide-react";
 import type { Req } from "../model";
@@ -11,16 +12,14 @@ export function RequestPanel({
   pane,
   tab,
   change,
-  light,
-  wrap,
+  editor,
 }: {
   r: Req;
   active: string;
   pane: string;
   tab: (value: string) => void;
   change: (patch: Partial<Req>) => void;
-  light: boolean;
-  wrap: boolean;
+  editor: EditorOptions;
 }) {
   return (
     <section id="request-panel">
@@ -42,8 +41,7 @@ export function RequestPanel({
           <Suspense>
             <Editor
               key={active}
-              light={light}
-              wrap={wrap}
+              options={editor}
               value={r.body}
               change={(body) => change({ body })}
             />

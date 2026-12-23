@@ -1,3 +1,4 @@
+import type { EditorOptions } from "./EditorSettings";
 import "monaco-editor/esm/vs/editor/contrib/suggest/browser/suggestController";
 import { VariablesContext } from "./VariableInput";
 import { completion } from "../variables";
@@ -79,14 +80,15 @@ monaco.editor.defineTheme("paper", {
 export default function Editor({
   value,
   change,
-  light,
-  wrap,
+  options,
+  preview = false,
 }: {
   value: string;
   change?: (v: string) => void;
-  light: boolean;
-  wrap: boolean;
+  options: EditorOptions;
+  preview?: boolean;
 }) {
+  const { light, wrap, fontSize, tabSize, useTabs, lineNumbers } = options;
   const el = useRef<HTMLDivElement>(null),
     ref = useRef<monaco.editor.IStandaloneCodeEditor | null>(null),
     cb = useRef(change);
@@ -98,10 +100,14 @@ export default function Editor({
     const e = (ref.current = monaco.editor.create(el.current!, {
       value,
       language: change ? "json" : "payload",
-      ariaLabel: change ? "JSON request body" : "Response body",
-      tabSize: 2,
+      ariaLabel: preview
+        ? "Editor preview"
+        : change
+          ? "JSON request body"
+          : "Response body",
+      tabSize,
       detectIndentation: false,
-      insertSpaces: true,
+      insertSpaces: !useTabs,
       autoClosingBrackets: "always",
       autoClosingQuotes: "always",
       autoIndent: "full",
@@ -109,8 +115,8 @@ export default function Editor({
       automaticLayout: true,
       readOnly: !change,
       minimap: { enabled: false },
-      fontSize: 13,
-      lineHeight: 22,
+      fontSize,
+      lineHeight: fontSize + 9,
       lineNumbersMinChars: 3,
       scrollBeyondLastLine: false,
       scrollbar: {
@@ -119,6 +125,7 @@ export default function Editor({
         useShadows: false,
       },
       overviewRulerBorder: false,
+      hideCursorInOverviewRuler: !!preview,
       padding: { top: 10 },
       find: { seedSearchStringFromSelection: "always" },
       folding: true,
@@ -181,7 +188,7 @@ export default function Editor({
       e.focus();
       e.trigger("keyboard", "actions.find", null);
     }
-    if (!change) window.addEventListener("find-response", find);
+    if (!change && !preview) window.addEventListener("find-response", find);
     return () => {
       window.removeEventListener("find-response", find);
       provider?.dispose();
@@ -194,11 +201,26 @@ export default function Editor({
   }, [value]);
   useEffect(() => {
     monaco.editor.setTheme(light ? "paper" : "ink");
-    ref.current?.updateOptions({ wordWrap: wrap ? "on" : "off" });
-  }, [light, wrap]);
+  }, [light]);
+  useEffect(() => {
+    ref.current?.updateOptions({
+      wordWrap: wrap ? "on" : "off",
+      fontSize,
+      lineHeight: fontSize + 9,
+      lineNumbers: lineNumbers ? "on" : "off",
+    });
+  }, [wrap, fontSize, lineNumbers]);
+  useEffect(() => {
+    ref.current
+      ?.getModel()
+      ?.updateOptions({ tabSize, indentSize: tabSize, insertSpaces: !useTabs });
+  }, [tabSize, useTabs]);
   return (
     <div
       ref={el}
+      style={
+        { "--guide-opacity": options.guideOpacity / 100 } as React.CSSProperties
+      }
       className={
         (change ? "body-editor " : "") + "h-full min-h-0 overflow-hidden"
       }

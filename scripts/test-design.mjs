@@ -35,9 +35,10 @@ try {
   }
   await page.goto(server.resolvedUrls.local[0], { waitUntil: "networkidle" });
   await page.locator(".view-line").first().waitFor();
+  assert.equal(await page.locator("footer").count(), 0);
   assert.ok(
     await page
-      .locator("footer")
+      .locator(".shell")
       .evaluate(
         (el) => Math.abs(el.getBoundingClientRect().bottom - innerHeight) < 1,
       ),
@@ -700,6 +701,34 @@ try {
   await page.keyboard.press("Escape");
   await button("Settings").click();
   await capture("drawer");
+  const originalBody = await body.locator(".view-line").allTextContents();
+  await button("Editor").click();
+  await page.locator(".editor-preview .view-line").first().waitFor();
+  await capture("editor-settings");
+  const size = page.getByRole("slider", { name: "Font size" });
+  await size.press("ArrowRight");
+  await button("4").click();
+  await page
+    .getByRole("slider", { name: "Indent guide opacity" })
+    .press("Home");
+  await page.waitForFunction(
+    () =>
+      getComputedStyle(document.querySelector(".body-editor .view-lines"))
+        .fontSize === "14px",
+  );
+  assert.equal(
+    await page
+      .locator(".editor-preview .core-guide-indent")
+      .first()
+      .evaluate((e) => getComputedStyle(e).opacity),
+    "0",
+  );
+  assert.deepEqual(
+    await body.locator(".view-line").allTextContents(),
+    originalBody,
+  );
+  await button("Reset editor").click();
+  assert.equal(await size.inputValue(), "13");
   await button("Layout").click();
   await capture("layout");
   await button("Right").click();

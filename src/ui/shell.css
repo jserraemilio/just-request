@@ -344,29 +344,6 @@ aside > .resize-handle {
 .app .split .line > span:not(.check) {
   padding: 0 8px;
 }
-.app footer {
-  height: 33px;
-  flex-shrink: 0;
-  position: relative;
-  gap: 12px;
-  justify-content: space-between;
-  font-size: 11px;
-}
-.connection {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  overflow: hidden;
-  white-space: nowrap;
-  max-width: 36%;
-}
-.connection i {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--green);
-  flex: none;
-}
 .segments,
 .categories {
   display: flex;
@@ -638,7 +615,8 @@ aside > .resize-handle {
   color: #f06b7b;
   margin-top: 5px;
 }
-.action-menu:not(.tab-menu, .response-menu) [role="menuitem"]:last-child[data-highlighted] {
+.action-menu:not(.tab-menu, .response-menu)
+  [role="menuitem"]:last-child[data-highlighted] {
   background: #e3446014;
 }
 .app [data-sonner-toast].notice {
@@ -996,7 +974,6 @@ aside > .resize-handle {
     padding: 7px;
   }
   .palette span,
-  .app .keyboard-hint,
   .categories svg {
     display: none;
   }
@@ -1019,13 +996,6 @@ aside > .resize-handle {
   }
   .app section:first-child nav button svg {
     display: none;
-  }
-  .app footer {
-    padding: 0 8px;
-    font-size: 10px;
-  }
-  .connection {
-    max-width: 48%;
   }
   .app .settings-page {
     padding: 20px;
@@ -1125,12 +1095,6 @@ aside > .resize-handle {
     box-shadow: none;
   }
 }
-@media (max-width: 720px) {
-  .app .connection {
-    font-size: 10px;
-  }
-}
-
 .workbench .tab-row {
   flex: 1;
 }
@@ -1651,5 +1615,86 @@ aside > .resize-handle {
   }
   .app .close-tabs-dialog .dialog-actions button {
     padding: 0 9px;
+  }
+}
+
+.app .monaco-editor .lines-content .core-guide-indent {
+  box-shadow: inset 1px 0 var(--muted);
+  opacity: var(--guide-opacity);
+}
+.app .monaco-editor .lines-content .core-guide-indent.indent-active {
+  box-shadow: inset 1px 0 var(--text);
+}
+.editor-preview {
+  margin-top: 20px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.editor-range {
+  margin: 20px 0 15px;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 8px;
+}
+.app .editor-range label {
+  background: none;
+  padding: 0;
+  color: var(--text);
+  border: 0;
+}
+.editor-range output {
+  color: var(--muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.app .editor-range input {
+  grid-column: 1 / -1;
+  width: 100%;
+  appearance: none;
+  height: 18px;
+  background: transparent;
+  cursor: pointer;
+}
+.editor-range input::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 4px;
+  background: linear-gradient(
+    to right,
+    var(--accent) var(--fill),
+    var(--border) var(--fill)
+  );
+}
+.editor-range input::-webkit-slider-thumb {
+  appearance: none;
+  margin-top: -5px;
+  width: 14px;
+  height: 14px;
+  background: var(--accent);
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px var(--panel);
+}
+.editor-range input:active::-webkit-slider-thumb {
+  box-shadow: 0 0 0 5px var(--tint);
+}
+@supports not selector(::-webkit-slider-thumb) {
+  .app .editor-range input {
+    appearance: auto;
+    accent-color: var(--accent);
+  }
+}
+.app .editor-range input:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: 3px;
+}
+.setting-row .segments button {
+  width: 34px;
+  height: 23px;
+}
+@media (max-width: 390px) {
+  .app .categories button {
+    font-size: 11px;
+    padding-inline: 3px;
   }
 }

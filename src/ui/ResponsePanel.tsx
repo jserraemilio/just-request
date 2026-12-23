@@ -1,3 +1,4 @@
+import type { EditorOptions } from "./EditorSettings";
 import { Menu } from "@base-ui/react/menu";
 import { overlays } from "./overlays";
 import "./response.css";
@@ -18,8 +19,7 @@ export function ResponsePanel({
   active,
   view,
   show,
-  light,
-  wrap,
+  editor,
   raw,
   toggle,
   soft,
@@ -31,8 +31,7 @@ export function ResponsePanel({
   active: string;
   view: string;
   show: (value: string) => void;
-  light: boolean;
-  wrap: boolean;
+  editor: EditorOptions;
   raw: boolean;
   toggle: (v: boolean) => void;
   soft: (v: boolean) => void;
@@ -50,8 +49,8 @@ export function ResponsePanel({
     {
       icon: WrapText,
       label: "Word wrap",
-      run: () => soft(!wrap),
-      pressed: wrap,
+      run: () => soft(!editor.wrap),
+      pressed: editor.wrap,
     },
     {
       icon: Copy,
@@ -134,12 +133,7 @@ export function ResponsePanel({
       </nav>
       {answer ? (
         <Suspense fallback="Loading editor…">
-          <Editor
-            key={active + view}
-            light={light}
-            wrap={wrap}
-            value={content}
-          />
+          <Editor key={active + view} options={editor} value={content} />
         </Suspense>
       ) : (
         <div className="empty-response">

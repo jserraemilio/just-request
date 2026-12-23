@@ -60,7 +60,6 @@
   }
 }
 header,
-footer,
 .request-toolbar,
 nav,
 .address,
@@ -74,8 +73,7 @@ form {
   gap: 9px;
 }
 header,
-aside,
-footer {
+aside {
   background: var(--panel);
 }
 header,
@@ -336,18 +334,9 @@ nav .active {
   padding: 0;
   border: none;
 }
-footer,
 .bottom {
   border-top: 1px solid var(--border);
   color: var(--muted);
-}
-footer {
-  height: 27px;
-  font-size: 11px;
-  padding: 0 16px;
-}
-.connection svg {
-  color: var(--green);
 }
 @media (max-width: 950px) {
   nav {
@@ -363,8 +352,7 @@ footer {
 @media (max-width: 720px) {
   aside,
   .palette kbd,
-  .palette,
-  footer div ~ * {
+  .palette {
     display: none;
   }
   .address,
