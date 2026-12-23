@@ -1281,7 +1281,7 @@
   }
   .studio
     .request-tabs
-    > div:not(.current, :hover, :focus-within)
+    > div:not([data-dirty], :hover, :focus-within)
     > button:nth-child(2) {
     opacity: 0;
   }
@@ -1624,4 +1624,30 @@
 }
 .app .tab-row[data-pinned]:has(.tab-arrow) button.tab-arrow {
   flex-basis: 18px;
+}
+
+/* The marker and close icon share one slot so the title never shifts. */
+.app .request-tabs > div > button:nth-child(2) {
+  display: grid;
+  place-items: center;
+}
+.request-tabs .unsaved-dot,
+.request-tabs > div > button:nth-child(2) svg {
+  grid-area: 1 / 1;
+  transition: opacity 100ms ease;
+}
+.request-tabs .unsaved-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.app
+  .request-tabs
+  > div:not(:hover)
+  > button:nth-child(2):not(:focus-visible)
+  svg,
+.request-tabs > div:hover .unsaved-dot,
+.request-tabs button:focus-visible .unsaved-dot {
+  opacity: 0;
 }

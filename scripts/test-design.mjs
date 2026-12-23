@@ -23,6 +23,16 @@ const capture = async (name) => {
   await page.screenshot({ path: "out/design/" + name + ".png" });
 };
 try {
+  await page.addInitScript(() => {
+    if (sessionStorage.resetFixture) {
+      localStorage.removeItem("just-request.session.v1");
+      delete sessionStorage.resetFixture;
+    }
+  });
+  async function freshProject() {
+    await page.evaluate(() => (sessionStorage.resetFixture = "1"));
+    await page.reload({ waitUntil: "networkidle" });
+  }
   await page.goto(server.resolvedUrls.local[0], { waitUntil: "networkidle" });
   await page.locator(".view-line").first().waitFor();
   assert.ok(
@@ -71,7 +81,7 @@ try {
     await highlight("List categories", "selection-restored"),
     subtle,
   );
-  await page.reload({ waitUntil: "networkidle" });
+  await freshProject();
   const sidebarRow = (name) =>
     page.locator("aside").getByRole("button", { name, exact: true });
   const contextAction = async (name, action, shot) => {
@@ -108,7 +118,7 @@ try {
   );
   assert.equal(await address.inputValue(), originalURL);
   assert.equal(await strip.locator("button[aria-pressed]").count(), 1);
-  await page.reload({ waitUntil: "networkidle" });
+  await freshProject();
   const top = (await address.boundingBox()).y;
   assert.equal(await strip.locator("button[aria-pressed]").count(), 1);
   await visit("GET Get user");
@@ -204,7 +214,7 @@ try {
   await page.keyboard.press("Enter");
   assert.equal(await strip.locator("button[aria-pressed]").count(), 1);
   await visit("GET List users");
-  await page.reload({ waitUntil: "networkidle" });
+  await freshProject();
   assert.equal(await strip.locator("button[aria-pressed]").count(), 1);
   const tabMenu = async (name, action, shot) => {
     const current = await strip.locator(".current span").innerText();
@@ -216,6 +226,42 @@ try {
     await menu.getByRole("menuitem", { name: action, exact: true }).click();
     await menu.waitFor({ state: "detached" });
   };
+  const dots = strip.locator(".unsaved-dot");
+  const original = await address.inputValue();
+  await address.fill("https://example.com/draft");
+  assert.equal(await dots.count(), 1);
+  await address.fill(original);
+  assert.equal(await dots.count(), 0);
+  await address.fill("https://example.com/draft");
+  await tabMenu("List users", "Pin tab");
+  await strip.getByTitle("New request").click();
+  assert.equal(await dots.count(), 2);
+  await address.fill("https://example.com/saved");
+  await page.keyboard.press("Control+s");
+  assert.equal(await dots.count(), 1);
+  await address.fill("https://example.com/edited");
+  await strip.getByTitle("New request").click();
+  await address.fill("https://example.com/new");
+  await button("Body").click();
+  await page.locator(".body-editor .view-line").first().click();
+  await page.keyboard.insertText('{"draft":true}');
+  await page.reload({ waitUntil: "networkidle" });
+  assert.equal(await address.inputValue(), "https://example.com/new");
+  await page.locator(".body-editor").getByText(/draft/).first().waitFor();
+  assert.equal(await dots.count(), 3);
+  assert.equal(await strip.locator(".pin-icon").count(), 1);
+  await capture("recovered");
+  await page.keyboard.press("Control+s");
+  assert.equal(await dots.count(), 2);
+  await strip.getByText("Untitled", { exact: true }).click();
+  assert.equal(await address.inputValue(), "https://example.com/edited");
+  await address.fill("https://example.com/saved");
+  assert.equal(await dots.count(), 1);
+  await strip.getByText("List users", { exact: true }).click();
+  assert.equal(await address.inputValue(), "https://example.com/draft");
+  await address.fill(original);
+  assert.equal(await dots.count(), 0);
+  await freshProject();
   await visit("GET Get user");
   await address.fill("https://example.com/unsaved");
   await visit("POST Create user");
@@ -238,7 +284,7 @@ try {
   await button("Close Get user").click();
   await visit("GET Get user");
   assert.equal(await address.inputValue(), "https://example.com/unsaved");
-  await page.reload({ waitUntil: "networkidle" });
+  await freshProject();
   await visit("GET Get user");
   await visit("POST Create user");
   await visit("PUT Update user");
@@ -274,7 +320,7 @@ try {
   assert.deepEqual(await names(), ["Update user", "Get user"]);
   await tabMenu("Get user", "Close all tabs");
   assert.deepEqual(await names(), ["Update user"]);
-  await page.reload({ waitUntil: "networkidle" });
+  await freshProject();
   const branch = (name) => button(name).locator("../..");
   const dragTree = async (from, to, placement, screenshot, cancel = false) => {
     const start = await button(from).boundingBox();
@@ -354,7 +400,7 @@ try {
     assert.ok(Math.abs(rail.offset) <= 1);
   }
   await capture("mixed-tree");
-  await page.reload({ waitUntil: "networkidle" });
+  await freshProject();
   await hoverFolder("Products", "Carts");
   await button("GET List carts").waitFor();
   await capture("opened-on-hover");
@@ -378,7 +424,7 @@ try {
     await button("Authentication").getAttribute("aria-expanded"),
     "false",
   );
-  await page.reload({ waitUntil: "networkidle" });
+  await freshProject();
   await dragTree("Users", "Products", "after", "folder-drop");
   assert.deepEqual(
     (await page.locator(".groupRow").allTextContents()).slice(0, 3),
@@ -483,7 +529,8 @@ try {
   await page.getByText("Request renamed").waitFor();
   await capture("nested");
   const exported = page.waitForEvent("download");
-  await page.keyboard.press("Control+s");
+  await button("Project actions").click();
+  await page.getByRole("menuitem", { name: "Save project" }).click();
   const file = await exported;
   await file.saveAs("out/design/fixture.json");
   await button("Project actions").click();

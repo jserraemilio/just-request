@@ -8,7 +8,7 @@ export const useProject = create(() => ({
   session: 0,
   active: String(sample[0].id),
   path: "",
-  changed: false,
+  saved: example as Project | null,
   answers: desktop ? ({} as Record<string, Reply>) : { [sample[0].id]: demo },
 }));
 export const set = useProject.setState;

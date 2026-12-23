@@ -1,6 +1,6 @@
 import "@fontsource-variable/inter/index.css";
 import "./style.css";
-import { useState, useEffect, useMemo } from "react";
+import { useRef, useState, useEffect, useMemo } from "react";
 import { createRoot } from "react-dom/client";
 import {
   QueryClient,
@@ -67,9 +67,39 @@ function pretty(text: string) {
     return text;
   }
 }
-function App() {
-  const { project, active, path, changed, answers, session } = useProject();
+import {
+  commitRequest,
+  savedIndex,
+  sameRequest,
+  type Session,
+} from "./session";
+import { useRecovery, recover, writeLocal } from "./recovery";
+function App({ initial }: { initial: Session | null }) {
+  const { project, active, path, saved, answers, session } = useProject();
   const { requests: items, folders } = project;
+  const baseline = useMemo(() => savedIndex(saved), [saved]);
+  const dirty = useMemo(
+    () =>
+      new Set(
+        items
+          .filter((item) => !sameRequest(item, baseline.get(item.id)))
+          .map((item) => item.id),
+      ),
+    [items, baseline],
+  );
+  const changed =
+    !saved ||
+    dirty.size > 0 ||
+    project.name !== saved.name ||
+    JSON.stringify(folders) !== JSON.stringify(saved.folders) ||
+    items.length !== saved.requests.length ||
+    items.some(
+      (item, i) =>
+        item.id !== saved.requests[i].id ||
+        item.folderId !== saved.requests[i].folderId ||
+        item.position !== saved.requests[i].position,
+    );
+  const saving = useRef(false);
   const [target, setTarget] = useState<string | null>(null);
   const dialogRequest = items.find((item) => item.id === target);
   const folder = folders.find((f) => f.id === target);
@@ -78,7 +108,7 @@ function App() {
     open(action);
   }
   function edit(data: Partial<Project>) {
-    set({ project: { ...project, ...data }, changed: true });
+    set({ project: { ...project, ...data } });
   }
   function reveal(folderId: string | null, tree = folders) {
     const ids = folderTrail(tree, folderId).map((f) => f.id);
@@ -87,25 +117,10 @@ function App() {
   const r = items.find((x) => x.id === active),
     answer = answers[active];
   const [filter, search] = useState(""),
-    [expanded, expand] = useState(["Users", "Products"]),
+    [expanded, expand] = useState(initial?.expanded ?? ["Users", "Products"]),
     [modal, open] = useState(""),
     [settings, setSettings] = useState(false),
     [raw, toggle] = useState(false);
-  useEffect(() => {
-    if (!desktop) return;
-    const off = import("@tauri-apps/api/window").then(({ getCurrentWindow }) =>
-      getCurrentWindow().onCloseRequested(async (e) => {
-        if (
-          useProject.getState().changed &&
-          !(await confirm("Close without saving project changes?"))
-        )
-          e.preventDefault();
-      }),
-    );
-    return () => {
-      off.then((dispose) => dispose());
-    };
-  }, []);
   const [prefs, savePrefs] = useState<Prefs>(() =>
     JSON.parse(localStorage.prefs || "{}"),
   );
@@ -124,10 +139,12 @@ function App() {
       : new URLSearchParams(location.search).get("ui") === "workbench",
   );
   const [startPage, startAt] = useState("Appearance");
-  const [tabs, setTabs] = useState(() => startSession(active));
+  const [tabs, setTabs] = useState(() => initial?.tabs ?? startSession(active));
   const [panels, setPanels] = useState<
     Record<string, { pane?: string; view?: string }>
-  >({});
+  >(initial?.panels ?? {});
+  const recovery = { project, saved, path, tabs, panels, expanded };
+  useRecovery(recovery);
   const { pane = "Params", view = "Body" } = panels[active] ?? {};
   function updatePanel(id: string, patch: { pane?: string; view?: string }) {
     setPanels((current) => ({
@@ -221,7 +238,7 @@ function App() {
       project: next,
       active: first?.id ?? "",
       path: root,
-      changed: dirty,
+      saved: dirty ? null : next,
       answers: {},
       session: session + 1,
     });
@@ -369,13 +386,20 @@ function App() {
     if (!item.url) return notify("Enter a URL");
     mutation.mutate(item);
   }
-  async function projectFile(save = false) {
+  async function projectFile(mode: "open" | "request" | "all" = "open") {
+    if (saving.current || (mode === "request" && !r)) return;
+    saving.current = true;
+    const save = mode !== "open";
+    const single = mode === "request";
+    const next = single ? commitRequest(project, baseline, active) : project;
+    const message = single ? "Request saved" : "Project saved";
     try {
       if (!desktop) {
         if (save) {
-          downloadProject(project);
-          set({ changed: false });
-          toast.success("Project exported");
+          downloadProject(next);
+          writeLocal({ ...recovery, saved: next });
+          set({ saved: next });
+          toast.success(message);
           return;
         }
         const imported = await uploadProject();
@@ -402,12 +426,14 @@ function App() {
         )
           return;
       }
-      await invoke("save", { path: root, project });
-      if (useProject.getState().project === project)
-        set({ path: root, changed: false });
-      toast.success("Project saved");
+      await invoke("save", { path: root, project: next });
+      if (useProject.getState().session === session)
+        set({ path: root, saved: next });
+      toast.success(message);
     } catch (e) {
-      notify(String(e));
+      toast.error(String(e));
+    } finally {
+      saving.current = false;
     }
   }
   function find() {
@@ -434,7 +460,7 @@ function App() {
       const actions: Record<string, () => void> = {
         k: () => open("Commands"),
         ...(previous ? { Tab: () => select(previous) } : {}),
-        s: () => projectFile(true),
+        s: () => projectFile("request"),
         Enter: run,
         b: toggleSidebar,
         ...(answer &&
@@ -492,7 +518,8 @@ function App() {
     "New folder": () => manage("New folder"),
     ...(r ? requestCommands(r) : {}),
     "Open project": () => projectFile(),
-    "Save project": () => projectFile(true),
+    "Save project": () => projectFile("all"),
+    ...(r ? { "Save request": () => projectFile("request") } : {}),
     "Toggle sidebar": toggleSidebar,
     "Switch layout": () => layout(!side),
     Appearance: openSettings,
@@ -508,6 +535,7 @@ function App() {
   const strip = (
     <RequestTabs
       visible={visible}
+      dirty={dirty}
       pinned={tabs.pinned}
       pin={(id) => setTabs((t) => togglePin(t, id))}
       folders={folders}
@@ -519,9 +547,13 @@ function App() {
       add={() => add()}
       rename={commands["Rename request"]}
     >
-      <button className="save" onClick={commands["Save project"]}>
+      <button
+        className="save"
+        title="Save request (Ctrl+S)"
+        onClick={commands["Save request"]}
+      >
         <Save />
-        Save{changed ? " •" : ""}
+        Save
       </button>
       <RequestActions commands={commands} />
     </RequestTabs>
@@ -645,7 +677,11 @@ function App() {
                     onChange={(e) =>
                       change({
                         url: e.target.value,
-                        params: parse(e.target.value, r.params),
+                        params: parse(
+                          e.target.value,
+                          r.params,
+                          baseline.get(r.id)?.params,
+                        ),
                       })
                     }
                   />
@@ -763,8 +799,25 @@ function App() {
     </div>
   );
 }
-createRoot(document.getElementById("root")!).render(
-  <QueryClientProvider client={new QueryClient()}>
-    <App />
-  </QueryClientProvider>,
-);
+async function boot() {
+  let initial: Session | null = null;
+  try {
+    initial = await recover();
+    if (initial)
+      set({
+        project: initial.project,
+        saved: initial.saved,
+        path: initial.path,
+        active: initial.tabs.history[0] ?? "",
+        answers: {},
+      });
+  } catch {
+    toast.error("Could not read the previous session.");
+  }
+  createRoot(document.getElementById("root")!).render(
+    <QueryClientProvider client={new QueryClient()}>
+      <App initial={initial} />
+    </QueryClientProvider>,
+  );
+}
+void boot();

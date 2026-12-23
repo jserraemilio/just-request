@@ -17,13 +17,19 @@ Para compilar el binario local sin instalador, ejecuta `npm run tauri build -- -
 
 - El nombre del proyecto abre el menú para crear, abrir, renombrar o guardar. Solo hay un proyecto activo. Crea una carpeta con el botón de la cabecera. En cada carpeta, + añade una petición y ⋯ permite crear subcarpetas, mover, renombrar o eliminar carpetas vacías.
 - Haz clic derecho en una petición o carpeta para actuar sobre ella sin cambiar la pestaña activa. Puedes enviar otra petición desde el menú y consultar el resultado al abrirla.
-- Ctrl+K abre la paleta para buscar peticiones y acciones. Puedes intercalar peticiones y carpetas en cualquier nivel, incluida la raíz del proyecto. Suelta un elemento en el centro de una carpeta para colocarlo dentro o en sus bordes para situarlo antes o después. Mantén el cursor sobre el centro de una carpeta cerrada durante medio segundo para abrirla sin soltar. La línea marca la posición de destino. Esc cancela el movimiento. El proyecto conserva el orden. Arrastra las pestañas para reordenarlas o usa Espacio, flechas y Espacio con el foco en una pestaña. Las pestañas y las respuestas duran hasta que cambias de proyecto o cierras la sesión.
+- Ctrl+K abre la paleta para buscar peticiones y acciones. Puedes intercalar peticiones y carpetas en cualquier nivel, incluida la raíz del proyecto. Suelta un elemento en el centro de una carpeta para colocarlo dentro o en sus bordes para situarlo antes o después. Mantén el cursor sobre el centro de una carpeta cerrada durante medio segundo para abrirla sin soltar. La línea marca la posición de destino. Esc cancela el movimiento. El proyecto conserva el orden. Arrastra las pestañas para reordenarlas o usa Espacio, flechas y Espacio con el foco en una pestaña.
 - Ctrl+Enter envía. Ctrl+F busca en la respuesta y toma el texto seleccionado. Si estás editando el Body, busca en ese editor. El modo JSON cierra llaves, corchetes y comillas, y marca errores de sintaxis. Ctrl+B alterna la barra lateral. En macOS también funciona Cmd.
 - Arrastra la división entre paneles para redimensionar. En Settings puedes cambiar la orientación, el tema y el color.
-- En la demo web, Ctrl+S descarga el proyecto en JSON. Para recuperarlo usa Open project. Recargar la página restaura los ejemplos.
+- En la demo web, Ctrl+S descarga el proyecto en JSON. Para recuperarlo usa Open project.
 - En escritorio, Ctrl+S guarda el proyecto en `just-request.json` mediante reemplazo atómico. Abre esa misma carpeta para recuperarlo. Para importar una descarga web, ponla con ese nombre en una carpeta vacía. El nuevo formato no admite los antiguos archivos de colecciones.
 
-**Privacidad.** La URL, el cuerpo, los headers y los tokens se guardan en texto plano. Usa carpetas privadas fuera del control de versiones. Evita editar el archivo desde dos instancias a la vez.
+## Guardado manual y recuperación
+
+Ctrl+S o Save guarda la petición activa y la estructura del proyecto, incluidos movimientos y eliminaciones. Las demás peticiones conservan su última versión guardada y los borradores nuevos se excluyen del archivo. Para guardar todas las peticiones usa Save project en el menú del proyecto. El punto al final de la pestaña indica una petición nueva o con cambios pendientes.
+
+Al volver a abrir la app se recuperan el último proyecto, los borradores, las carpetas desplegadas, el orden de pestañas, las fijaciones, la selección y los paneles. Las respuestas HTTP quedan fuera de la sesión. Al cambiar de proyecto se reemplaza esa sesión. En escritorio se escribe una copia de recuperación local en `session-v1.json` dentro del directorio de datos de la app. En la web se usa el almacenamiento local del navegador, sujeto a su límite de espacio. Las escrituras se agrupan en intervalos de 350 ms y se fuerzan al cerrar.
+
+**Privacidad.** La copia de recuperación también contiene datos sin guardar en texto plano. Evita usar credenciales reales en la demo. La URL, el cuerpo, los headers y los tokens se guardan en texto plano. Usa carpetas privadas fuera del control de versiones. Evita editar el archivo desde dos instancias a la vez.
 
 ## Límites
 
@@ -57,8 +63,8 @@ En la demo, añade `?ui=studio` o `?ui=workbench` a la URL. En ambas versiones, 
 - Studio muestra las pestañas en lugar de la ruta cuando hay varias peticiones abiertas. Abre los ajustes en un panel lateral. En ventanas anchas se reserva espacio para que la petición siga accesible.
 - Workbench mantiene las pestañas en una fila separada y muestra los ajustes en una página.
 
-Usa `Pin tab` y `Unpin tab` para fijar y desfijar pestañas durante la sesión. Las fijadas permanecen a la izquierda y solo se cierran individualmente. Al hacer clic derecho en el espacio libre de la fila, el menú actúa sobre la pestaña activa.
+Usa `Pin tab` y `Unpin tab` para fijar y desfijar pestañas. Las fijadas permanecen a la izquierda y solo se cierran individualmente. Al hacer clic derecho en el espacio libre de la fila, el menú actúa sobre la pestaña activa.
 
-Cada sesión empieza con una sola petición. Puedes abrir tantas pestañas como necesites. Mantienen su orden y aparecen flechas en los extremos cuando hay pestañas fuera de la vista. El cierre con la X o el botón central del ratón conserva los cambios en memoria. Guarda con Ctrl+S para escribirlos en disco. Usa Ctrl+Tab en escritorio o busca `Previous request` desde Ctrl+K para alternar entre las dos últimas. Haz clic derecho sobre una pestaña para cerrarla, cerrar las demás, las de un lado o todas. El cierre respeta el orden visual. Usa `Reopen closed tab` desde el menú, la paleta o la vista vacía para recuperar la última pestaña cerrada. Un doble clic sobre el nombre permite renombrar la petición.
+Puedes abrir tantas pestañas como necesites. Mantienen su orden y aparecen flechas en los extremos cuando hay pestañas fuera de la vista. El cierre con la X o el botón central del ratón conserva los borradores en la sesión. Guarda con Ctrl+S para escribirlos en disco. Usa Ctrl+Tab en escritorio o busca `Previous request` desde Ctrl+K para alternar entre las dos últimas. Haz clic derecho sobre una pestaña para cerrarla, cerrar las demás, las de un lado o todas. El cierre respeta el orden visual. Usa `Reopen closed tab` desde el menú, la paleta o la vista vacía para recuperar la última pestaña cerrada. Un doble clic sobre el nombre permite renombrar la petición.
 
 `npm run test:design` verifica la navegación entre las dos interfaces, los diálogos de colección y petición, las notificaciones de Sonner y la vista estrecha. Las capturas se guardan en `out/design`.

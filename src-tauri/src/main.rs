@@ -16,7 +16,9 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             http::send,
             project::choose,
-            project::save
+            project::save,
+            project::save_session,
+            project::restore_session
         ])
         .run(tauri::generate_context!())
         .expect("Just Request");

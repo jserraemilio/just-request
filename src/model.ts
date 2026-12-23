@@ -11,9 +11,10 @@ export const pair = (key = "", value = "", note = ""): Pair => ({
   on: true,
   note,
 });
-export function parse(url: string, old: Pair[] = []) {
+export function parse(url: string, old: Pair[] = [], saved: Pair[] = []) {
   const query = url.split("#")[0].split("?").slice(1).join("?");
   const enabled = old.filter((x) => x.on);
+  const original = saved.filter((x) => x.on);
   const rows: Pair[] = query
     ? query
         .split("&")
@@ -21,7 +22,14 @@ export function parse(url: string, old: Pair[] = []) {
         .map((raw, i) => {
           const [key, value] = new URLSearchParams("&" + raw).entries().next()
             .value ?? ["", ""];
-          return { ...pair(key, value, enabled[i]?.note), raw };
+          // Restoring a deleted query via URL undo also restores its descriptions.
+          const note =
+            enabled[i]?.key === key
+              ? enabled[i].note
+              : original[i]?.key === key
+                ? original[i].note
+                : enabled[i]?.note;
+          return { ...pair(key, value, note), raw };
         })
     : [];
   old.forEach((p, i) => {

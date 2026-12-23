@@ -220,7 +220,7 @@ export function Preferences({
                 "Command palette": "K",
                 "Send request": "Enter",
                 "Find in response": "F",
-                "Save project": "S",
+                "Save request": "S",
                 "Toggle sidebar": "B",
                 "Previous request (desktop)": "Tab",
                 Settings: ",",

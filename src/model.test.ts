@@ -28,3 +28,10 @@ test("delimiters only create rows once a parameter begins", () => {
   expect(parse("x?a=1&&b&").map((x) => x.key)).toEqual(["a", "b"]);
   expect(parse("x?a=%26&b")[0].value).toBe("&");
 });
+test("undoing a URL edit restores saved query notes", () => {
+  const saved = [pair("limit", "10", "Page size")];
+  expect(parse("x?limit=10", [], saved)[0].note).toBe("Page size");
+  expect(
+    parse("x?limit=10", [pair("limit", "1", "Edited")], saved)[0].note,
+  ).toBe("Edited");
+});

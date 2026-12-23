@@ -87,7 +87,7 @@ export function removeFolder(folders: Folder[], requests: Req[], id: string) {
     throw Error("Move the contents before deleting this folder");
   return folders.filter((f) => f.id !== id);
 }
-export function readProject(value: unknown): Project {
+export function readProject(value: unknown, preserveRows = false): Project {
   const parsed = projectSchema.safeParse(value);
   if (!parsed.success) throw Error("Invalid Just Request project file");
   const project = parsed.data;
@@ -101,7 +101,7 @@ export function readProject(value: unknown): Project {
   for (const r of project.requests) {
     if (r.folderId !== null && !folders.has(r.folderId))
       throw Error("Missing request folder");
-    r.params = parse(r.url, r.params);
+    if (!preserveRows) r.params = parse(r.url, r.params);
   }
   return project;
 }

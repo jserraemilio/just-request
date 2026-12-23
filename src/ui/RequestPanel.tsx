@@ -58,7 +58,7 @@ export function RequestPanel({
               value={r.token}
               onChange={(e) => change({ token: e.target.value })}
             />
-            <span>Saved as plain text in the project file.</span>
+            <span>Stored in plain text in local recovery and saved projects.</span>
           </label>
         ) : (
           <Fields

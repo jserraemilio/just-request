@@ -35,6 +35,7 @@ const icons: Record<string, typeof Command> = {
   "Delete request": Trash2,
   "Send request": SendHorizontal,
   "Save project": Save,
+  "Save request": Save,
   "Open project": FolderOpen,
   "Toggle sidebar": PanelLeft,
   "Switch layout": Columns2,

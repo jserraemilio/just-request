@@ -37,6 +37,7 @@ import { folderPath, type Folder } from "../project";
 
 function SortableTab({
   item,
+  dirty,
   selected,
   targeted,
   pinned,
@@ -46,6 +47,7 @@ function SortableTab({
   rename,
 }: {
   item: Req;
+  dirty: boolean;
   selected: boolean;
   targeted: boolean;
   pinned: boolean;
@@ -67,6 +69,7 @@ function SortableTab({
     <div
       ref={setNodeRef}
       data-tab-id={item.id}
+      data-dirty={dirty || undefined}
       data-context-target={targeted || undefined}
       className={selected ? "current" : ""}
       data-dragging={isDragging || undefined}
@@ -87,6 +90,7 @@ function SortableTab({
         {...attributes}
         {...listeners}
         ref={setActivatorNodeRef}
+        aria-description={dirty ? "Unsaved changes" : undefined}
         title={title}
         aria-pressed={selected}
         onClick={activate}
@@ -101,6 +105,7 @@ function SortableTab({
         title="Close tab"
         onClick={close}
       >
+        {dirty && <i className="unsaved-dot" title="Unsaved changes" />}
         <X />
       </button>
     </div>
@@ -109,6 +114,7 @@ function SortableTab({
 
 type StripProps = {
   visible: Req[];
+  dirty: Set<string>;
   folders: Folder[];
   reorder: (order: string[]) => void;
   active: string;
@@ -218,6 +224,7 @@ export function RequestTabs({
   );
 }
 function TabStrip({
+  dirty,
   visible,
   folders,
   reorder,
@@ -325,6 +332,7 @@ function TabStrip({
                 <SortableTab
                   key={x.id}
                   item={x}
+                  dirty={dirty.has(x.id)}
                   selected={x.id === active}
                   targeted={target === x.id}
                   pinned={pinned}
