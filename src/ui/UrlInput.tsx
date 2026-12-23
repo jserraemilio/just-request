@@ -97,7 +97,8 @@ export function UrlInput({ value, update, run, environment, create }: Props) {
   useEffect(() => {
     if (!anchor) return;
     function outside(e: Event) {
-      if (!root.current?.contains(e.target as Node)) dismiss();
+      const popover = root.current?.querySelector(".url-popover");
+      if (!popover?.contains(e.target as Node)) dismiss();
     }
     function escape(e: KeyboardEvent) {
       if (e.key === "Escape") {
@@ -188,8 +189,8 @@ export function UrlInput({ value, update, run, environment, create }: Props) {
             <CreateVariable
               name={anchor.name}
               environment={environment}
-              create={(scope, v) => {
-                create(scope, v);
+              create={create}
+              close={() => {
                 dismiss();
                 input()?.focus();
               }}
@@ -210,17 +211,34 @@ function CreateVariable({
   name,
   environment,
   create,
-}: Pick<Props, "environment" | "create"> & { name: string }) {
+  close,
+}: Pick<Props, "environment" | "create"> & {
+  name: string;
+  close: () => void;
+}) {
   const [scope, select] = useState(environment?.id ?? "");
   const [value, setValue] = useState("");
+  // All dismissal paths, including tab switches, unmount this keyed form.
+  // Read the latest committed edit once, never on a change of focus within it.
+  const draft = useRef({ scope, value, create });
+  useLayoutEffect(() => {
+    draft.current = { scope, value, create };
+  });
+  useLayoutEffect(
+    () => () => {
+      const { scope, value, create } = draft.current;
+      if (value.trim()) create(scope, { name, value });
+    },
+    [name],
+  );
   return (
     <form
       onSubmit={(e) => {
         e.preventDefault();
-        if (value) create(scope, { name, value });
+        if (value.trim()) close();
       }}
     >
-      <p>Undefined variable</p>
+      <p>Enter a value to save it on close.</p>
       <input
         aria-label="Variable value"
         placeholder="Enter value"
@@ -247,7 +265,7 @@ function CreateVariable({
             <span className="truncate">{environment.name}</span>
           </button>
         )}
-        <Button type="submit" className="primary" disabled={!value}>
+        <Button type="submit" className="primary" disabled={!value.trim()}>
           Create
         </Button>
       </div>

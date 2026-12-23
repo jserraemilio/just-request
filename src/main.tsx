@@ -773,12 +773,19 @@ function App({ initial }: { initial: Session | null }) {
                         (e) => e.id === environment,
                       )}
                       create={(scope, variable) =>
-                        edit({
-                          bindings: defineVariable(
-                            project.bindings,
-                            scope,
-                            variable,
-                          ),
+                        set((state) => {
+                          if (state.session !== session) return state;
+                          const project = state.project;
+                          return {
+                            project: {
+                              ...project,
+                              bindings: defineVariable(
+                                project.bindings,
+                                scope,
+                                variable,
+                              ),
+                            },
+                          };
                         })
                       }
                       value={r.url}

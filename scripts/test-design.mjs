@@ -105,6 +105,19 @@ try {
   await button("Create").click();
   await hoverVariable("orgId");
   await page.getByRole("tooltip").getByText("42").waitFor();
+  await address.fill(template + "&region={{region}}");
+  const inline = page.locator(".url-popover");
+  await inline.locator("input").fill("eu-west");
+  await inline.getByRole("button", { name: "Project", exact: true }).click();
+  await inline.locator("input").fill("eu-central");
+  await page.locator("header strong").click();
+  await hoverVariable("region");
+  await page.getByRole("tooltip").getByText("eu-central").waitFor();
+  await page.getByRole("tooltip").getByText("Project").waitFor();
+  await address.fill(template + "&empty={{empty}}");
+  await inline.locator("input").fill("   ");
+  await page.locator("header strong").click();
+  await page.locator('mark[data-variable="empty"][data-missing]').waitFor();
   await address.fill(template);
   await button("Send request").click();
   await page

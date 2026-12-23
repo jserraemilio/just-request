@@ -29,7 +29,7 @@ Abre el botón de llaves de la cabecera o busca `Manage variables` con Ctrl+K. E
 
 Escribe `{{` en la URL, los parámetros, las cabeceras, el token o el body para ver sugerencias. Por ejemplo, `{{baseUrl}}/users/{{userId}}?limit={{pageSize}}`. Los nombres distinguen mayúsculas y minúsculas. Cada valor se sustituye una sola vez al enviar. Las variables ausentes bloquean el envío. Los valores de query se codifican y los textos dentro de cadenas JSON se escapan.
 
-En la URL, pasa el ratón sobre una variable para ver el valor y su origen. Si aparece en rojo, escribe su valor en el panel y elige el proyecto o el entorno activo. Al terminar de escribir `}}` puedes pulsar Tab para introducir el valor y Enter para crear la variable.
+En la URL, pasa el ratón sobre una variable para ver el valor y su origen. Si aparece en rojo, escribe su valor en el panel y elige el proyecto o el entorno activo. Al terminar de escribir `}}` puedes pulsar Tab para introducir el valor. Al cerrar el panel, incluso con un clic fuera, se crea la variable en el ámbito elegido. Si dejas el campo vacío, no se crea. La petición mantiene el guardado manual.
 
 Apply aplica la configuración a la sesión. Guarda el proyecto para escribir la configuración en el JSON junto con las plantillas. El entorno activo solo se recuerda localmente. El botón del ojo oculta los valores en pantalla. El archivo y la recuperación local los contienen en texto plano.
 
