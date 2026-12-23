@@ -38,7 +38,7 @@ try {
     page.locator("aside").getByRole("button", { name, exact: true }).click();
   const address = page.getByPlaceholder("Enter request URL");
   const top = (await address.boundingBox()).y;
-  assert.equal(await strip.count(), 0);
+  assert.equal(await strip.locator("button[aria-pressed]").count(), 1);
   await visit("GET Get user");
   await address.fill("https://example.com/users/42?test=hola");
   await page
@@ -130,10 +130,58 @@ try {
     .getByPlaceholder("Search commands and requests…")
     .fill("Close other tabs");
   await page.keyboard.press("Enter");
-  await strip.waitFor({ state: "detached" });
+  assert.equal(await strip.locator("button[aria-pressed]").count(), 1);
   await visit("GET List users");
   await page.reload({ waitUntil: "networkidle" });
-  assert.equal(await strip.count(), 0);
+  assert.equal(await strip.locator("button[aria-pressed]").count(), 1);
+  const dragFolder = async (from, to) => {
+    const start = await button(from).boundingBox();
+    const end = await button(to).boundingBox();
+    await page.mouse.move(start.x + 44, start.y + 12);
+    await page.mouse.down();
+    await page.mouse.move(end.x + 44, end.y + 12, { steps: 20 });
+    await page.mouse.up();
+    await page.waitForTimeout(250);
+  };
+  await dragFolder("Users", "Products");
+  assert.deepEqual(
+    (await page.locator(".groupRow").allTextContents()).slice(0, 3),
+    ["Products", "Categories", "Users"],
+  );
+  const keys = page.getByPlaceholder("Add key");
+  await address.fill("https://example.com?a=1&");
+  assert.equal(await keys.count(), 2);
+  await address.press("b");
+  assert.equal(await keys.count(), 3);
+  assert.equal(await keys.nth(1).inputValue(), "b");
+  await address.press("Backspace");
+  assert.equal(await keys.count(), 2);
+  await button("Body").click();
+  const body = page.locator(".body-editor");
+  await body.locator(".view-lines").click({ position: { x: 10, y: 15 } });
+  await page.waitForTimeout(400);
+  for (const key of [
+    "{",
+    "Enter",
+    '"',
+    "a",
+    "ArrowRight",
+    ":",
+    " ",
+    "[",
+    '"',
+    "b",
+  ])
+    await page.keyboard.press(key);
+  await capture("json-body");
+  const lines = await body.locator(".view-line").allTextContents();
+  assert.deepEqual(
+    lines.map((line) => line.replaceAll("\u00a0", " ")),
+    ["{", '  "a": ["b"]', "}"],
+  );
+  await page.keyboard.press("Control+f");
+  await body.locator(".find-widget.visible").waitFor();
+  await page.keyboard.press("Escape");
   await button("Settings").click();
   await capture("drawer");
   await button("Layout").click();
@@ -172,6 +220,7 @@ try {
   await page.getByRole("menuitem", { name: "Open project" }).click();
   page.once("dialog", (d) => d.accept());
   await (await chooser).setFiles("out/design/fixture.json");
+  assert.equal(await page.locator(".groupRow").first().innerText(), "Products");
   await button("Payments").click();
   await button("Refunds").click();
   await visit("GET List transactions");

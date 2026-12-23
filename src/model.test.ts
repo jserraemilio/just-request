@@ -22,3 +22,9 @@ test("disabled fields survive URL edits", () => {
   expect(rows[1].value).toBe("hola");
   expect(sync("x", rows)).toBe("x?test=hola");
 });
+test("delimiters only create rows once a parameter begins", () => {
+  expect(parse("x?")).toEqual([]);
+  expect(parse("x?a=1&#part")).toEqual(parse("x?a=1"));
+  expect(parse("x?a=1&&b&").map((x) => x.key)).toEqual(["a", "b"]);
+  expect(parse("x?a=%26&b")[0].value).toBe("&");
+});

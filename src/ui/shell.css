@@ -173,18 +173,12 @@
   height: 28px;
   color: var(--accent);
 }
-.app .crumb {
+.app .request-toolbar {
   height: 59px;
   gap: 8px;
   font-size: 12.5px;
 }
-.app .crumb .request-name {
-  font-size: 16px;
-  letter-spacing: -0.4px;
-  font-weight: 620;
-  padding: 6px;
-}
-.crumb .save {
+.request-toolbar .save {
   height: 30px;
   padding: 0 11px;
   border: 1px solid var(--border);
@@ -466,11 +460,8 @@
   font-size: 12px;
   min-width: 0;
 }
-.app.workbench .crumb {
+.app.workbench .request-toolbar {
   height: 46px;
-}
-.app.workbench .crumb .request-name {
-  font-size: 14px;
 }
 .workbench .address {
   margin-bottom: 19px;
@@ -494,7 +485,7 @@
 .app.compact .metrics {
   height: 32px;
 }
-.app.compact .crumb {
+.app.compact .request-toolbar {
   height: 42px;
 }
 .app.compact .tablebox {
@@ -1091,12 +1082,12 @@
   .app .tablebox {
     margin: 8px 10px;
   }
-  .app .crumb,
+  .app .request-toolbar,
   .app nav,
   .app .metrics {
     padding: 0 10px;
   }
-  .app .crumb {
+  .app .request-toolbar {
     height: 42px;
   }
   .app nav {
@@ -1227,7 +1218,9 @@
   }
 }
 
-/* Studio uses the breadcrumb's existing space, keeping the URL stationary. */
+.workbench .tab-row {
+  flex: 1;
+}
 .studio .tab-row {
   flex: 1;
   min-width: 0;
@@ -1459,4 +1452,21 @@
     > button:not(:first-child) {
     opacity: 0;
   }
+}
+.tree-node[data-dragging] {
+  position: relative;
+  z-index: 3;
+  background: var(--panel);
+  border-radius: 7px;
+  box-shadow:
+    0 4px 14px #0002,
+    inset 0 0 0 1px var(--accent);
+}
+.app .groupRow[aria-roledescription="sortable"] {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.app .tree-node[data-dragging] > .folder-row .groupRow {
+  cursor: grabbing;
 }

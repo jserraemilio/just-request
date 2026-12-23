@@ -1,9 +1,8 @@
+import { FolderSort, FolderLevel, FolderNode } from "./FolderSort";
 import { useState, type ReactNode } from "react";
 import { Menu } from "@base-ui/react/menu";
 import {
-  ChevronRight,
   ChevronDown,
-  Folder,
   FolderOpen,
   FolderPlus,
   FolderInput,
@@ -56,6 +55,7 @@ function Actions({
 }
 export function Sidebar({
   project,
+  reorder,
   active,
   commands,
   filter,
@@ -67,6 +67,7 @@ export function Sidebar({
   manage,
 }: {
   project: Project;
+  reorder: (folders: ProjectFolder[]) => void;
   active: string;
   commands: Record<string, () => void>;
   filter: string;
@@ -94,55 +95,51 @@ export function Sidebar({
         [r.name, r.method, r.url].join(" ").toLowerCase().includes(query),
     );
     const shown = !!query || expanded.includes(id);
+    const subfolders = children.get(id) ?? [];
     const nested = shown
-      ? (children.get(id) ?? [])
-          .map((f) => branch(f, depth + 1, all))
-          .filter(Boolean)
+      ? subfolders.map((f) => branch(f, depth + 1, all)).filter(Boolean)
       : [];
     if (!all && !list.length && !nested.length) return null;
     return (
-      <div
+      <FolderNode
         key={id}
-        className="tree-node"
-        style={
-          { "--indent": Math.min(depth * 14, 94) + "px" } as React.CSSProperties
+        folder={folder}
+        depth={depth}
+        disabled={!!query || (children.get(folder.parentId)?.length ?? 0) < 2}
+        shown={shown}
+        toggle={() => {
+          if (query) search("");
+          expand(shown ? expanded.filter((x) => x !== id) : [...expanded, id]);
+        }}
+        actions={
+          <>
+            <button title={"New request in " + name} onClick={() => add(id)}>
+              <Plus />
+            </button>
+            <Actions
+              title={"Folder actions for " + name}
+              actions={[
+                ["New request", FilePlus2, () => add(id)],
+                [
+                  "New subfolder",
+                  FolderPlus,
+                  () => manage("New subfolder", id),
+                ],
+                ["Rename folder", Pencil, () => manage("Rename folder", id)],
+                ["Move folder", FolderInput, () => manage("Move folder", id)],
+                ["Delete folder", Trash2, () => manage("Delete folder", id)],
+              ]}
+            >
+              <Ellipsis />
+            </Actions>
+          </>
         }
       >
-        <div className="folder-row">
-          <button
-            className="groupRow"
-            title={name}
-            aria-expanded={shown}
-            onClick={() => {
-              if (query) search("");
-              expand(
-                shown ? expanded.filter((x) => x !== id) : [...expanded, id],
-              );
-            }}
-          >
-            <ChevronRight style={{ transform: shown ? "rotate(90deg)" : "" }} />
-            {shown ? <FolderOpen /> : <Folder />}
-            <span className="truncate">{name}</span>
-          </button>
-          <button title={"New request in " + name} onClick={() => add(id)}>
-            <Plus />
-          </button>
-          <Actions
-            title={"Folder actions for " + name}
-            actions={[
-              ["New request", FilePlus2, () => add(id)],
-              ["New subfolder", FolderPlus, () => manage("New subfolder", id)],
-              ["Rename folder", Pencil, () => manage("Rename folder", id)],
-              ["Move folder", FolderInput, () => manage("Move folder", id)],
-              ["Delete folder", Trash2, () => manage("Delete folder", id)],
-            ]}
-          >
-            <Ellipsis />
-          </Actions>
-        </div>
         {shown && (
           <>
-            {nested}
+            {!!nested.length && (
+              <FolderLevel items={subfolders}>{nested}</FolderLevel>
+            )}
             {list.map((r) => (
               <button
                 key={r.id}
@@ -162,7 +159,7 @@ export function Sidebar({
             )}
           </>
         )}
-      </div>
+      </FolderNode>
     );
   }
   const nodes = (children.get(null) ?? [])
@@ -226,7 +223,9 @@ export function Sidebar({
       )}
       <div className="tree overflow-auto flex-1">
         {nodes.length ? (
-          nodes
+          <FolderSort folders={project.folders} reorder={reorder}>
+            <FolderLevel items={children.get(null) ?? []}>{nodes}</FolderLevel>
+          </FolderSort>
         ) : query ? (
           <div className="empty-sidebar">
             No matches<button onClick={() => search("")}>Clear filter</button>

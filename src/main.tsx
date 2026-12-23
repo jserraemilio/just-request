@@ -21,7 +21,6 @@ import {
   ChevronsRight,
   Search,
   Settings,
-  ChevronRight,
   Folder,
   PanelLeft,
   Columns2,
@@ -45,7 +44,6 @@ import {
 import {
   type Project,
   newProject,
-  folderPath,
   folderTrail,
   putFolder,
   removeFolder,
@@ -404,7 +402,10 @@ function App() {
         s: () => projectFile(true),
         Enter: run,
         b: toggleSidebar,
-        ...(answer ? { f: find } : {}),
+        ...(answer &&
+        !(e.target instanceof Element && e.target.closest(".body-editor"))
+          ? { f: find }
+          : {}),
       };
       const action = actions[e.key.length === 1 ? e.key.toLowerCase() : e.key];
       if (action) {
@@ -521,6 +522,7 @@ function App() {
             key={session}
             project={project}
             active={active}
+            reorder={(folders) => edit({ folders })}
             manage={manage}
             commands={commands}
             filter={filter}
@@ -546,29 +548,8 @@ function App() {
             </div>
           ) : (
             <>
-              {workbench && strip}
-              <div className="crumb">
-                {!workbench && visible.length > 1 ? (
-                  strip
-                ) : (
-                  <>
-                    <Folder />
-                    <span
-                      title={folderPath(folders, r.folderId)}
-                      className="truncate"
-                    >
-                      {folderPath(folders, r.folderId)}
-                    </span>
-                    <ChevronRight />
-                    <button
-                      className="request-name"
-                      onClick={commands["Rename request"]}
-                    >
-                      <span className="truncate">{r.name}</span>
-                    </button>
-                    <div className="flex-1" />
-                  </>
-                )}
+              <div className="request-toolbar">
+                {strip}
                 <button className="save" onClick={commands["Save project"]}>
                   <Save />
                   Save{changed ? " •" : ""}

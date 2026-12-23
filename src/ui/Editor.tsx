@@ -5,7 +5,25 @@ import "monaco-editor/esm/vs/editor/contrib/clipboard/browser/clipboard";
 import "monaco-editor/esm/vs/base/browser/ui/codicons/codicon/codicon.css";
 import "monaco-editor/esm/vs/editor/contrib/folding/browser/folding";
 import Worker from "monaco-editor/esm/vs/editor/editor.worker?worker";
-self.MonacoEnvironment = { getWorker: () => new Worker() };
+import "monaco-editor/esm/vs/language/json/monaco.contribution";
+import "monaco-editor/esm/vs/editor/contrib/format/browser/formatActions";
+import JsonWorker from "monaco-editor/esm/vs/language/json/json.worker?worker";
+self.MonacoEnvironment = {
+  getWorker: (_, language) =>
+    language === "json" ? new JsonWorker() : new Worker(),
+};
+// Make pairs available even on the first keystroke while JSON services load.
+monaco.languages.setLanguageConfiguration("json", {
+  brackets: [
+    ["{", "}"],
+    ["[", "]"],
+  ],
+  autoClosingPairs: [
+    { open: "{", close: "}", notIn: ["string"] },
+    { open: "[", close: "]", notIn: ["string"] },
+    { open: '"', close: '"', notIn: ["string"] },
+  ],
+});
 monaco.languages.register({ id: "payload" });
 monaco.languages.setMonarchTokensProvider("payload", {
   tokenizer: {
@@ -22,9 +40,13 @@ monaco.editor.defineTheme("ink", {
   inherit: true,
   rules: [
     { token: "field", foreground: "94BCFF" },
+    { token: "string.key.json", foreground: "94BCFF" },
     { token: "str", foreground: "9DD9AD" },
+    { token: "string.value.json", foreground: "9DD9AD" },
     { token: "bool", foreground: "CF9AFF" },
+    { token: "keyword.json", foreground: "CF9AFF" },
     { token: "num", foreground: "F6B67E" },
+    { token: "number.json", foreground: "F6B67E" },
   ],
   colors: {
     "editor.background": "#111317",
@@ -37,9 +59,13 @@ monaco.editor.defineTheme("paper", {
   inherit: true,
   rules: [
     { token: "field", foreground: "2555A3" },
+    { token: "string.key.json", foreground: "2555A3" },
     { token: "str", foreground: "137147" },
+    { token: "string.value.json", foreground: "137147" },
     { token: "bool", foreground: "7A34B7" },
+    { token: "keyword.json", foreground: "7A34B7" },
     { token: "num", foreground: "B24A11" },
+    { token: "number.json", foreground: "B24A11" },
   ],
   colors: {
     "editorLineNumber.foreground": "#8991A1",
@@ -65,7 +91,14 @@ export default function Editor({
   useEffect(() => {
     const e = (ref.current = monaco.editor.create(el.current!, {
       value,
-      language: "payload",
+      language: change ? "json" : "payload",
+      ariaLabel: change ? "JSON request body" : "Response body",
+      tabSize: 2,
+      detectIndentation: false,
+      insertSpaces: true,
+      autoClosingBrackets: "always",
+      autoClosingQuotes: "always",
+      autoIndent: "full",
       theme: light ? "paper" : "ink",
       automaticLayout: true,
       readOnly: !change,
@@ -77,13 +110,34 @@ export default function Editor({
       padding: { top: 10 },
       find: { seedSearchStringFromSelection: "always" },
       folding: true,
-      foldingStrategy: "indentation",
+      foldingStrategy: change ? "auto" : "indentation",
       showFoldingControls: "always",
       foldingHighlight: true,
       lineDecorationsWidth: 12,
       contextmenu: false,
     }));
-    e.onDidChangeModelContent(() => cb.current?.(e.getValue()));
+    if (change) {
+      e.onDidChangeModelContent(({ changes }) => {
+        // Monaco skips pairs if Enter and the next quote land in one frame.
+        // Warm only the preceding line, using the optional Monaco 0.52 hook.
+        const first = changes[0];
+        if (changes.length === 1 && first.text.includes("\n")) {
+          const line = first.range.startLineNumber;
+          const model = e.getModel() as
+            | (monaco.editor.ITextModel & {
+                tokenization?: {
+                  isCheapToTokenize?: (line: number) => boolean;
+                  forceTokenization?: (line: number) => void;
+                };
+              })
+            | null;
+          const tokens = model?.tokenization;
+          if (tokens?.isCheapToTokenize?.(line))
+            tokens.forceTokenization?.(line);
+        }
+        cb.current?.(e.getValue());
+      });
+    }
     function find() {
       e.focus();
       e.trigger("keyboard", "actions.find", null);
@@ -102,5 +156,12 @@ export default function Editor({
     monaco.editor.setTheme(light ? "paper" : "ink");
     ref.current?.updateOptions({ wordWrap: wrap ? "on" : "off" });
   }, [light, wrap]);
-  return <div ref={el} className="h-full min-h-0 overflow-hidden" />;
+  return (
+    <div
+      ref={el}
+      className={
+        (change ? "body-editor " : "") + "h-full min-h-0 overflow-hidden"
+      }
+    />
+  );
 }

@@ -15,11 +15,14 @@ export function parse(url: string, old: Pair[] = []) {
   const query = url.split("#")[0].split("?").slice(1).join("?");
   const enabled = old.filter((x) => x.on);
   const rows: Pair[] = query
-    ? query.split("&").map((raw, i) => {
-        const [key, value] = new URLSearchParams("&" + raw).entries().next()
-          .value ?? ["", ""];
-        return { ...pair(key, value, enabled[i]?.note), raw };
-      })
+    ? query
+        .split("&")
+        .filter(Boolean)
+        .map((raw, i) => {
+          const [key, value] = new URLSearchParams("&" + raw).entries().next()
+            .value ?? ["", ""];
+          return { ...pair(key, value, enabled[i]?.note), raw };
+        })
     : [];
   old.forEach((p, i) => {
     if (!p.on) rows.splice(i, 0, p);

@@ -34,7 +34,7 @@
 }
 header,
 footer,
-.crumb,
+.request-toolbar,
 nav,
 .address,
 .address > div,
@@ -137,8 +137,7 @@ aside {
   border-right: 1px solid var(--border);
   padding: 12px;
 }
-.groupRow,
-.crumb .request-name {
+.groupRow {
   font-weight: 550;
   color: var(--text);
 }
@@ -203,15 +202,12 @@ main,
   min-height: 0;
   flex: 1;
 }
-.crumb,
+.request-toolbar,
 .metrics {
   padding: 0 22px;
   height: 54px;
   color: var(--muted);
   flex-shrink: 0;
-}
-.crumb .request-name {
-  font-size: 15px;
 }
 .address {
   margin: 0 22px 10px;
@@ -392,7 +388,6 @@ footer {
   aside,
   .palette kbd,
   .palette,
-  .crumb > svg,
   footer div ~ * {
     display: none;
   }
@@ -405,7 +400,7 @@ footer {
   }
   nav,
   .metrics,
-  .crumb {
+  .request-toolbar {
     padding: 0 9px;
   }
   .line {
@@ -546,13 +541,7 @@ footer {
 .app .monaco-editor .find-widget .button {
   border-radius: 4px;
 }
-.crumb .request-name {
-  min-width: 0;
-}
-.crumb > span {
-  max-width: 35%;
-}
-.crumb > button {
+.request-toolbar > button {
   flex-shrink: 0;
 }
 .command-item {
