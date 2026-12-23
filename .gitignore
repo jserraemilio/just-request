@@ -9,3 +9,5 @@ src-tauri/icons/ios
 src-tauri/icons/Square*
 src-tauri/icons/StoreLogo.png
 out/
+
+/dist-pages/

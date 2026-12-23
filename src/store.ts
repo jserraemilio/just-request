@@ -20,7 +20,6 @@ export async function send(r: Req, signal: AbortSignal): Promise<Reply> {
   if (r.token) headers.push(["Authorization", "Bearer " + r.token]);
   const request = { method: r.method, url: r.url, body: r.body, headers };
   if (!desktop) {
-    // The browser only talks to the same-origin Rust preview bridge.
     const target = new URL(r.url);
     if (
       target.origin !== "https://dummyjson.com" ||
@@ -39,6 +38,10 @@ export async function send(r: Req, signal: AbortSignal): Promise<Reply> {
       )
     )
       throw new Error("Use desktop for authentication and custom headers.");
+    if (import.meta.env.MODE === "pages") {
+      const { pagesPreview } = await import("./pagesPreview");
+      return pagesPreview(target, r.method, headers, r.body, signal);
+    }
     const response = await fetch("/api/dummyjson", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
