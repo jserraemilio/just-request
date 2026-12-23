@@ -177,30 +177,17 @@ export function UrlInput({
           role="dialog"
           aria-label={anchor.name}
         >
-          <div className="url-popover-title">
-            <Braces />
-            <b className="truncate">{anchor.name || "Missing name"}</b>
-            <button aria-label="Close variable" onClick={dismiss}>
-              <X />
-            </button>
-          </div>
-          {variableName.test(anchor.name) ? (
-            <VariableEditor
-              initialValue={entry?.value}
-              name={anchor.name}
-              environment={environment}
-              saveVariable={saveVariable}
-              close={() => {
-                dismiss();
-                input()?.focus();
-              }}
-            />
-          ) : (
-            <p>
-              Use letters, numbers, dots, underscores or hyphens. Start with a
-              letter or underscore.
-            </p>
-          )}
+          <VariableEditor
+            initialValue={entry?.value}
+            name={anchor.name}
+            environment={environment}
+            saveVariable={saveVariable}
+            close={dismiss}
+            submit={() => {
+              dismiss();
+              input()?.focus();
+            }}
+          />
         </div>
       )}
     </div>
@@ -213,11 +200,14 @@ function VariableEditor({
   environment,
   saveVariable,
   close,
+  submit,
 }: Pick<Props, "environment" | "saveVariable"> & {
   name: string;
   initialValue?: string;
   close: () => void;
+  submit: () => void;
 }) {
+  const valid = variableName.test(name);
   const editing = initialValue !== undefined;
   const local = environment?.variables.some((v) => v.name === name);
   const initialScope = editing && !local ? "" : (environment?.id ?? "");
@@ -239,43 +229,66 @@ function VariableEditor({
     [name],
   );
   return (
-    <form
-      onSubmit={(e) => {
-        e.preventDefault();
-        close();
-      }}
-    >
-      <input
-        aria-label="Variable value"
-        placeholder="Enter value"
-        value={value}
-        autoComplete="off"
-        spellCheck={false}
-        onChange={(e) => setValue(e.target.value)}
-      />
-      <div className="url-scopes">
-        {local ? (
-          <small className="truncate">{environment?.name}</small>
-        ) : (
-          <button
-            type="button"
-            disabled={!environment}
-            aria-pressed={!scope}
-            onClick={() => select("")}
-          >
-            Project
-          </button>
+    <>
+      <div className="url-popover-title">
+        <Braces />
+        <b className="truncate" title={name}>
+          {name || "Missing name"}
+        </b>
+        {valid && (
+          <div className="url-scopes">
+            {local ? (
+              <small className="truncate" title={environment?.name}>
+                {environment?.name}
+              </small>
+            ) : (
+              <button
+                type="button"
+                disabled={!environment}
+                aria-pressed={!scope}
+                onClick={() => select("")}
+              >
+                Project
+              </button>
+            )}
+            {environment && !local && (
+              <button
+                type="button"
+                title={environment.name}
+                aria-pressed={!!scope}
+                onClick={() => select(environment.id)}
+              >
+                <span className="truncate">{environment.name}</span>
+              </button>
+            )}
+          </div>
         )}
-        {environment && !local && (
-          <button
-            type="button"
-            aria-pressed={!!scope}
-            onClick={() => select(environment.id)}
-          >
-            <span className="truncate">{environment.name}</span>
-          </button>
-        )}
+        <button type="button" aria-label="Close variable" onClick={close}>
+          <X />
+        </button>
       </div>
-    </form>
+      {valid ? (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            submit();
+          }}
+        >
+          <input
+            aria-label="Variable value"
+            placeholder="Enter value"
+            value={value}
+            autoComplete="off"
+            spellCheck={false}
+            onChange={(e) => setValue(e.target.value)}
+          />
+        </form>
+      ) : (
+        <p>
+          Use letters, numbers, dots, underscores or hyphens. Start with a
+          letter or underscore.
+        </p>
+      )}
+    </>
   );
 }
