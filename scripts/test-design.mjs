@@ -91,7 +91,7 @@ try {
   await field.fill("https://edited.dev.example.org");
   await capture("edit-variable");
   assert.equal(await inline.locator('button[type="submit"],p').count(), 0);
-  await page.locator("header strong").click();
+  await page.locator("header .app-logo").click();
   await hoverVariable("baseUrl");
   assert.equal(await field.inputValue(), "https://edited.dev.example.org");
   await button("Environment: Development").click();
@@ -114,7 +114,7 @@ try {
   await inline.locator("input").fill("eu-west");
   await inline.getByRole("button", { name: "Project", exact: true }).click();
   await inline.locator("input").fill("eu-central");
-  await page.locator("header strong").click();
+  await page.locator("header .app-logo").click();
   await hoverVariable("region");
   assert.equal(await field.inputValue(), "eu-central");
   assert.equal(
@@ -129,7 +129,7 @@ try {
   await inline.getByText("Development").waitFor();
   await address.fill(template + "&empty={{empty}}");
   await inline.locator("input").fill("   ");
-  await page.locator("header strong").click();
+  await page.locator("header .app-logo").click();
   await page.locator('mark[data-variable="empty"][data-missing]').waitFor();
   await address.fill("https://cancel.example/test");
   await button("Send request").click();
@@ -680,6 +680,14 @@ try {
   await capture("drawer");
   await button("Layout").click();
   await capture("layout");
+  await button("Right").click();
+  const main = await page.locator("main").boundingBox();
+  assert.equal(
+    (await page.locator("aside").boundingBox()).x,
+    main.x + main.width,
+  );
+  await button("Left").click();
+  assert.equal((await page.locator("aside").boundingBox()).x, 0);
   await page.keyboard.press("Escape");
   await button("New folder").click();
   await capture("folder");

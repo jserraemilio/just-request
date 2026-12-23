@@ -5,6 +5,8 @@ import {
   Keyboard,
   Palette,
   PanelsTopLeft,
+  PanelLeft,
+  PanelRight,
   RotateCcw,
   Monitor,
   Moon,
@@ -21,6 +23,7 @@ export type Prefs = {
   split?: boolean;
   ratio?: number;
   hidden?: boolean;
+  sidebar?: "left" | "right";
   compact?: boolean;
   wrap?: boolean;
   studioSplit?: boolean;
@@ -187,6 +190,23 @@ export function Preferences({
                 ))}
               </div>
               <p>Side by side adapts to stacked in narrow windows.</p>
+              <h3>Sidebar position</h3>
+              <div
+                className="segments"
+                role="group"
+                aria-label="Sidebar position"
+              >
+                {(["left", "right"] as const).map((position) => (
+                  <button
+                    key={position}
+                    aria-pressed={(prefs.sidebar ?? "left") === position}
+                    onClick={() => patch({ sidebar: position })}
+                  >
+                    {position === "left" ? <PanelLeft /> : <PanelRight />}
+                    {position === "left" ? "Left" : "Right"}
+                  </button>
+                ))}
+              </div>
               {(
                 [
                   [

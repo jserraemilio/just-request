@@ -6,7 +6,7 @@ import {
   useLayoutEffect,
   type MouseEvent,
 } from "react";
-import { Braces, X } from "lucide-react";
+import { Braces } from "lucide-react";
 import {
   token,
   variableName,
@@ -182,7 +182,6 @@ export function UrlInput({
             name={anchor.name}
             environment={environment}
             saveVariable={saveVariable}
-            close={dismiss}
             submit={() => {
               dismiss();
               input()?.focus();
@@ -199,12 +198,10 @@ function VariableEditor({
   name,
   environment,
   saveVariable,
-  close,
   submit,
 }: Pick<Props, "environment" | "saveVariable"> & {
   name: string;
   initialValue?: string;
-  close: () => void;
   submit: () => void;
 }) {
   const valid = variableName.test(name);
@@ -263,9 +260,6 @@ function VariableEditor({
             )}
           </div>
         )}
-        <button type="button" aria-label="Close variable" onClick={close}>
-          <X />
-        </button>
       </div>
       {valid ? (
         <form

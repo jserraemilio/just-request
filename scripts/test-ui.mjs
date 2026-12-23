@@ -147,6 +147,18 @@ async function check(width) {
     assert.equal(await method.locator("svg").count(), 0);
     await method.click();
     await page.screenshot({ path: dir + "/light" + width + ".png" });
+    if (!video && !mobile) {
+      await page.keyboard.press("Escape");
+      for (const width of [951, 900, 721, 720, 390]) {
+        await page.setViewportSize({ width, height: 800 });
+        const search = await page.locator("header .palette").boundingBox();
+        const env = await page.locator(".env-picker").boundingBox();
+        assert.ok(
+          search.x + search.width <= env.x,
+          "Header overlap at " + width,
+        );
+      }
+    }
   } catch (e) {
     await page.screenshot({ path: dir + "/error" + width + ".png" });
     throw e;

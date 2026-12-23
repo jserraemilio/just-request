@@ -29,21 +29,17 @@
   scale: 0.97;
 }
 .app header {
-  padding: 0 16px 0 20px;
-  height: 53px;
-  gap: 6px;
+  padding: 0 9px 0 13px;
+  height: 38px;
+  gap: 2px;
   background: var(--panel);
 }
-.app header strong {
-  width: calc(var(--side) - 62px);
-  font-size: 15px;
-  font-weight: 650;
-  letter-spacing: -0.55px;
-}
-.app header strong svg.lucide {
-  width: 25px;
-  height: 25px;
-  border-radius: 7px;
+.app header svg.app-logo {
+  width: 21px;
+  height: 21px;
+  padding: 1px;
+  stroke-width: 3;
+  border-radius: 6px;
   background: linear-gradient(
     140deg,
     color-mix(in srgb, var(--chosen) 62%, white),
@@ -52,15 +48,26 @@
   color: #161522;
 }
 .app header button {
-  height: 31px;
+  height: 27px;
+  padding: 0 6px;
+  gap: 6px;
+  font-size: 11.5px;
+}
+.app header button svg.lucide {
+  width: 15px;
+  height: 15px;
 }
 .app header .palette {
-  left: 50%;
-  width: min(360px, 34%);
+  width: min(280px, 30%);
   background: var(--bg);
   border: 1px solid var(--border);
-  height: 32px;
-  padding: 0 8px 0 11px;
+  border-radius: 6px;
+  height: 25px;
+  padding: 0 5px 0 8px;
+}
+.app header kbd {
+  font-size: 10px;
+  line-height: 15px;
 }
 .app .palette span {
   overflow: hidden;
@@ -84,6 +91,14 @@
   width: var(--side);
   padding: 12px 10px 6px;
   background: color-mix(in srgb, var(--panel) 80%, var(--bg));
+}
+.sidebar-right aside {
+  order: 1;
+  border-right: 0;
+  border-left: 1px solid var(--border);
+}
+.sidebar-right .drawer {
+  order: 2;
 }
 .dialog-symbol {
   display: grid;
@@ -1020,10 +1035,6 @@
   .app {
     --side: 210px;
   }
-  .app header .palette {
-    left: 54%;
-    width: 35%;
-  }
   .app .response nav {
     gap: 16px;
   }
@@ -1034,9 +1045,6 @@
 @media (max-width: 720px) {
   .app header {
     padding: 0 10px;
-  }
-  .app header strong {
-    width: auto;
   }
   .app header .palette {
     display: flex;
@@ -1108,6 +1116,9 @@
     inset: 0 auto 0 0;
     z-index: 15;
     width: 254px;
+  }
+  .sidebar-right.navigation-open aside {
+    inset: 0 0 0 auto;
   }
   .app .scrim {
     position: absolute;

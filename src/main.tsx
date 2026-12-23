@@ -40,6 +40,7 @@ import {
   Settings,
   Folder,
   PanelLeft,
+  PanelRight,
   Columns2,
   SendHorizontal,
   X,
@@ -674,6 +675,7 @@ function App({ initial }: { initial: Session | null }) {
         "app",
         light ? "light" : "",
         workbench ? "workbench" : "studio",
+        prefs.sidebar === "right" ? "sidebar-right" : "",
         prefs.compact ? "compact" : "",
         mobileMenu ? "navigation-open" : "",
       ].join(" ")}
@@ -689,14 +691,16 @@ function App({ initial }: { initial: Session | null }) {
       }
     >
       <header>
-        <strong>
-          <ChevronsRight />
-          Just Request
-        </strong>
-        <button title="Toggle sidebar" onClick={toggleSidebar}>
-          <PanelLeft />
-        </button>
-        <button className="palette" onClick={() => open("Commands")}>
+        <ChevronsRight
+          className="app-logo"
+          role="img"
+          aria-label="Just Request"
+        />
+        <button
+          aria-label="Search or run a command…"
+          className="palette"
+          onClick={() => open("Commands")}
+        >
           <Search />
           <span>Search or run a command…</span>
           <kbd>Ctrl K</kbd>
@@ -711,6 +715,9 @@ function App({ initial }: { initial: Session | null }) {
         />
         <button title="Switch layout" onClick={commands["Switch layout"]}>
           {split ? <Rows2 /> : <Columns2 />}
+        </button>
+        <button title="Toggle sidebar" onClick={toggleSidebar}>
+          {prefs.sidebar === "right" ? <PanelRight /> : <PanelLeft />}
         </button>
         <button title="Settings" aria-pressed={settings} onClick={openSettings}>
           <Settings />

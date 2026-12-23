@@ -185,12 +185,8 @@
   margin-right: auto;
 }
 @media (min-width: 721px) and (max-width: 950px) {
-  .app header button.palette {
-    left: 50%;
-    width: 31%;
-  }
   .env-picker button {
-    max-width: calc(34vw - 150px);
+    max-width: calc(34vw - 130px);
   }
 }
 @media (max-width: 720px) {

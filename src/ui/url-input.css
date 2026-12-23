@@ -68,12 +68,6 @@
   color: var(--accent);
   flex: none;
 }
-.app .url-popover-title > button {
-  flex: none;
-  height: 22px;
-  width: 22px;
-  padding: 2px;
-}
 .url-popover form {
   display: block;
   margin-top: 9px;
