@@ -11,7 +11,6 @@ export function RequestPanel({
   pane,
   tab,
   change,
-  ratio,
   light,
   wrap,
 }: {
@@ -20,12 +19,11 @@ export function RequestPanel({
   pane: string;
   tab: (value: string) => void;
   change: (patch: Partial<Req>) => void;
-  ratio: number | undefined;
   light: boolean;
   wrap: boolean;
 }) {
   return (
-    <section style={ratio ? { flex: "0 0 " + ratio + "%" } : undefined}>
+    <section id="request-panel">
       <nav>
         {["Params", "Headers", "Body", "Auth"].map((x, i) => (
           <button

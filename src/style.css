@@ -223,13 +223,10 @@ main,
   flex: 1;
 }
 .panes > section:first-child {
-  flex: 0 0 clamp(210px, 35vh, 350px);
+  flex: 0 0 var(--request-size);
 }
 .split {
   flex-direction: row;
-}
-.panes.split > section {
-  flex: 1;
 }
 .split section:first-child {
   border-right: 1px solid var(--border);
@@ -380,28 +377,6 @@ footer {
   }
   nav {
     font-size: 11px;
-  }
-  .panes > section:first-child {
-    flex-basis: 30vh;
-  }
-}
-.grip {
-  height: 5px;
-  margin: -2px 0 -3px;
-  cursor: row-resize;
-  z-index: 3;
-  touch-action: none;
-}
-.grip:hover,
-.grip:active {
-  background: var(--accent);
-}
-@media (min-width: 951px) {
-  .split .grip {
-    width: 5px;
-    height: auto;
-    margin: 0 -3px 0 -2px;
-    cursor: col-resize;
   }
 }
 .check svg {

@@ -96,19 +96,35 @@
   border-right: 0;
   border-left: 1px solid var(--border);
 }
-.sidebar-grip {
-  position: absolute;
-  inset: 0 -5px 0 auto;
+.resize-handle {
+  position: relative;
+  flex: none;
   width: 9px;
   z-index: 4;
   cursor: col-resize;
   touch-action: none;
   user-select: none;
 }
-.sidebar-right .sidebar-grip {
+aside > .resize-handle {
+  position: absolute;
+  inset: 0 -5px 0 auto;
+}
+.split > .resize-handle {
+  margin: 0 -5px 0 -4px;
+}
+.resize-handle[aria-orientation="horizontal"] {
+  cursor: row-resize;
+  height: 9px;
+  width: auto;
+  margin: -4px 0 -5px;
+}
+.resize-handle[aria-orientation="horizontal"]::after {
+  inset: 3px 0;
+}
+.sidebar-right aside > .resize-handle {
   inset: 0 auto 0 -5px;
 }
-.sidebar-grip::after {
+.resize-handle::after {
   content: "";
   position: absolute;
   inset: 0 3px;
@@ -116,11 +132,11 @@
   opacity: 0;
   transition: opacity 100ms var(--ease);
 }
-.sidebar-grip:hover::after {
+.resize-handle:hover::after {
   opacity: 0.65;
   transition-delay: 100ms;
 }
-.sidebar-grip:is(:focus-visible, :active)::after {
+.resize-handle:is(:focus-visible, :active)::after {
   opacity: 1;
   transition-delay: 0ms;
 }
@@ -347,42 +363,6 @@
   height: 24px;
   padding: 0 8px;
 }
-.app .grip {
-  position: relative;
-  height: 7px;
-  margin: -3px 0 -4px;
-}
-.app .grip::after {
-  content: "";
-  position: absolute;
-  width: 34px;
-  height: 3px;
-  background: var(--border);
-  left: 50%;
-  top: 2px;
-  transform: translateX(-50%);
-  border-radius: 4px;
-}
-.app .grip:hover,
-.app .grip:active {
-  background: transparent;
-}
-.app .grip:hover::after,
-.app .grip:active::after {
-  background: var(--accent);
-}
-.app .split .grip {
-  height: auto;
-  width: 7px;
-  margin: 0 -4px 0 -3px;
-}
-.app .split .grip::after {
-  height: 34px;
-  width: 3px;
-  top: 50%;
-  left: 3px;
-  transform: translateY(-50%);
-}
 .app .split nav {
   gap: 14px;
   padding: 0 14px;
@@ -507,9 +487,6 @@
 }
 .app.compact .tablebox {
   margin-top: 10px;
-}
-.app.compact .panes:not(.split) > section:first-child {
-  flex-basis: clamp(196px, 29vh, 290px);
 }
 /* Overlays */
 .backdrop,

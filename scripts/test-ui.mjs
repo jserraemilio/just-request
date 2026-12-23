@@ -16,6 +16,56 @@ const browser = await chromium.launch(
     ? { executablePath: process.env.CHROME_BIN }
     : { channel: "chrome" },
 );
+async function checkPanes(page) {
+  const grip = page.getByRole("separator", {
+    name: "Resize request and response",
+  });
+  const toggle = () => page.getByTitle("Switch layout").click();
+  const measure = async (dimension) =>
+    (await page.locator("#request-panel").boundingBox())[dimension];
+  const saved = [];
+  for (const dimension of ["height", "width"]) {
+    const vertical = dimension === "width";
+    const original = await measure(dimension);
+    const box = await grip.boundingBox();
+    const x = box.x + box.width / 2,
+      y = box.y + box.height / 2;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + (vertical ? 64 : 0), y + (vertical ? 0 : 64), {
+      steps: 6,
+    });
+    assert.equal(await measure(dimension), original + 64);
+    await page.mouse.up();
+    await page.reload({ waitUntil: "networkidle" });
+    assert.equal(await measure(dimension), original + 64);
+    await grip.press("Home");
+    assert.equal(
+      await measure(dimension),
+      Number(await grip.getAttribute("aria-valuemin")),
+    );
+    await grip.press("End");
+    assert.equal(
+      await measure(dimension),
+      Number(await grip.getAttribute("aria-valuemax")),
+    );
+    await grip.dblclick();
+    assert.equal(await measure(dimension), original);
+    await grip.press(vertical ? "ArrowRight" : "ArrowDown");
+    saved.push(original + 8);
+    await toggle();
+  }
+  assert.equal(await measure("height"), saved[0]);
+  await toggle();
+  assert.equal(await measure("width"), saved[1]);
+  await page.setViewportSize({ width: 800, height: 900 });
+  await page.locator(".panes:not(.split)").waitFor();
+  assert.equal(await measure("height"), saved[0]);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.locator(".panes.split").waitFor();
+  assert.equal(await measure("width"), saved[1]);
+}
+
 async function checkSidebar(page) {
   const grip = page.getByRole("separator", { name: "Resize sidebar" });
   const button = (name) =>
@@ -192,6 +242,7 @@ async function check(width) {
     if (!video && !mobile) {
       await page.keyboard.press("Escape");
       await checkSidebar(page);
+      await checkPanes(page);
       for (const width of [951, 900, 721, 720, 390]) {
         await page.setViewportSize({ width, height: 800 });
         const search = await page.locator("header .palette").boundingBox();

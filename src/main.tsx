@@ -66,6 +66,7 @@ import {
   putFolder,
   removeFolder,
 } from "./project";
+import { RequestPanes } from "./ui/RequestPanes";
 import { Sidebar } from "./ui/Sidebar";
 import { RequestPanel } from "./ui/RequestPanel";
 import { ResponsePanel } from "./ui/ResponsePanel";
@@ -266,23 +267,25 @@ function App({ initial }: { initial: Session | null }) {
     ? (prefs.workbenchSplit ?? true)
     : (prefs.studioSplit ?? prefs.split ?? false);
   const split = side && !narrow;
-  const ratioKey = workbench ? "workbenchRatio" : "studioRatio";
-  const [ratio, resize] = useState<number | undefined>(prefs[ratioKey]);
+  const paneKey = workbench
+    ? split
+      ? "workbenchWidth"
+      : "workbenchHeight"
+    : split
+      ? "studioWidth"
+      : "studioHeight";
   function patch(data: Prefs, reset = false) {
     const next = reset ? {} : { ...prefs, ...data };
     savePrefs(next);
     localStorage.prefs = JSON.stringify(next);
   }
   function layout(value: boolean) {
-    resize(undefined);
     patch({
       [workbench ? "workbenchSplit" : "studioSplit"]: value,
-      [ratioKey]: undefined,
     });
   }
   function switchUI(next: boolean) {
     variant(next);
-    resize(prefs[next ? "workbenchRatio" : "studioRatio"]);
     if (desktop) localStorage.interface = next ? "workbench" : "studio";
     else history.replaceState(null, "", next ? "?ui=workbench" : "?ui=studio");
   }
@@ -393,23 +396,6 @@ function App({ initial }: { initial: Session | null }) {
     } catch (e) {
       toast.error(e instanceof Error ? e.message : String(e));
     }
-  }
-  function drag(e: React.PointerEvent<HTMLDivElement>) {
-    if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
-    const box = e.currentTarget.parentElement!.getBoundingClientRect();
-    const horizontal = split && window.innerWidth > 950;
-    resize(
-      Math.min(
-        78,
-        Math.max(
-          20,
-          100 *
-            (horizontal
-              ? (e.clientX - box.x) / box.width
-              : (e.clientY - box.y) / box.height),
-        ),
-      ),
-    );
   }
   const formatted = useMemo(
     () => (answer ? (raw ? answer.body : pretty(answer.body)) : ""),
@@ -843,26 +829,20 @@ function App({ initial }: { initial: Session | null }) {
                     {sending ? <X /> : <SendHorizontal />}
                   </Button>
                 </div>
-                <div className={"panes " + (split ? "split" : "")}>
+                <RequestPanes
+                  split={split}
+                  compact={prefs.compact}
+                  preferred={prefs[paneKey]}
+                  onResize={(size) => patch({ [paneKey]: size })}
+                >
                   <RequestPanel
                     r={r}
                     active={active}
                     pane={pane}
                     tab={tab}
                     change={change}
-                    ratio={ratio}
                     light={light}
                     wrap={wrap}
-                  />
-                  <div
-                    className="grip"
-                    role="separator"
-                    title="Drag to resize"
-                    onPointerDown={(e) =>
-                      e.currentTarget.setPointerCapture(e.pointerId)
-                    }
-                    onPointerMove={drag}
-                    onPointerUp={() => patch({ [ratioKey]: ratio })}
                   />
                   <ResponsePanel
                     answer={answer}
@@ -878,7 +858,7 @@ function App({ initial }: { initial: Session | null }) {
                     notify={notify}
                     formatted={formatted}
                   />
-                </div>
+                </RequestPanes>
               </>
             )}
           </main>
@@ -894,7 +874,6 @@ function App({ initial }: { initial: Session | null }) {
               layout={layout}
               close={() => setSettings(false)}
               reset={() => {
-                resize(undefined);
                 patch({}, true);
                 toast.success("Defaults restored");
               }}

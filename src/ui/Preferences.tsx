@@ -21,7 +21,6 @@ export type Prefs = {
   theme?: string;
   accent?: string;
   split?: boolean;
-  ratio?: number;
   hidden?: boolean;
   sidebarWidth?: number;
   sidebar?: "left" | "right";
@@ -29,8 +28,10 @@ export type Prefs = {
   wrap?: boolean;
   studioSplit?: boolean;
   workbenchSplit?: boolean;
-  studioRatio?: number;
-  workbenchRatio?: number;
+  studioWidth?: number;
+  studioHeight?: number;
+  workbenchWidth?: number;
+  workbenchHeight?: number;
 };
 export function Preferences({
   initial,
