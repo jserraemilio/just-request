@@ -480,6 +480,18 @@ footer {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
+/* Keep Monaco’s full drag target around a 6px rounded thumb. */
+.app .monaco-editor .editor-scrollable > .scrollbar > .slider {
+  box-sizing: border-box;
+  border: 4px solid transparent;
+  border-radius: 8px;
+  background-clip: padding-box;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .app .monaco-editor .editor-scrollable > .scrollbar > .slider {
+    transition: background-color 120ms ease;
+  }
+}
 .app .monaco-editor .find-widget {
   border: 1px solid var(--border);
   border-radius: 8px;

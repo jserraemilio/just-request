@@ -53,6 +53,9 @@ monaco.editor.defineTheme("ink", {
   ],
   colors: {
     "editor.background": "#111317",
+    "scrollbarSlider.background": "#a2a4b066",
+    "scrollbarSlider.hoverBackground": "#a2a4b099",
+    "scrollbarSlider.activeBackground": "#a2a4b0c2",
     "editorLineNumber.foreground": "#626975",
     "editor.lineHighlightBackground": "#ffffff05",
   },
@@ -73,6 +76,9 @@ monaco.editor.defineTheme("paper", {
   colors: {
     "editorLineNumber.foreground": "#8991A1",
     "editor.background": "#ffffff",
+    "scrollbarSlider.background": "#63667866",
+    "scrollbarSlider.hoverBackground": "#63667899",
+    "scrollbarSlider.activeBackground": "#636678c2",
     "editor.lineHighlightBackground": "#f6f7fa",
   },
 });
@@ -113,6 +119,12 @@ export default function Editor({
       lineHeight: 22,
       lineNumbersMinChars: 3,
       scrollBeyondLastLine: false,
+      scrollbar: {
+        verticalScrollbarSize: 14,
+        horizontalScrollbarSize: 14,
+        useShadows: false,
+      },
+      overviewRulerBorder: false,
       padding: { top: 10 },
       find: { seedSearchStringFromSelection: "always" },
       folding: true,
