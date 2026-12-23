@@ -7,7 +7,13 @@ import {
   QueryClientProvider,
   useMutation,
 } from "@tanstack/react-query";
-import { startSession, visit, dismiss } from "./recent";
+import {
+  startSession,
+  visit,
+  dismiss,
+  closeTabs,
+  type CloseScope,
+} from "./recent";
 import { RequestTabs } from "./ui/RequestTabs";
 import { RequestDialog } from "./ui/RequestDialog";
 import { Preferences, type Prefs } from "./ui/Preferences";
@@ -19,6 +25,8 @@ import { Button } from "./ui/button";
 import { MethodSelect } from "./ui/MethodSelect";
 import {
   ChevronsRight,
+  RotateCcw,
+  PanelsTopLeft,
   Search,
   Settings,
   Folder,
@@ -135,10 +143,16 @@ function App() {
       .filter((x): x is Req => !!x);
   }, [items, tabs.order]);
   const previous = visible.find((x) => x.id === tabs.history[1]);
-  function closeTab(item: Req) {
-    if (visible.length < 2) return;
-    setTabs((t) => dismiss(t, item.id));
-    if (item.id === active && previous) select(previous);
+  const lastClosed = items.find((item) => item.id === tabs.closed[0]);
+  const reopen = lastClosed ? () => select(lastClosed) : undefined;
+  function closeTab(id: string, scope: CloseScope) {
+    const next = closeTabs(tabs, id, scope);
+    setTabs(next);
+    const nextActive = next.history[0] ?? "";
+    if (nextActive === active) return;
+    set({ active: nextActive });
+    const item = items.find((x) => x.id === nextActive);
+    if (item) reveal(item.folderId);
   }
   const [mobileMenu, setMobileMenu] = useState(false);
   const [narrow, setNarrow] = useState(() => innerWidth <= 950);
@@ -210,7 +224,7 @@ function App() {
       answers: {},
       session: session + 1,
     });
-    setTabs(first ? startSession(first.id) : { order: [], history: [] });
+    setTabs(startSession(first?.id));
     setPanels({});
     search("");
     setMobileMenu(false);
@@ -462,9 +476,16 @@ function App() {
     ...(previous
       ? {
           "Previous request": () => select(previous),
-          "Close other tabs": () => setTabs(startSession(active)),
+          "Close other tabs": () => closeTab(active, "others"),
         }
       : {}),
+    ...(r
+      ? {
+          "Close tab": () => closeTab(active, "one"),
+          "Close all tabs": () => closeTab(active, "all"),
+        }
+      : {}),
+    ...(reopen ? { "Reopen closed tab": reopen } : {}),
     "New project": () => manage("New project"),
     "Rename project": () => manage("Rename project"),
     "New folder": () => manage("New folder"),
@@ -491,6 +512,7 @@ function App() {
       active={active}
       select={select}
       close={closeTab}
+      reopen={reopen}
       add={() => add()}
       rename={commands["Rename request"]}
     />
@@ -565,7 +587,26 @@ function App() {
           />
         )}
         <main inert={settings && workbench}>
-          {!r ? (
+          {!r && items.length ? (
+            <div className="empty-response empty-tabs">
+              <PanelsTopLeft />
+              <b>No open tabs</b>
+              <span>
+                Choose a request from the sidebar or press <kbd>Ctrl K</kbd>.
+              </span>
+              {reopen && (
+                <button className="primary" onClick={reopen}>
+                  <RotateCcw />
+                  Reopen closed tab
+                </button>
+              )}
+              <button onClick={() => add()}>New request</button>
+              <button onClick={commands["Save project"]}>
+                <Save />
+                Save project{changed ? " •" : ""}
+              </button>
+            </div>
+          ) : !r ? (
             <div className="empty-response">
               <Folder />
               <b>{project.name}</b>

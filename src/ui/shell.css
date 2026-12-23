@@ -669,11 +669,11 @@
   padding: 0 9px;
   outline: 0;
 }
-.action-menu [role="menuitem"]:last-child {
+.action-menu:not(.tab-menu) [role="menuitem"]:last-child {
   color: #f06b7b;
   margin-top: 5px;
 }
-.action-menu [role="menuitem"]:last-child[data-highlighted] {
+.action-menu:not(.tab-menu) [role="menuitem"]:last-child[data-highlighted] {
   background: #e3446014;
 }
 .app [data-sonner-toast].notice {
@@ -1577,4 +1577,28 @@
   inset: -5px 5px auto;
   height: 1px;
   background: var(--border);
+}
+.tab-menu {
+  width: 224px;
+}
+.tab-menu [role="separator"] {
+  height: 1px;
+  margin: 5px 6px;
+  background: var(--border);
+}
+.tab-menu [data-disabled] {
+  opacity: 0.45;
+  cursor: default;
+}
+.request-tabs > div[data-context-target] {
+  outline: 1px solid color-mix(in srgb, var(--muted) 50%, transparent);
+  outline-offset: -1px;
+}
+.empty-tabs {
+  text-align: center;
+}
+.empty-tabs .primary {
+  margin-top: 10px;
+  padding: 10px 14px;
+  gap: 7px;
 }

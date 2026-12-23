@@ -1,4 +1,16 @@
-import { ChevronLeft, ChevronRight, Plus, X } from "lucide-react";
+import { ContextMenu } from "@base-ui/react/context-menu";
+import type { CloseScope } from "../recent";
+import {
+  ChevronLeft,
+  ChevronRight,
+  Plus,
+  X,
+  ListX,
+  ArrowLeftToLine,
+  ArrowRightToLine,
+  RotateCcw,
+  SquareMinus,
+} from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
 import type { Req } from "../model";
 
@@ -24,6 +36,7 @@ import { folderPath, type Folder } from "../project";
 function SortableTab({
   item,
   selected,
+  targeted,
   title,
   activate,
   close,
@@ -31,9 +44,10 @@ function SortableTab({
 }: {
   item: Req;
   selected: boolean;
+  targeted: boolean;
   title: string;
   activate: () => void;
-  close?: () => void;
+  close: () => void;
   rename: () => void;
 }) {
   const {
@@ -48,6 +62,8 @@ function SortableTab({
   return (
     <div
       ref={setNodeRef}
+      data-tab-id={item.id}
+      data-context-target={targeted || undefined}
       className={selected ? "current" : ""}
       data-dragging={isDragging || undefined}
       style={{
@@ -60,7 +76,7 @@ function SortableTab({
         if (e.button === 1) e.preventDefault();
       }}
       onAuxClick={(e) => {
-        if (e.button === 1) close?.();
+        if (e.button === 1) close();
       }}
     >
       <button
@@ -75,15 +91,13 @@ function SortableTab({
         <b className={item.method}>{item.method}</b>
         <span className="truncate">{item.name}</span>
       </button>
-      {close && (
-        <button
-          aria-label={"Close " + item.name}
-          title="Close tab"
-          onClick={close}
-        >
-          <X />
-        </button>
-      )}
+      <button
+        aria-label={"Close " + item.name}
+        title="Close tab"
+        onClick={close}
+      >
+        <X />
+      </button>
     </div>
   );
 }
@@ -94,6 +108,7 @@ export function RequestTabs({
   active,
   select,
   close,
+  reopen,
   add,
   rename,
 }: {
@@ -102,11 +117,26 @@ export function RequestTabs({
   reorder: (order: string[]) => void;
   active: string;
   select: (r: Req) => void;
-  close: (r: Req) => void;
+  close: (id: string, scope: CloseScope) => void;
+  reopen?: () => void;
   add: () => void;
   rename: () => void;
 }) {
   const ids = visible.map((r) => r.id);
+  const [target, setTarget] = useState<string | null>(null);
+  const index = target === null ? -1 : ids.indexOf(target);
+  const actions: [CloseScope, string, typeof X, boolean][] = [
+    ["one", "Close tab", X, false],
+    ["others", "Close other tabs", SquareMinus, ids.length < 2],
+    ["left", "Close tabs to the left", ArrowLeftToLine, index <= 0],
+    [
+      "right",
+      "Close tabs to the right",
+      ArrowRightToLine,
+      index >= ids.length - 1,
+    ],
+    ["all", "Close all tabs", ListX, false],
+  ];
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
     useSensor(KeyboardSensor, {
@@ -191,33 +221,71 @@ export function RequestTabs({
             if (from !== -1 && to !== -1) reorder(arrayMove(ids, from, to));
           }}
         >
-          <div className="request-tabs" ref={track}>
-            <SortableContext
-              items={ids}
-              strategy={horizontalListSortingStrategy}
-            >
-              {visible.map((x) => (
-                <SortableTab
-                  key={x.id}
-                  item={x}
-                  selected={x.id === active}
-                  title={
-                    (x.folderId
-                      ? folderPath(folders, x.folderId) + " / "
-                      : "") +
-                    x.name +
-                    "\n" +
-                    x.method +
-                    " " +
-                    x.url
-                  }
-                  activate={() => select(x)}
-                  close={visible.length > 1 ? () => close(x) : undefined}
-                  rename={rename}
-                />
-              ))}
-            </SortableContext>
-          </div>
+          <ContextMenu.Root
+            onOpenChange={(open, details) => {
+              if (!open) return;
+              const el = details.event.target;
+              const id =
+                el instanceof Element
+                  ? el.closest<HTMLElement>("[data-tab-id]")?.dataset.tabId
+                  : undefined;
+              if (id) setTarget(id);
+              else details.cancel();
+            }}
+            onOpenChangeComplete={(open) => {
+              if (!open) setTarget(null);
+            }}
+          >
+            <ContextMenu.Trigger className="request-tabs" ref={track}>
+              <SortableContext
+                items={ids}
+                strategy={horizontalListSortingStrategy}
+              >
+                {visible.map((x) => (
+                  <SortableTab
+                    key={x.id}
+                    item={x}
+                    selected={x.id === active}
+                    targeted={target === x.id}
+                    title={
+                      (x.folderId
+                        ? folderPath(folders, x.folderId) + " / "
+                        : "") +
+                      x.name +
+                      "\n" +
+                      x.method +
+                      " " +
+                      x.url
+                    }
+                    activate={() => select(x)}
+                    close={() => close(x.id, "one")}
+                    rename={rename}
+                  />
+                ))}
+              </SortableContext>
+            </ContextMenu.Trigger>
+            <ContextMenu.Portal container={document.getElementById("overlays")}>
+              <ContextMenu.Positioner className="z-50" sideOffset={3}>
+                <ContextMenu.Popup className="action-menu tab-menu">
+                  {actions.map(([scope, label, Icon, disabled]) => (
+                    <ContextMenu.Item
+                      key={scope}
+                      disabled={disabled}
+                      onClick={() => target && close(target, scope)}
+                    >
+                      <Icon />
+                      {label}
+                    </ContextMenu.Item>
+                  ))}
+                  <ContextMenu.Separator />
+                  <ContextMenu.Item disabled={!reopen} onClick={reopen}>
+                    <RotateCcw />
+                    Reopen closed tab
+                  </ContextMenu.Item>
+                </ContextMenu.Popup>
+              </ContextMenu.Positioner>
+            </ContextMenu.Portal>
+          </ContextMenu.Root>
         </DndContext>
       </div>
       <button ref={create} title="New request" onClick={add}>
