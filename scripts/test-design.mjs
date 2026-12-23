@@ -72,6 +72,43 @@ try {
     subtle,
   );
   await page.reload({ waitUntil: "networkidle" });
+  const sidebarRow = (name) =>
+    page.locator("aside").getByRole("button", { name, exact: true });
+  const contextAction = async (name, action, shot) => {
+    await sidebarRow(name).click({ button: "right" });
+    const item = page.getByRole("menuitem", { name: action, exact: true });
+    await item.waitFor();
+    assert.equal(await current.locator("span").innerText(), "List users");
+    assert.equal(await page.locator("aside [data-context-target]").count(), 1);
+    if (shot) await capture(shot);
+    await item.click();
+  };
+  const originalURL = await address.inputValue();
+  await contextAction("GET Get user", "Rename request", "context-request");
+  assert.equal(await page.getByLabel("Request name").inputValue(), "Get user");
+  await page.getByLabel("Request name").fill("Single user");
+  await button("Save changes").click();
+  await contextAction("GET Single user", "Duplicate request");
+  await contextAction("GET Single user copy", "Move request");
+  await page.getByLabel("Destination folder").click();
+  await page.getByRole("option", { name: "Products", exact: true }).click();
+  await button("Move request").click();
+  await sidebarRow("GET Single user copy").waitFor();
+  await contextAction("GET Single user copy", "Delete request");
+  await page.getByRole("dialog").getByText("Single user copy").waitFor();
+  await button("Delete request").click();
+  await sidebarRow("GET Single user copy").waitFor({ state: "detached" });
+  await contextAction("Carts", "Rename folder", "context-folder");
+  assert.equal(await page.getByLabel("Folder name").inputValue(), "Carts");
+  await page.getByLabel("Folder name").fill("Shopping");
+  await button("Save changes").click();
+  assert.equal(
+    await sidebarRow("Shopping").getAttribute("aria-expanded"),
+    "false",
+  );
+  assert.equal(await address.inputValue(), originalURL);
+  assert.equal(await strip.locator("button[aria-pressed]").count(), 1);
+  await page.reload({ waitUntil: "networkidle" });
   const top = (await address.boundingBox()).y;
   assert.equal(await strip.locator("button[aria-pressed]").count(), 1);
   await visit("GET Get user");

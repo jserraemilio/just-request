@@ -1562,3 +1562,19 @@
 .tree:has([data-grab="dragging"]) .groupRow:hover {
   background: transparent;
 }
+.tree [data-context-target] {
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--muted) 42%, transparent);
+  background: color-mix(in srgb, var(--text) 5%, transparent);
+}
+.tree-menu [role="menuitem"][data-divider] {
+  position: relative;
+  margin-top: 9px;
+}
+.tree-menu [data-divider]::before {
+  content: "";
+  position: absolute;
+  inset: -5px 5px auto;
+  height: 1px;
+  background: var(--border);
+}

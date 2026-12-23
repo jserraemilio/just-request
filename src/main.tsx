@@ -62,6 +62,7 @@ function App() {
   const { project, active, path, changed, answers, session } = useProject();
   const { requests: items, folders } = project;
   const [target, setTarget] = useState<string | null>(null);
+  const dialogRequest = items.find((item) => item.id === target);
   const folder = folders.find((f) => f.id === target);
   function manage(action: string, id: string | null = null) {
     setTarget(id);
@@ -257,22 +258,30 @@ function App() {
             : { ...folder, name: value },
         );
         edit({ folders: next });
-        reveal(folder.id, next);
-      } else if (r && modal === "Delete request") {
-        const next = items.filter((x) => x !== r);
+        if (modal === "Move folder") reveal(folder.id, next);
+      } else if (dialogRequest && modal === "Delete request") {
+        const next = items.filter((x) => x !== dialogRequest);
         edit({ requests: next });
-        setTabs((t) => dismiss(t, active));
-        if (next.length) select(previous ?? next[0]);
-        else set({ active: "" });
+        setTabs((t) => dismiss(t, dialogRequest.id));
+        if (dialogRequest.id === active) {
+          if (next.length) select(previous ?? next[0]);
+          else set({ active: "" });
+        }
         toast.success("Request deleted");
-      } else if (r && modal === "Rename request") {
-        change({ name: value });
+      } else if (dialogRequest && modal === "Rename request") {
+        change({ name: value }, dialogRequest);
         toast.success("Request renamed");
-      } else if (r && modal === "Move request") {
-        change({
-          folderId: value || null,
-          position: r.folderId === (value || null) ? r.position : undefined,
-        });
+      } else if (dialogRequest && modal === "Move request") {
+        change(
+          {
+            folderId: value || null,
+            position:
+              dialogRequest.folderId === (value || null)
+                ? dialogRequest.position
+                : undefined,
+          },
+          dialogRequest,
+        );
         reveal(value || null);
         search("");
         toast.success("Request moved");
@@ -303,8 +312,8 @@ function App() {
     () => (answer ? (raw ? answer.body : pretty(answer.body)) : ""),
     [answer, raw],
   );
-  function change(data: Partial<Req>) {
-    edit({ requests: items.map((x) => (x === r ? { ...x, ...data } : x)) });
+  function change(data: Partial<Req>, item = r) {
+    edit({ requests: items.map((x) => (x === item ? { ...x, ...data } : x)) });
   }
   function select(x: Req) {
     set({ active: x.id });
@@ -332,13 +341,18 @@ function App() {
       if (origin !== useProject.getState().session) return;
       set((s) => ({ answers: { ...s.answers, [x.id]: data } }));
       updatePanel(x.id, { view: "Body" });
+      if (x.id !== useProject.getState().active)
+        toast(x.name + " · " + data.status + " " + data.reason);
     },
     onError: (e) => notify(String(e)),
   });
   function run() {
-    if (!r) return;
-    if (!mutation.isPending && r.url) mutation.mutate(r);
-    else if (!r.url) notify("Enter a URL");
+    if (r) sendRequest(r);
+  }
+  function sendRequest(item: Req) {
+    if (mutation.isPending) return notify("A request is already in progress");
+    if (!item.url) return notify("Enter a URL");
+    mutation.mutate(item);
   }
   async function projectFile(save = false) {
     try {
@@ -424,6 +438,25 @@ function App() {
     return () => window.removeEventListener("keydown", key, true);
   });
 
+  function requestCommands(item: Req, background = false) {
+    return {
+      "Rename request": () => manage("Rename request", item.id),
+      "Move request": () => manage("Move request", item.id),
+      "Delete request": () => manage("Delete request", item.id),
+      "Send request": () => sendRequest(item),
+      "Duplicate request": () => {
+        const copy = {
+          ...item,
+          id: crypto.randomUUID(),
+          position: undefined,
+          name: item.name + " copy",
+        };
+        edit({ requests: [...items, copy] });
+        if (background) toast.success("Request duplicated");
+        else select(copy);
+      },
+    };
+  }
   const commands: Record<string, () => void> = {
     "New request": () => add(),
     ...(previous
@@ -435,24 +468,7 @@ function App() {
     "New project": () => manage("New project"),
     "Rename project": () => manage("Rename project"),
     "New folder": () => manage("New folder"),
-    ...(r
-      ? {
-          "Rename request": () => open("Rename request"),
-          "Move request": () => open("Move request"),
-          "Duplicate request": () => {
-            const x = {
-              ...r,
-              position: undefined,
-              id: crypto.randomUUID(),
-              name: r.name + " copy",
-            };
-            edit({ requests: [...items, x] });
-            select(x);
-          },
-          "Delete request": () => open("Delete request"),
-          "Send request": run,
-        }
-      : {}),
+    ...(r ? requestCommands(r) : {}),
     "Open project": () => projectFile(),
     "Save project": () => projectFile(true),
     "Toggle sidebar": toggleSidebar,
@@ -538,6 +554,7 @@ function App() {
               if (destination) reveal(destination);
             }}
             manage={manage}
+            requestCommands={(item) => requestCommands(item, true)}
             commands={commands}
             filter={filter}
             search={search}
@@ -687,7 +704,7 @@ function App() {
         commands={commands}
         items={items}
         select={select}
-        r={r}
+        r={dialogRequest}
         project={project}
         folder={folder}
         submit={submit}

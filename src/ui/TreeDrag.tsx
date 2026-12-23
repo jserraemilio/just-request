@@ -210,12 +210,14 @@ export function RequestNode({
   depth,
   disabled,
   selected,
+  contextTarget,
   select,
 }: {
   request: Req;
   depth: number;
   disabled: boolean;
   selected: boolean;
+  contextTarget: boolean;
   select: (r: Req) => void;
 }) {
   const row = useTreeRow(
@@ -230,7 +232,12 @@ export function RequestNode({
     disabled,
   );
   return (
-    <div {...row.container} className="request-node">
+    <div
+      {...row.container}
+      data-context-target={contextTarget || undefined}
+      data-request-id={r.id}
+      className="request-node"
+    >
       <button
         {...row.handle}
         title={r.name + " · " + r.url}
@@ -252,6 +259,7 @@ export function FolderNode({
   actions,
   shown,
   selected,
+  contextTarget,
   toggle,
 }: {
   folder: Folder;
@@ -261,6 +269,7 @@ export function FolderNode({
   actions: ReactNode;
   shown: boolean;
   selected: boolean;
+  contextTarget: boolean;
   toggle: () => void;
 }) {
   const row = useTreeRow({ kind: "folder", ...folder, depth }, disabled);
@@ -280,7 +289,11 @@ export function FolderNode({
         { "--indent": Math.min(depth * 14, 94) + "px" } as React.CSSProperties
       }
     >
-      <div className="folder-row">
+      <div
+        data-context-target={contextTarget || undefined}
+        data-folder-id={folder.id}
+        className="folder-row"
+      >
         <button
           {...row.handle}
           className="groupRow"

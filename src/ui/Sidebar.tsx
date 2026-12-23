@@ -1,9 +1,15 @@
 import { treeLevels } from "../tree";
 import { TreeDrag, RequestNode, FolderNode } from "./TreeDrag";
 import { useState, type ReactNode } from "react";
+import { ContextMenu } from "@base-ui/react/context-menu";
+import { requestActions } from "./RequestActions";
+import { toast } from "sonner";
 import { Menu } from "@base-ui/react/menu";
 import {
   ChevronDown,
+  Link,
+  SendHorizontal,
+  PanelTop,
   FolderOpen,
   FolderPlus,
   FolderInput,
@@ -70,6 +76,7 @@ export function Sidebar({
   add,
   select,
   manage,
+  requestCommands,
 }: {
   project: Project;
   commit: (change: Partial<Project>, destination?: string) => void;
@@ -81,8 +88,50 @@ export function Sidebar({
   expand: (ids: string[]) => void;
   add: (id: string) => void;
   select: (r: Req) => void;
+  requestCommands: (item: Req) => Record<string, () => void>;
   manage: (action: string, id: string) => void;
 }) {
+  function folderActions(id: string): Action[] {
+    return [
+      ["New request", FilePlus2, () => add(id)],
+      ["New subfolder", FolderPlus, () => manage("New subfolder", id)],
+      ["Rename folder", Pencil, () => manage("Rename folder", id)],
+      ["Move folder", FolderInput, () => manage("Move folder", id)],
+      ["Delete folder", Trash2, () => manage("Delete folder", id)],
+    ];
+  }
+  const [context, setContext] = useState<{
+    kind: "request" | "folder";
+    id: string;
+  } | null>(null);
+  function contextActions(): Action[] {
+    if (!context) return [];
+    if (context.kind === "folder") return folderActions(context.id);
+    const item = project.requests.find((r) => r.id === context.id);
+    if (!item) return [];
+    const commands = requestCommands(item);
+    return [
+      ["Open request", PanelTop, () => select(item)],
+      ["Send request", SendHorizontal, commands["Send request"]],
+      [
+        "Copy URL",
+        Link,
+        async () => {
+          try {
+            await navigator.clipboard.writeText(item.url);
+            toast.success("URL copied");
+          } catch {
+            toast.error("Could not copy URL");
+          }
+        },
+      ],
+      ...requestActions.map(({ label, icon }): Action => [
+        label,
+        icon,
+        commands[label],
+      ]),
+    ];
+  }
   const [searching, toggle] = useState(false);
   const query = filter.trim().toLowerCase();
   const levels = treeLevels(project);
@@ -114,6 +163,7 @@ export function Sidebar({
             request={r}
             depth={depth}
             selected={r.id === active}
+            contextTarget={context?.kind === "request" && context.id === r.id}
             select={select}
             disabled={!!query}
           />
@@ -139,6 +189,7 @@ export function Sidebar({
         disabled={!!query}
         shown={shown}
         selected={id === currentBranch}
+        contextTarget={context?.kind === "folder" && context.id === id}
         toggle={() => {
           if (query) search("");
           expand(shown ? expanded.filter((x) => x !== id) : [...expanded, id]);
@@ -150,17 +201,7 @@ export function Sidebar({
             </button>
             <Actions
               title={"Folder actions for " + name}
-              actions={[
-                ["New request", FilePlus2, () => add(id)],
-                [
-                  "New subfolder",
-                  FolderPlus,
-                  () => manage("New subfolder", id),
-                ],
-                ["Rename folder", Pencil, () => manage("Rename folder", id)],
-                ["Move folder", FolderInput, () => manage("Move folder", id)],
-                ["Delete folder", Trash2, () => manage("Delete folder", id)],
-              ]}
+              actions={folderActions(id)}
             >
               <Ellipsis />
             </Actions>
@@ -237,22 +278,61 @@ export function Sidebar({
           </button>
         </label>
       )}
-      <div className="tree overflow-auto flex-1">
-        {nodes.length ? (
-          <TreeDrag project={project} commit={commit}>
-            {nodes}
-          </TreeDrag>
-        ) : query ? (
-          <div className="empty-sidebar">
-            No matches<button onClick={() => search("")}>Clear filter</button>
-          </div>
-        ) : (
-          <button onClick={commands["New folder"]}>
-            <Plus />
-            Create folder
-          </button>
-        )}
-      </div>
+      <ContextMenu.Root
+        onOpenChangeComplete={(open) => {
+          if (!open) setContext(null);
+        }}
+        onOpenChange={(open, details) => {
+          if (!open) return;
+          const el = details.event.target;
+          const row =
+            el instanceof Element
+              ? el.closest<HTMLElement>("[data-request-id],[data-folder-id]")
+              : null;
+          if (row?.dataset.requestId)
+            setContext({ kind: "request", id: row.dataset.requestId });
+          else if (row?.dataset.folderId)
+            setContext({ kind: "folder", id: row.dataset.folderId });
+          else details.cancel();
+        }}
+      >
+        <ContextMenu.Trigger className="tree overflow-auto flex-1">
+          {nodes.length ? (
+            <TreeDrag project={project} commit={commit}>
+              {nodes}
+            </TreeDrag>
+          ) : query ? (
+            <div className="empty-sidebar">
+              No matches<button onClick={() => search("")}>Clear filter</button>
+            </div>
+          ) : (
+            <button onClick={commands["New folder"]}>
+              <Plus />
+              Create folder
+            </button>
+          )}
+        </ContextMenu.Trigger>
+        <ContextMenu.Portal container={document.getElementById("overlays")}>
+          <ContextMenu.Positioner className="z-50" sideOffset={3}>
+            <ContextMenu.Popup className="action-menu tree-menu">
+              {contextActions().map(([label, Icon, run]) => (
+                <ContextMenu.Item
+                  key={label}
+                  onClick={run}
+                  data-divider={
+                    label.startsWith("Rename") ||
+                    label.startsWith("Delete") ||
+                    undefined
+                  }
+                >
+                  <Icon />
+                  {label}
+                </ContextMenu.Item>
+              ))}
+            </ContextMenu.Popup>
+          </ContextMenu.Positioner>
+        </ContextMenu.Portal>
+      </ContextMenu.Root>
       <button className="bottom" onClick={commands["Keyboard shortcuts"]}>
         <Keyboard />
         Shortcuts

@@ -1,5 +1,11 @@
 import { Menu } from "@base-ui/react/menu";
 import { Copy, Ellipsis, FolderInput, Pencil, Trash2 } from "lucide-react";
+export const requestActions = [
+  { label: "Rename request", icon: Pencil },
+  { label: "Duplicate request", icon: Copy },
+  { label: "Move request", icon: FolderInput },
+  { label: "Delete request", icon: Trash2 },
+];
 export function RequestActions({
   commands,
 }: {
@@ -13,12 +19,7 @@ export function RequestActions({
       <Menu.Portal container={document.getElementById("overlays")}>
         <Menu.Positioner align="end" sideOffset={5} className="z-50">
           <Menu.Popup className="action-menu">
-            {[
-              { label: "Rename request", icon: Pencil },
-              { label: "Duplicate request", icon: Copy },
-              { label: "Move request", icon: FolderInput },
-              { label: "Delete request", icon: Trash2 },
-            ].map(({ label, icon: Icon }) => (
+            {requestActions.map(({ label, icon: Icon }) => (
               <Menu.Item key={label} onClick={commands[label]}>
                 <Icon />
                 {label}
