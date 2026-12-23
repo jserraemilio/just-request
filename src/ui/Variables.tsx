@@ -1,3 +1,4 @@
+import { overlays } from "./overlays";
 import { useState } from "react";
 import { Menu } from "@base-ui/react/menu";
 import { Dialog } from "@base-ui/react/dialog";
@@ -56,7 +57,7 @@ export function EnvironmentPicker({
           <span className="truncate">{active.name}</span>
           <ChevronDown />
         </Menu.Trigger>
-        <Menu.Portal container={document.getElementById("overlays")}>
+        <Menu.Portal container={overlays}>
           <Menu.Positioner align="end" sideOffset={6} className="z-50">
             <Menu.Popup className="action-menu env-menu">
               {options.map((e) => (
@@ -161,7 +162,7 @@ export function VariablesDialog({
         if (!v) close();
       }}
     >
-      <Dialog.Portal container={document.getElementById("overlays")}>
+      <Dialog.Portal container={overlays}>
         <Dialog.Backdrop className="backdrop" />
         <Dialog.Popup className="app-dialog variables-dialog">
           <Dialog.Title>

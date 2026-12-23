@@ -1,5 +1,7 @@
 "use client";
 
+import { overlays } from "./overlays";
+
 import * as React from "react";
 import { Select as SelectPrimitive } from "@base-ui/react/select";
 import { cn } from "./utils";
@@ -67,7 +69,7 @@ function SelectContent({
     "align" | "alignOffset" | "side" | "sideOffset" | "alignItemWithTrigger"
   >) {
   return (
-    <SelectPrimitive.Portal container={document.getElementById("overlays")}>
+    <SelectPrimitive.Portal container={overlays}>
       <SelectPrimitive.Positioner
         side={side}
         sideOffset={sideOffset}

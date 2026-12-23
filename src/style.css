@@ -216,14 +216,9 @@ main,
   color: var(--text);
   min-width: 0;
 }
-.address > div > input,
 .line > input:not(:last-of-type) {
   font-family: monospace;
   font-size: 13px;
-}
-.address > div > input {
-  border-left: 1px solid var(--border);
-  padding: 5px 14px;
 }
 .primary,
 .primary:hover {

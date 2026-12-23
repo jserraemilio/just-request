@@ -1,7 +1,12 @@
 import { expect, it } from "vitest";
 import { pair, parse, request, sync } from "./model";
 import { newProject, readProject } from "./project";
-import { completion, resolveRequest, valuesFor } from "./variables";
+import {
+  defineVariable,
+  completion,
+  resolveRequest,
+  valuesFor,
+} from "./variables";
 
 const bindings = {
   variables: [
@@ -70,4 +75,19 @@ it("checks duplicate names at import and accepts old files", () => {
 it("replaces existing closing braces and ignores ordinary input", () => {
   expect(completion("x/{{li}}", 6)).toEqual({ start: 4, end: 8, query: "li" });
   expect(completion("test", 4)).toBeNull();
+});
+
+it("defines URL variables in the chosen scope without modifying saved data", () => {
+  const project = defineVariable(undefined, "", {
+    name: "baseUrl",
+    value: "https://api.example",
+  });
+  expect(valuesFor(project).get("baseUrl")?.source).toBe("Project");
+  const next = defineVariable(bindings, "dev", { name: "id", value: "42" });
+  expect(valuesFor(next).has("id")).toBe(false);
+  expect(valuesFor(next, "dev").get("id")).toEqual({
+    source: "Development",
+    value: "42",
+  });
+  expect(valuesFor(bindings, "dev").has("id")).toBe(false);
 });

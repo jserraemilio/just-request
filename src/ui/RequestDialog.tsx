@@ -1,3 +1,4 @@
+import { overlays } from "./overlays";
 import { Dialog } from "@base-ui/react/dialog";
 import {
   FolderPlus,
@@ -176,7 +177,7 @@ export function RequestDialog(props: Props) {
         if (!v) close();
       }}
     >
-      <Dialog.Portal container={document.getElementById("overlays")}>
+      <Dialog.Portal container={overlays}>
         <Dialog.Backdrop className={"backdrop " + (palette ? "instant" : "")} />
         <Dialog.Popup
           className={

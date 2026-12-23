@@ -1,3 +1,4 @@
+import { overlays } from "./overlays";
 import { Dialog } from "@base-ui/react/dialog";
 import { Save, X } from "lucide-react";
 import { useRef, useState } from "react";
@@ -31,7 +32,7 @@ export function CloseTabsDialog({
         if (!open && !busy) cancel();
       }}
     >
-      <Dialog.Portal container={document.getElementById("overlays")}>
+      <Dialog.Portal container={overlays}>
         <Dialog.Backdrop className="backdrop" />
         <Dialog.Popup
           className="app-dialog close-tabs-dialog"

@@ -1,3 +1,4 @@
+import { overlays } from "./overlays";
 import { Menu } from "@base-ui/react/menu";
 import { Copy, Ellipsis, FolderInput, Pencil, Trash2 } from "lucide-react";
 export const requestActions = [
@@ -16,7 +17,7 @@ export function RequestActions({
       <Menu.Trigger aria-label="Request actions" title="Request actions">
         <Ellipsis />
       </Menu.Trigger>
-      <Menu.Portal container={document.getElementById("overlays")}>
+      <Menu.Portal container={overlays}>
         <Menu.Positioner align="end" sideOffset={5} className="z-50">
           <Menu.Popup className="action-menu">
             {requestActions.map(({ label, icon: Icon }) => (

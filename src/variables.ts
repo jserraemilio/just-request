@@ -35,7 +35,7 @@ export function valuesFor(bindings?: Bindings, id?: string): Values {
   return values;
 }
 
-const token = /\{\{\s*([^{}]*?)\s*\}\}/g;
+export const token = /\{\{\s*([^{}]*?)\s*\}\}/g;
 // Substitute once. Values are data, never a second template.
 export function resolveRequest(request: Req, values: Values): Req {
   function read(_: string, key: string) {
@@ -85,5 +85,20 @@ export function completion(text: string, cursor: number) {
     start: cursor - prefix[1].length,
     end: cursor + tail.length,
     query: prefix[1].toLowerCase(),
+  };
+}
+
+export function defineVariable(
+  bindings: Bindings | undefined,
+  scope: string,
+  variable: Variable,
+): Bindings {
+  const data = bindings ?? { variables: [], environments: [] };
+  if (!scope) return { ...data, variables: [...data.variables, variable] };
+  return {
+    ...data,
+    environments: data.environments.map((e) =>
+      e.id === scope ? { ...e, variables: [...e.variables, variable] } : e,
+    ),
   };
 }

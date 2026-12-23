@@ -62,7 +62,12 @@ export function VariableInput({
           highlight(0);
           update(e.target.value);
         }}
-        onClick={(e) => move(e.currentTarget.selectionStart ?? -1)}
+        onClick={(e) => {
+          if (props.onClick) {
+            move(-1);
+            props.onClick(e);
+          } else move(e.currentTarget.selectionStart ?? -1);
+        }}
         onBlur={() => move(-1)}
         onKeyDown={(e) => {
           if (options.length && !e.ctrlKey && !e.metaKey) {

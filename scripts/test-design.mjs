@@ -74,6 +74,38 @@ try {
   );
   await page.reload({ waitUntil: "networkidle" });
   await button("Environment: Development").waitFor();
+  async function hoverVariable(name) {
+    const box = await page
+      .locator('mark[data-variable="' + name + '"]')
+      .first()
+      .boundingBox();
+    const input = await address.boundingBox();
+    await address.hover({
+      position: { x: box.x - input.x + box.width / 2, y: input.height / 2 },
+    });
+  }
+  await hoverVariable("baseUrl");
+  await page
+    .getByRole("tooltip")
+    .getByText("https://dev.example.org")
+    .waitFor();
+  await button("Environment: Development").click();
+  await page.getByRole("menuitem", { name: "No environment" }).click();
+  await page.locator(".env-menu").waitFor({ state: "detached" });
+  await hoverVariable("baseUrl");
+  await page.getByRole("tooltip").getByText("https://dummyjson.com").waitFor();
+  await page.locator("mark[data-missing]").waitFor();
+  await button("Environment: No environment").click();
+  await page.getByRole("menuitem", { name: "Development" }).click();
+  await page.locator(".env-menu").waitFor({ state: "detached" });
+  const template = await address.inputValue();
+  await address.fill(template + "&org={{orgId}}");
+  await page.locator(".url-popover input").fill("42");
+  await capture("inline-variable");
+  await button("Create").click();
+  await hoverVariable("orgId");
+  await page.getByRole("tooltip").getByText("42").waitFor();
+  await address.fill(template);
   await button("Send request").click();
   await page
     .locator(".response")

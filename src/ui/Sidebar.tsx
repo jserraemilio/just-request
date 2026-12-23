@@ -1,3 +1,4 @@
+import { overlays } from "./overlays";
 import { treeLevels } from "../tree";
 import { TreeDrag, RequestNode, FolderNode } from "./TreeDrag";
 import { useState, type ReactNode } from "react";
@@ -45,7 +46,7 @@ function Actions({
       <Menu.Trigger aria-label={title} title={title}>
         {children}
       </Menu.Trigger>
-      <Menu.Portal container={document.getElementById("overlays")}>
+      <Menu.Portal container={overlays}>
         <Menu.Positioner align="start" sideOffset={4} className="z-50">
           <Menu.Popup className="action-menu project-menu">
             {actions.map(([label, Icon, run]) => (
@@ -312,7 +313,7 @@ export function Sidebar({
             </button>
           )}
         </ContextMenu.Trigger>
-        <ContextMenu.Portal container={document.getElementById("overlays")}>
+        <ContextMenu.Portal container={overlays}>
           <ContextMenu.Positioner className="z-50" sideOffset={3}>
             <ContextMenu.Popup className="action-menu tree-menu">
               {contextActions().map(([label, Icon, run]) => (

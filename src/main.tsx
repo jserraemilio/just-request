@@ -24,8 +24,10 @@ import { RequestActions } from "./ui/RequestActions";
 import { Toaster, toast } from "sonner";
 import "./ui/shell.css";
 import { EnvironmentPicker, VariablesDialog } from "./ui/Variables";
-import { VariableInput, VariablesContext } from "./ui/VariableInput";
-import { valuesFor, resolveRequest } from "./variables";
+import { overlays } from "./ui/overlays";
+import { UrlInput } from "./ui/UrlInput";
+import { VariablesContext } from "./ui/VariableInput";
+import { defineVariable, valuesFor, resolveRequest } from "./variables";
 
 import { Button } from "./ui/button";
 
@@ -765,12 +767,22 @@ function App({ initial }: { initial: Session | null }) {
                       value={r.method}
                       onChange={(method) => change({ method })}
                     />
-                    <VariableInput
-                      placeholder="Enter request URL"
+                    <UrlInput
+                      key={active}
+                      environment={project.bindings?.environments.find(
+                        (e) => e.id === environment,
+                      )}
+                      create={(scope, variable) =>
+                        edit({
+                          bindings: defineVariable(
+                            project.bindings,
+                            scope,
+                            variable,
+                          ),
+                        })
+                      }
                       value={r.url}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter") run();
-                      }}
+                      run={run}
                       update={(url) =>
                         change({
                           url,
@@ -889,7 +901,7 @@ function App({ initial }: { initial: Session | null }) {
           Ctrl ↵ &nbsp; Send request
         </button>
       </footer>
-      <div id="overlays" />
+      <div id="overlays" ref={overlays} />
       {closing && (
         <CloseTabsDialog
           requests={closing.requests}

@@ -1,3 +1,4 @@
+import { overlays } from "./overlays";
 import { ContextMenu } from "@base-ui/react/context-menu";
 import type { CloseScope } from "../recent";
 import {
@@ -194,7 +195,7 @@ export function RequestTabs({
         </div>
         {children}
       </ContextMenu.Trigger>
-      <ContextMenu.Portal container={document.getElementById("overlays")}>
+      <ContextMenu.Portal container={overlays}>
         <ContextMenu.Positioner className="z-50" sideOffset={3}>
           <ContextMenu.Popup className="action-menu tab-menu">
             <ContextMenu.Item onClick={() => target && pin(target)}>

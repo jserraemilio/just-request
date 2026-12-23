@@ -178,10 +178,6 @@
   box-shadow: 0 0 0 3px var(--tint);
   border-color: var(--accent);
 }
-.app .address > div > input {
-  font-size: 13.5px;
-  letter-spacing: 0;
-}
 .app .primary {
   background: var(--chosen);
   color: var(--on-chosen);
@@ -1188,10 +1184,6 @@
   }
 }
 @media (max-width: 720px) {
-  .app .address > div > input {
-    padding: 5px 8px;
-    font-size: 12px;
-  }
   .app .connection {
     font-size: 10px;
   }

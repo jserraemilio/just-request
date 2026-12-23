@@ -1,0 +1,137 @@
+.url-field {
+  --inset: 14px;
+  position: relative;
+  min-width: 0;
+  flex: 1;
+  padding: 0 var(--inset);
+  border-left: 1px solid var(--border);
+}
+.url-mirror,
+.url-field > input {
+  display: block;
+  font: 13.5px/22px monospace;
+  letter-spacing: 0;
+  padding: 5px 0;
+  height: 32px;
+}
+.url-field > input {
+  position: relative;
+  width: 100%;
+  color: transparent;
+  caret-color: var(--text);
+  background: transparent;
+}
+.url-field > input::placeholder {
+  color: var(--muted);
+}
+.url-field > input::selection {
+  background: color-mix(in srgb, var(--accent) 38%, transparent);
+}
+.url-mirror {
+  pointer-events: none;
+  position: absolute;
+  inset: 0 var(--inset);
+  overflow: hidden;
+  white-space: pre;
+}
+.url-mirror mark {
+  background: var(--tint);
+  color: var(--accent);
+  border-radius: 4px;
+  padding-block: 2px;
+}
+.url-mirror mark[data-missing] {
+  background: #fa536d19;
+  color: #ff8093;
+}
+.light .url-mirror mark[data-missing] {
+  color: #bc1938;
+}
+.action-menu.url-popover {
+  position: fixed;
+  z-index: 55;
+  padding: 12px;
+  width: min(300px, calc(100vw - 16px));
+  max-height: 60dvh;
+  overflow: auto;
+  user-select: text;
+}
+.url-popover-title,
+.url-scopes {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.url-popover-title b {
+  font-size: 13px;
+  font-weight: 600;
+}
+.url-popover-title > svg {
+  color: var(--accent);
+  flex: none;
+}
+.url-popover-title small,
+.url-popover-title button,
+.url-scopes button.primary {
+  margin-left: auto;
+}
+.url-popover-title small {
+  max-width: 48%;
+}
+.app .url-popover-title button {
+  height: 22px;
+  width: 22px;
+  padding: 2px;
+}
+.url-popover code {
+  display: block;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin-top: 8px;
+  font-size: 12.5px;
+  color: var(--text);
+}
+.url-popover form {
+  display: block;
+}
+.url-popover p {
+  color: var(--muted);
+  font-size: 12px;
+  margin: 5px 0 9px;
+}
+.url-popover form input {
+  height: 34px;
+  width: 100%;
+  font-size: 13px;
+}
+.url-popover form input:focus {
+  border-color: var(--accent);
+}
+.url-scopes {
+  margin-top: 11px;
+  gap: 3px;
+}
+.app .url-scopes button {
+  min-width: 0;
+  height: 29px;
+  font-size: 12px;
+  padding: 0 9px;
+  border-radius: 6px;
+}
+.url-scopes button[aria-pressed="true"] {
+  color: var(--accent);
+  background: var(--tint);
+}
+.url-scopes button:first-child,
+.url-scopes button.primary {
+  flex: none;
+}
+@media (max-width: 720px) {
+  .url-field {
+    --inset: 8px;
+  }
+  .url-field > input,
+  .url-mirror {
+    font-size: 12px;
+  }
+}
