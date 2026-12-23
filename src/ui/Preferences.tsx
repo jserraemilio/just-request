@@ -23,6 +23,7 @@ export type Prefs = {
   split?: boolean;
   ratio?: number;
   hidden?: boolean;
+  sidebarWidth?: number;
   sidebar?: "left" | "right";
   compact?: boolean;
   wrap?: boolean;

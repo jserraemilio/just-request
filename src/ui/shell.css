@@ -7,7 +7,6 @@
   --muted: #a2a4b0;
   --text: #e9eaf0;
   --ease: cubic-bezier(0.2, 0.8, 0.25, 1);
-  --side: 252px;
   -webkit-font-smoothing: antialiased;
   letter-spacing: -0.012em;
 }
@@ -88,7 +87,7 @@
   position: relative;
 }
 .app aside {
-  width: var(--side);
+  position: relative;
   padding: 12px 10px 6px;
   background: color-mix(in srgb, var(--panel) 80%, var(--bg));
 }
@@ -96,6 +95,34 @@
   order: 1;
   border-right: 0;
   border-left: 1px solid var(--border);
+}
+.sidebar-grip {
+  position: absolute;
+  inset: 0 -5px 0 auto;
+  width: 9px;
+  z-index: 4;
+  cursor: col-resize;
+  touch-action: none;
+  user-select: none;
+}
+.sidebar-right .sidebar-grip {
+  inset: 0 auto 0 -5px;
+}
+.sidebar-grip::after {
+  content: "";
+  position: absolute;
+  inset: 0 3px;
+  background: var(--accent);
+  opacity: 0;
+  transition: opacity 100ms var(--ease);
+}
+.sidebar-grip:hover::after {
+  opacity: 0.65;
+  transition-delay: 100ms;
+}
+.sidebar-grip:is(:focus-visible, :active)::after {
+  opacity: 1;
+  transition-delay: 0ms;
 }
 .sidebar-right .drawer {
   order: 2;
@@ -1024,17 +1051,11 @@
   }
 }
 @media (max-width: 1100px) {
-  .app {
-    --side: 222px;
-  }
   .split section:first-child nav svg {
     display: none;
   }
 }
 @media (max-width: 950px) {
-  .app {
-    --side: 210px;
-  }
   .app .response nav {
     gap: 16px;
   }
@@ -1115,7 +1136,6 @@
     position: absolute;
     inset: 0 auto 0 0;
     z-index: 15;
-    width: 254px;
   }
   .sidebar-right.navigation-open aside {
     inset: 0 0 0 auto;

@@ -1,3 +1,4 @@
+import { ResizableSidebar } from "./ResizableSidebar";
 import { overlays } from "./overlays";
 import { treeLevels } from "../tree";
 import { TreeDrag, RequestNode, FolderNode } from "./TreeDrag";
@@ -66,6 +67,9 @@ function Actions({
   );
 }
 export function Sidebar({
+  side,
+  width,
+  onResize,
   project,
   commit,
   active,
@@ -79,6 +83,9 @@ export function Sidebar({
   manage,
   requestCommands,
 }: {
+  side?: "left" | "right";
+  width?: number;
+  onResize: (width?: number) => void;
   project: Project;
   commit: (change: Partial<Project>, destination?: string) => void;
   active: string;
@@ -224,7 +231,7 @@ export function Sidebar({
   }
   const nodes = rows(null, 0, false);
   return (
-    <aside>
+    <ResizableSidebar side={side} width={width} onResize={onResize}>
       <div className="project-bar">
         <Actions
           title="Project actions"
@@ -338,6 +345,6 @@ export function Sidebar({
         <Keyboard />
         Shortcuts
       </button>
-    </aside>
+    </ResizableSidebar>
   );
 }

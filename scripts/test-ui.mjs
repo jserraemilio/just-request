@@ -16,6 +16,48 @@ const browser = await chromium.launch(
     ? { executablePath: process.env.CHROME_BIN }
     : { channel: "chrome" },
 );
+async function checkSidebar(page) {
+  const grip = page.getByRole("separator", { name: "Resize sidebar" });
+  const button = (name) =>
+    page.getByRole("button", { name, exact: true }).first();
+  const width = async () => (await page.locator("aside").boundingBox()).width;
+  async function drag(delta, expected) {
+    const { x, y, height, width: w } = await grip.boundingBox();
+    await page.mouse.move(x + w / 2, y + height / 2);
+    await page.mouse.down();
+    await page.mouse.move(x + w / 2 + delta, y + height / 2, { steps: 6 });
+    assert.equal(await width(), expected);
+    await page.mouse.up();
+    assert.equal(await width(), expected);
+  }
+  await drag(-180, 200);
+  await drag(430, 480);
+  await drag(-150, 330);
+  await page.reload({ waitUntil: "networkidle" });
+  assert.equal(await width(), 330);
+  await button("Settings").click();
+  await button("Layout").click();
+  await button("Right").click();
+  await button("Close settings").click();
+  await drag(-75, 405);
+  await page.reload({ waitUntil: "networkidle" });
+  assert.equal(await width(), 405);
+  await page.setViewportSize({ width: 800, height: 800 });
+  await page.waitForFunction(
+    () => document.querySelector("aside").offsetWidth === 320,
+  );
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.waitForFunction(
+    () => document.querySelector("aside").offsetWidth === 405,
+  );
+  await drag(280, 200);
+  await drag(-420, 480);
+  await grip.press("ArrowRight");
+  assert.equal(await width(), 472);
+  await grip.dblclick();
+  assert.equal(await width(), 252);
+}
+
 async function check(width) {
   const mobile = width === 390;
   const viewport = { width, height: mobile ? 844 : 900 };
@@ -149,6 +191,7 @@ async function check(width) {
     await page.screenshot({ path: dir + "/light" + width + ".png" });
     if (!video && !mobile) {
       await page.keyboard.press("Escape");
+      await checkSidebar(page);
       for (const width of [951, 900, 721, 720, 390]) {
         await page.setViewportSize({ width, height: 800 });
         const search = await page.locator("header .palette").boundingBox();

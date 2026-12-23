@@ -734,6 +734,9 @@ function App({ initial }: { initial: Session | null }) {
           )}
           {(!hidden || mobileMenu) && (
             <Sidebar
+              side={prefs.sidebar}
+              width={prefs.sidebarWidth}
+              onResize={(sidebarWidth) => patch({ sidebarWidth })}
               key={session}
               project={project}
               active={active}
