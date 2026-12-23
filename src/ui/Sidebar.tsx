@@ -1,4 +1,4 @@
-import { FolderSort, FolderLevel, FolderNode } from "./FolderSort";
+import { TreeDrag, RequestNode, FolderNode } from "./TreeDrag";
 import { useState, type ReactNode } from "react";
 import { Menu } from "@base-ui/react/menu";
 import {
@@ -55,7 +55,7 @@ function Actions({
 }
 export function Sidebar({
   project,
-  reorder,
+  commit,
   active,
   commands,
   filter,
@@ -67,7 +67,7 @@ export function Sidebar({
   manage,
 }: {
   project: Project;
-  reorder: (folders: ProjectFolder[]) => void;
+  commit: (change: Partial<Project>, destination?: string) => void;
   active: string;
   commands: Record<string, () => void>;
   filter: string;
@@ -137,20 +137,16 @@ export function Sidebar({
       >
         {shown && (
           <>
-            {!!nested.length && (
-              <FolderLevel items={subfolders}>{nested}</FolderLevel>
-            )}
+            {nested}
             {list.map((r) => (
-              <button
+              <RequestNode
                 key={r.id}
-                title={r.name + " · " + r.url}
-                aria-current={r.id === active ? "true" : undefined}
-                className={"item " + (r.id === active ? "selected" : "")}
-                onClick={() => select(r)}
-              >
-                <b className={r.method}>{r.method}</b>
-                <span className="truncate">{r.name}</span>
-              </button>
+                request={r}
+                depth={depth + 1}
+                selected={r.id === active}
+                select={select}
+                disabled={!!query}
+              />
             ))}
             {!nested.length && !list.length && (
               <button className="empty-folder" onClick={() => add(id)}>
@@ -223,9 +219,9 @@ export function Sidebar({
       )}
       <div className="tree overflow-auto flex-1">
         {nodes.length ? (
-          <FolderSort folders={project.folders} reorder={reorder}>
-            <FolderLevel items={children.get(null) ?? []}>{nodes}</FolderLevel>
-          </FolderSort>
+          <TreeDrag project={project} commit={commit}>
+            {nodes}
+          </TreeDrag>
         ) : query ? (
           <div className="empty-sidebar">
             No matches<button onClick={() => search("")}>Clear filter</button>

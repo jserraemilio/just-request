@@ -1453,20 +1453,84 @@
     opacity: 0;
   }
 }
-.tree-node[data-dragging] {
+.tree-node,
+.request-node {
   position: relative;
-  z-index: 3;
-  background: var(--panel);
-  border-radius: 7px;
-  box-shadow:
-    0 4px 14px #0002,
-    inset 0 0 0 1px var(--accent);
 }
-.app .groupRow[aria-roledescription="sortable"] {
+.app .tree [data-grab] {
   cursor: grab;
-  touch-action: none;
   user-select: none;
+  touch-action: none;
 }
-.app .tree-node[data-dragging] > .folder-row .groupRow {
+.app .tree [data-grab="dragging"] {
+  opacity: 0.42;
   cursor: grabbing;
+}
+.tree-ghost {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: max-content;
+  max-width: 230px;
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid color-mix(in srgb, var(--accent) 42%, var(--border));
+  border-radius: 7px;
+  background: var(--raised);
+  color: var(--text);
+  font-size: 12.5px;
+  font-weight: 550;
+  box-shadow:
+    0 4px 14px #0003,
+    0 1px 3px #0002;
+  opacity: 0.92;
+}
+.tree-ghost b {
+  font-size: 10px;
+}
+.tree-ghost svg {
+  color: var(--accent);
+}
+.tree [data-placement] {
+  --line-start: calc(var(--indent) + 6px);
+}
+.tree .request-node[data-placement],
+.tree [data-placement="inside"] {
+  --line-start: calc(var(--indent) + 25px);
+}
+.tree [data-placement="inside"] > .folder-row {
+  background: var(--tint);
+  border-radius: 6px;
+}
+.tree [data-placement]::after,
+.tree [data-placement]::before {
+  content: "";
+  position: absolute;
+  z-index: 4;
+  pointer-events: none;
+  background: var(--accent);
+  border-radius: 6px;
+  left: var(--line-start);
+  bottom: 0;
+  height: 2px;
+  right: 3px;
+}
+.tree [data-placement]::before {
+  width: 7px;
+  height: 7px;
+  transform: translate(-3px, 2.5px);
+}
+.tree [data-placement="before"]::after,
+.tree [data-placement="before"]::before {
+  bottom: auto;
+  top: 0;
+}
+.tree [data-placement="before"]::before {
+  transform: translate(-3px, -2.5px);
+}
+.tree:has([data-grab="dragging"]) .folder-row > button:not(:first-child) {
+  opacity: 0;
+}
+.tree:has([data-grab="dragging"]) .groupRow:hover {
+  background: transparent;
 }

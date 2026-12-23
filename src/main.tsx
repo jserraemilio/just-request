@@ -522,7 +522,10 @@ function App() {
             key={session}
             project={project}
             active={active}
-            reorder={(folders) => edit({ folders })}
+            commit={(change, destination) => {
+              edit(change);
+              if (destination) reveal(destination);
+            }}
             manage={manage}
             commands={commands}
             filter={filter}

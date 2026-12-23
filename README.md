@@ -16,7 +16,7 @@ Para compilar el binario local sin instalador, ejecuta `npm run tauri build -- -
 ## Uso
 
 - El nombre del proyecto abre el menú para crear, abrir, renombrar o guardar. Solo hay un proyecto activo. Crea una carpeta con el botón de la cabecera. En cada carpeta, + añade una petición y ⋯ permite crear subcarpetas, mover, renombrar o eliminar carpetas vacías.
-- Ctrl+K abre la paleta para buscar peticiones y acciones. Arrastra las carpetas para reordenarlas dentro de su nivel. El orden se guarda en el proyecto. Arrastra las pestañas para reordenarlas o usa Espacio, flechas y Espacio con el foco en una pestaña. Las pestañas y las respuestas duran hasta que cambias de proyecto o cierras la sesión.
+- Ctrl+K abre la paleta para buscar peticiones y acciones. Arrastra carpetas dentro de su nivel y peticiones dentro de una carpeta o entre carpetas. La línea indica la posición al soltar. Suelta sobre el nombre de una carpeta para añadir al final. Esc cancela el movimiento. El proyecto conserva el orden. Arrastra las pestañas para reordenarlas o usa Espacio, flechas y Espacio con el foco en una pestaña. Las pestañas y las respuestas duran hasta que cambias de proyecto o cierras la sesión.
 - Ctrl+Enter envía. Ctrl+F busca en la respuesta y toma el texto seleccionado. Si estás editando el Body, busca en ese editor. El modo JSON cierra llaves, corchetes y comillas, y marca errores de sintaxis. Ctrl+B alterna la barra lateral. En macOS también funciona Cmd.
 - Arrastra la división entre paneles para redimensionar. En Settings puedes cambiar la orientación, el tema y el color.
 - En la demo web, Ctrl+S descarga el proyecto en JSON. Para recuperarlo usa Open project. Recargar la página restaura los ejemplos.

@@ -134,20 +134,71 @@ try {
   await visit("GET List users");
   await page.reload({ waitUntil: "networkidle" });
   assert.equal(await strip.locator("button[aria-pressed]").count(), 1);
-  const dragFolder = async (from, to) => {
+  const dragTree = async (from, to, placement, screenshot, cancel = false) => {
     const start = await button(from).boundingBox();
     const end = await button(to).boundingBox();
     await page.mouse.move(start.x + 44, start.y + 12);
     await page.mouse.down();
-    await page.mouse.move(end.x + 44, end.y + 12, { steps: 20 });
+    await page.mouse.move(
+      end.x + 44,
+      end.y + (placement === "before" ? 4 : end.height - 4),
+      { steps: 20 },
+    );
+    await page.locator(".tree-ghost").waitFor();
+    await page.locator('.tree [data-placement="' + placement + '"]').waitFor();
+    assert.deepEqual(await button(to).boundingBox(), end);
+    assert.deepEqual(await button(from).boundingBox(), start);
+    if (screenshot) await capture(screenshot);
+    if (cancel) await page.keyboard.press("Escape");
     await page.mouse.up();
     await page.waitForTimeout(250);
   };
-  await dragFolder("Users", "Products");
+  await dragTree("Users", "Products", "after", "folder-drop");
   assert.deepEqual(
     (await page.locator(".groupRow").allTextContents()).slice(0, 3),
     ["Products", "Categories", "Users"],
   );
+  const order = () => page.locator("aside .item span").allTextContents();
+  await dragTree("GET Get user", "DELETE Delete user", "after", "request-drop");
+  assert.deepEqual((await order()).slice(-2), ["Delete user", "Get user"]);
+  await dragTree("GET Get user", "POST Create user", "before");
+  assert.deepEqual((await order()).slice(-4), [
+    "Get user",
+    "Create user",
+    "Update user",
+    "Delete user",
+  ]);
+  await dragTree("GET Get user", "GET Get product", "before", undefined, true);
+  assert.deepEqual((await order()).slice(-4), [
+    "Get user",
+    "Create user",
+    "Update user",
+    "Delete user",
+  ]);
+  await dragTree("GET Get user", "GET Get product", "before");
+  assert.deepEqual((await order()).slice(0, 3), [
+    "List products",
+    "Get user",
+    "Get product",
+  ]);
+  await dragTree("GET Get user", "Categories", "inside", "folder-target");
+  assert.deepEqual((await order()).slice(0, 2), [
+    "List categories",
+    "Get user",
+  ]);
+  await dragTree("GET Get user", "POST Create user", "before");
+  assert.equal(await strip.locator(".current span").innerText(), "List users");
+  await button("GET Get user").focus();
+  for (const key of ["Space", "ArrowDown", "Space"]) {
+    await page.keyboard.press(key);
+    await page.waitForTimeout(120);
+  }
+  assert.deepEqual((await order()).slice(-4), [
+    "Create user",
+    "Get user",
+    "Update user",
+    "Delete user",
+  ]);
   const keys = page.getByPlaceholder("Add key");
   await address.fill("https://example.com?a=1&");
   assert.equal(await keys.count(), 2);
