@@ -1,0 +1,73 @@
+import { expect, it } from "vitest";
+import { pair, parse, request, sync } from "./model";
+import { newProject, readProject } from "./project";
+import { completion, resolveRequest, valuesFor } from "./variables";
+
+const bindings = {
+  variables: [
+    { name: "host", value: "https://api.example" },
+    { name: "query", value: 'a&"b" + #/' },
+    { name: "limit", value: "10" },
+  ],
+  environments: [
+    {
+      id: "dev",
+      name: "Development",
+      variables: [
+        { name: "host", value: "http://localhost:3000" },
+        { name: "token", value: "secret" },
+      ],
+    },
+  ],
+};
+const values = valuesFor(bindings, "dev");
+it("keeps the original template and uses the selected scope", () => {
+  const r = {
+    ...request(null),
+    url: "{{host}}/items?search={{query}}&limit={{limit}}",
+    token: "{{token}}",
+    headers: [
+      pair("X-{{limit}}", "{{token}}"),
+      { ...pair("X", "{{missing}}"), on: false },
+    ],
+  };
+  const result = resolveRequest(r, values);
+  expect(result.url).toBe(
+    "http://localhost:3000/items?search=a%26%22b%22%20%2B%20%23%2F&limit=10",
+  );
+  expect(result.headers[0]).toEqual(pair("X-10", "secret"));
+  expect(result.token).toBe("secret");
+  expect(r.token).toBe("{{token}}");
+  expect(valuesFor(bindings).get("host")?.value).toBe("https://api.example");
+  expect(() => resolveRequest(r, valuesFor(bindings))).toThrow("{{token}}");
+});
+it("escapes JSON strings and allows unquoted numeric variables", () => {
+  const r = { ...request(null), body: '{"q":"{{query}}","n":{{limit}}}' };
+  expect(JSON.parse(resolveRequest(r, values).body)).toEqual({
+    q: bindings.variables[1].value,
+    n: 10,
+  });
+});
+it("preserves templates in both directions between params and URL", () => {
+  const url = sync("{{host}}", [pair("{{limit}}", "prefix {{query}}")]);
+  expect(url).toBe("{{host}}?{{limit}}=prefix+{{query}}");
+  expect(parse(url)[0].value).toBe("prefix {{query}}");
+});
+it("checks duplicate names at import and accepts old files", () => {
+  const project = newProject("Test");
+  expect(readProject(project)).toEqual(project);
+  expect(readProject({ ...project, bindings }).bindings).toEqual(bindings);
+  expect(() =>
+    readProject({
+      ...project,
+      bindings: {
+        ...bindings,
+        variables: [...bindings.variables, bindings.variables[0]],
+      },
+    }),
+  ).toThrow();
+});
+it("replaces existing closing braces and ignores ordinary input", () => {
+  expect(completion("x/{{li}}", 6)).toEqual({ start: 4, end: 8, query: "li" });
+  expect(completion("test", 4)).toBeNull();
+});

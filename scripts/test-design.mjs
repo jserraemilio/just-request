@@ -48,6 +48,55 @@ try {
     page.locator("aside").getByRole("button", { name, exact: true }).click();
   const address = page.getByPlaceholder("Enter request URL");
   const current = page.locator('aside .tree [aria-current="true"]');
+  await button("Manage variables").click();
+  await button("Show values").click();
+  await button("New environment").click();
+  await page.getByLabel("Environment name").fill("Development");
+  await button("Set active").click();
+  await button("Override").click();
+  await page.getByLabel("Variable value 1").fill("https://dev.example.org");
+  await page.getByLabel("Variable name 2").fill("userId");
+  await page.getByLabel("Variable value 2").fill("42");
+  await capture("variables");
+  await button("Apply").click();
+  await address.fill("{{ba");
+  await page.getByRole("option", { name: /baseUrl/ }).waitFor();
+  await address.press("Enter");
+  assert.equal(await address.inputValue(), "{{baseUrl}}");
+  await address.fill("{{baseUrl}}/users/{{userId}}");
+  await page.getByPlaceholder("Add key").first().fill("count");
+  const countField = page.getByPlaceholder("Value", { exact: true }).first();
+  await countField.fill("{{p");
+  await countField.press("Tab");
+  assert.equal(
+    await address.inputValue(),
+    "{{baseUrl}}/users/{{userId}}?count={{pageSize}}",
+  );
+  await page.reload({ waitUntil: "networkidle" });
+  await button("Environment: Development").waitFor();
+  await button("Send request").click();
+  await page
+    .locator(".response")
+    .getByText(/dev.example.org/)
+    .first()
+    .waitFor();
+  await button("Body").click();
+  await page.locator(".body-editor .view-line").first().click();
+  await page.keyboard.insertText('{"id":"');
+  await page.keyboard.type("{{", { delay: 100 });
+  await page.locator(".body-editor .suggest-widget.visible").waitFor();
+  await page.keyboard.type("user");
+  await page.keyboard.press("Enter");
+  await page
+    .locator(".body-editor")
+    .getByText(/userId/)
+    .first()
+    .waitFor();
+  await button("Environment: Development").click();
+  await page.getByRole("menuitem", { name: "No environment" }).click();
+  await button("Send request").click();
+  await page.getByText("Unknown variable: {{userId}}").waitFor();
+  await freshProject();
   async function highlight(label, shot) {
     await page.mouse.move(600, 120);
     await capture(shot);

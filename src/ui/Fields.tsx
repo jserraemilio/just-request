@@ -1,3 +1,4 @@
+import { VariableInput } from "./VariableInput";
 import { Trash2 } from "lucide-react";
 import { Checkbox } from "./checkbox";
 import { pair, type Pair } from "../model";
@@ -31,13 +32,14 @@ export function Fields({
               onCheckedChange={(v) => edit({ on: !!v })}
             />
             {(["key", "value", "note"] as const).map((k, j) => (
-              <input
+              <VariableInput
+                enabled={j < 2}
                 key={k}
                 value={p[k] ?? ""}
                 placeholder={["Add key", "Value", "Description"][j]}
-                onChange={(e) =>
+                update={(text) =>
                   edit({
-                    [k]: e.target.value,
+                    [k]: text,
                     ...(j < 2 ? { raw: undefined } : {}),
                   })
                 }

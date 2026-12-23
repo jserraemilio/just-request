@@ -23,6 +23,14 @@ Para compilar el binario local sin instalador, ejecuta `npm run tauri build -- -
 - En la demo web, Ctrl+S descarga el proyecto en JSON. Para recuperarlo usa Open project.
 - En escritorio, Ctrl+S guarda el proyecto en `just-request.json` mediante reemplazo atómico. Abre esa misma carpeta para recuperarlo. Para importar una descarga web, ponla con ese nombre en una carpeta vacía. El nuevo formato no admite los antiguos archivos de colecciones.
 
+## Variables y entornos
+
+Abre el botón de llaves de la cabecera o busca `Manage variables` con Ctrl+K. En Project crea las variables comunes. En Environments usa + para crear un entorno, por ejemplo Development. Pulsa Override para sustituir un valor heredado o añade una variable exclusiva del entorno. Set active selecciona el entorno al aplicar los cambios. También puedes cambiarlo desde la cabecera. No environment deja solo los valores del proyecto.
+
+Escribe `{{` en la URL, los parámetros, las cabeceras, el token o el body para ver sugerencias. Por ejemplo, `{{baseUrl}}/users/{{userId}}?limit={{pageSize}}`. Los nombres distinguen mayúsculas y minúsculas. Cada valor se sustituye una sola vez al enviar. Las variables ausentes bloquean el envío. Los valores de query se codifican y los textos dentro de cadenas JSON se escapan.
+
+Apply aplica la configuración a la sesión. Guarda el proyecto para escribir la configuración en el JSON junto con las plantillas. El entorno activo solo se recuerda localmente. El botón del ojo oculta los valores en pantalla. El archivo y la recuperación local los contienen en texto plano.
+
 ## Guardado manual y recuperación
 
 Ctrl+S o Save guarda la petición activa y la estructura del proyecto, incluidos movimientos y eliminaciones. Las demás peticiones conservan su última versión guardada y los borradores nuevos se excluyen del archivo. Para guardar todas las peticiones usa Save project en el menú del proyecto. El punto al final de la pestaña indica una petición nueva o con cambios pendientes.

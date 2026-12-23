@@ -89,6 +89,7 @@ export function useRecovery(state: Session) {
       void flush.current();
     }, 350);
   }, [
+    state.environment,
     state.project,
     state.saved,
     state.path,

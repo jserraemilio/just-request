@@ -1,6 +1,7 @@
 import { folderPath, type Folder } from "../project";
 import { Autocomplete } from "@base-ui/react/autocomplete";
 import {
+  Braces,
   Search,
   CornerDownLeft,
   Command,
@@ -25,6 +26,7 @@ import {
 } from "lucide-react";
 import type { Req } from "../model";
 const icons: Record<string, typeof Command> = {
+  "Manage variables": Braces,
   "New request": Plus,
   "Previous request": ArrowLeftRight,
   "Close other tabs": ListX,

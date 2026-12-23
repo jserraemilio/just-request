@@ -41,7 +41,13 @@ export function sync(url: string, rows: Pair[]) {
   const [path, ...hash] = url.split("#");
   const query = rows
     .filter((p) => p.on && (p.key || p.value || p.raw !== undefined))
-    .map((p) => p.raw ?? new URLSearchParams([[p.key, p.value]]).toString())
+    .map(
+      (p) =>
+        p.raw ??
+        new URLSearchParams([[p.key, p.value]])
+          .toString()
+          .replace(/%7B%7B([\w.-]+)%7D%7D/g, "{{$1}}"),
+    )
     .join("&");
   return [path.split("?")[0] + (query ? "?" + query : ""), ...hash].join("#");
 }

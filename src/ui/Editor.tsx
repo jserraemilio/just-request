@@ -1,4 +1,7 @@
-import { useEffect, useRef } from "react";
+import "monaco-editor/esm/vs/editor/contrib/suggest/browser/suggestController";
+import { VariablesContext } from "./VariableInput";
+import { completion } from "../variables";
+import { useContext, useEffect, useRef } from "react";
 import * as monaco from "monaco-editor/esm/vs/editor/editor.api";
 import "monaco-editor/esm/vs/editor/contrib/find/browser/findController";
 import "monaco-editor/esm/vs/editor/contrib/clipboard/browser/clipboard";
@@ -88,6 +91,9 @@ export default function Editor({
     ref = useRef<monaco.editor.IStandaloneCodeEditor | null>(null),
     cb = useRef(change);
   cb.current = change;
+  const variables = useContext(VariablesContext);
+  const current = useRef(variables);
+  current.current = variables;
   useEffect(() => {
     const e = (ref.current = monaco.editor.create(el.current!, {
       value,
@@ -116,6 +122,33 @@ export default function Editor({
       lineDecorationsWidth: 12,
       contextmenu: false,
     }));
+    const provider = change
+      ? monaco.languages.registerCompletionItemProvider("json", {
+          triggerCharacters: ["{"],
+          provideCompletionItems(model, pos) {
+            if (model !== e.getModel()) return;
+            const match = completion(
+              model.getLineContent(pos.lineNumber),
+              pos.column - 1,
+            );
+            if (!match) return;
+            return {
+              suggestions: [...current.current].map(([name, v]) => ({
+                label: name,
+                detail: v.source,
+                insertText: name + "}}",
+                kind: monaco.languages.CompletionItemKind.Variable,
+                range: new monaco.Range(
+                  pos.lineNumber,
+                  match.start + 1,
+                  pos.lineNumber,
+                  match.end + 1,
+                ),
+              })),
+            };
+          },
+        })
+      : undefined;
     if (change) {
       e.onDidChangeModelContent(({ changes }) => {
         // Monaco skips pairs if Enter and the next quote land in one frame.
@@ -145,6 +178,7 @@ export default function Editor({
     if (!change) window.addEventListener("find-response", find);
     return () => {
       window.removeEventListener("find-response", find);
+      provider?.dispose();
       e.dispose();
     };
   }, []);

@@ -1,3 +1,4 @@
+import { bindingsSchema } from "./variables";
 import { z } from "zod";
 import { parse, type Req, sample } from "./model";
 
@@ -32,6 +33,7 @@ const projectSchema = z.object({
   id: name,
   name,
   folders: z.array(folderSchema),
+  bindings: bindingsSchema.optional(),
   requests: z.array(requestSchema),
 });
 export type Folder = z.infer<typeof folderSchema>;
@@ -115,5 +117,12 @@ export const example: Project = {
       parentId: id === "Categories" ? "Products" : null,
     }),
   ),
+  bindings: {
+    variables: [
+      { name: "baseUrl", value: "https://dummyjson.com" },
+      { name: "pageSize", value: "10" },
+    ],
+    environments: [],
+  },
   requests: sample,
 };

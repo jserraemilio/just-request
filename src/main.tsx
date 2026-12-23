@@ -23,6 +23,10 @@ import { Preferences, type Prefs } from "./ui/Preferences";
 import { RequestActions } from "./ui/RequestActions";
 import { Toaster, toast } from "sonner";
 import "./ui/shell.css";
+import { EnvironmentPicker, VariablesDialog } from "./ui/Variables";
+import { VariableInput, VariablesContext } from "./ui/VariableInput";
+import { valuesFor, resolveRequest } from "./variables";
+
 import { Button } from "./ui/button";
 
 import { MethodSelect } from "./ui/MethodSelect";
@@ -89,7 +93,18 @@ function App({ initial }: { initial: Session | null }) {
       ),
     [items, baseline],
   );
+  const [environment, setEnvironment] = useState(initial?.environment ?? "");
+  const [managing, manageVariables] = useState(false);
+  const values = useMemo(
+    () => valuesFor(project.bindings, environment),
+    [project.bindings, environment],
+  );
+  const bindingsChanged = useMemo(
+    () => JSON.stringify(project.bindings) !== JSON.stringify(saved?.bindings),
+    [project.bindings, saved],
+  );
   const changed =
+    bindingsChanged ||
     !saved ||
     dirty.size > 0 ||
     project.name !== saved.name ||
@@ -145,7 +160,15 @@ function App({ initial }: { initial: Session | null }) {
   const [panels, setPanels] = useState<
     Record<string, { pane?: string; view?: string }>
   >(initial?.panels ?? {});
-  const recovery = { project, saved, path, tabs, panels, expanded };
+  const recovery = {
+    environment,
+    project,
+    saved,
+    path,
+    tabs,
+    panels,
+    expanded,
+  };
   useRecovery(recovery);
   const { pane = "Params", view = "Body" } = panels[active] ?? {};
   function updatePanel(id: string, patch: { pane?: string; view?: string }) {
@@ -282,6 +305,7 @@ function App({ initial }: { initial: Session | null }) {
       answers: {},
       session: session + 1,
     });
+    setEnvironment("");
     setTabs(startSession(first?.id));
     setPanels({});
     search("");
@@ -424,7 +448,11 @@ function App({ initial }: { initial: Session | null }) {
   function sendRequest(item: Req) {
     if (mutation.isPending) return notify("A request is already in progress");
     if (!item.url) return notify("Enter a URL");
-    mutation.mutate(item);
+    try {
+      mutation.mutate(resolveRequest(item, values));
+    } catch (error) {
+      notify(error instanceof Error ? error.message : String(error));
+    }
   }
   async function projectFile(
     mode: "open" | "request" | "all" | Set<string> = "open",
@@ -498,9 +526,13 @@ function App({ initial }: { initial: Session | null }) {
   }
   useEffect(() => {
     function key(e: KeyboardEvent) {
-      if (closing && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s")
+      if (
+        (closing || managing) &&
+        (e.ctrlKey || e.metaKey) &&
+        e.key.toLowerCase() === "s"
+      )
         e.preventDefault();
-      if (modal || closing) return;
+      if (modal || closing || managing) return;
       if (e.key === "Escape") {
         setSettings(false);
         setMobileMenu(false);
@@ -569,6 +601,7 @@ function App({ initial }: { initial: Session | null }) {
         }
       : {}),
     ...(reopen ? { "Reopen closed tab": reopen } : {}),
+    "Manage variables": () => manageVariables(true),
     "New project": () => manage("New project"),
     "Rename project": () => manage("Rename project"),
     "New folder": () => manage("New folder"),
@@ -648,6 +681,13 @@ function App({ initial }: { initial: Session | null }) {
           <kbd>Ctrl K</kbd>
         </button>
         <div className="flex-1" />
+        <EnvironmentPicker
+          bindings={project.bindings}
+          id={environment}
+          select={setEnvironment}
+          manage={() => manageVariables(true)}
+          dirty={bindingsChanged}
+        />
         <button title="Switch layout" onClick={commands["Switch layout"]}>
           {split ? <Rows2 /> : <Columns2 />}
         </button>
@@ -655,169 +695,186 @@ function App({ initial }: { initial: Session | null }) {
           <Settings />
         </button>
       </header>
-      <div className="shell flex flex-1 min-h-0">
-        {mobileMenu && (
-          <button
-            className="scrim"
-            aria-label="Close navigation"
-            onClick={() => setMobileMenu(false)}
-          />
-        )}
-        {(!hidden || mobileMenu) && (
-          <Sidebar
-            key={session}
-            project={project}
-            active={active}
-            commit={(change, destination) => {
-              edit(change);
-              if (destination) reveal(destination);
-            }}
-            manage={manage}
-            requestCommands={(item) => requestCommands(item, true)}
-            commands={commands}
-            filter={filter}
-            search={search}
-            expanded={expanded}
-            expand={expand}
-            add={add}
-            select={select}
-          />
-        )}
-        <main inert={settings && workbench}>
-          {!r && items.length ? (
-            <div className="empty-response empty-tabs">
-              <PanelsTopLeft />
-              <b>No open tabs</b>
-              <span>
-                Choose a request from the sidebar or press <kbd>Ctrl K</kbd>.
-              </span>
-              {reopen && (
-                <button className="primary" onClick={reopen}>
-                  <RotateCcw />
-                  Reopen closed tab
+      <VariablesContext.Provider value={values}>
+        <div className="shell flex flex-1 min-h-0">
+          {mobileMenu && (
+            <button
+              className="scrim"
+              aria-label="Close navigation"
+              onClick={() => setMobileMenu(false)}
+            />
+          )}
+          {(!hidden || mobileMenu) && (
+            <Sidebar
+              key={session}
+              project={project}
+              active={active}
+              commit={(change, destination) => {
+                edit(change);
+                if (destination) reveal(destination);
+              }}
+              manage={manage}
+              requestCommands={(item) => requestCommands(item, true)}
+              commands={commands}
+              filter={filter}
+              search={search}
+              expanded={expanded}
+              expand={expand}
+              add={add}
+              select={select}
+            />
+          )}
+          <main inert={settings && workbench}>
+            {!r && items.length ? (
+              <div className="empty-response empty-tabs">
+                <PanelsTopLeft />
+                <b>No open tabs</b>
+                <span>
+                  Choose a request from the sidebar or press <kbd>Ctrl K</kbd>.
+                </span>
+                {reopen && (
+                  <button className="primary" onClick={reopen}>
+                    <RotateCcw />
+                    Reopen closed tab
+                  </button>
+                )}
+                <button onClick={() => add()}>New request</button>
+                <button onClick={commands["Save project"]}>
+                  <Save />
+                  Save project{changed ? " •" : ""}
                 </button>
-              )}
-              <button onClick={() => add()}>New request</button>
-              <button onClick={commands["Save project"]}>
-                <Save />
-                Save project{changed ? " •" : ""}
-              </button>
-            </div>
-          ) : !r ? (
-            <div className="empty-response">
-              <Folder />
-              <b>{project.name}</b>
-              <button className="primary" onClick={() => add()}>
-                New request
-              </button>
-              <button onClick={commands["New folder"]}>
-                {folders.length ? "New folder" : "Create first folder"}
-              </button>
-              <button onClick={commands["Save project"]}>Save project</button>
-            </div>
-          ) : (
-            <>
-              {strip}
-              <div className="address">
-                <div>
-                  <MethodSelect
-                    value={r.method}
-                    onChange={(method) => change({ method })}
-                  />
-                  <input
-                    placeholder="Enter request URL"
-                    value={r.url}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") run();
-                    }}
-                    onChange={(e) =>
-                      change({
-                        url: e.target.value,
-                        params: parse(
-                          e.target.value,
-                          r.params,
-                          baseline.get(r.id)?.params,
-                        ),
-                      })
+              </div>
+            ) : !r ? (
+              <div className="empty-response">
+                <Folder />
+                <b>{project.name}</b>
+                <button className="primary" onClick={() => add()}>
+                  New request
+                </button>
+                <button onClick={commands["New folder"]}>
+                  {folders.length ? "New folder" : "Create first folder"}
+                </button>
+                <button onClick={commands["Save project"]}>Save project</button>
+              </div>
+            ) : (
+              <>
+                {strip}
+                <div className="address">
+                  <div>
+                    <MethodSelect
+                      value={r.method}
+                      onChange={(method) => change({ method })}
+                    />
+                    <VariableInput
+                      placeholder="Enter request URL"
+                      value={r.url}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") run();
+                      }}
+                      update={(url) =>
+                        change({
+                          url,
+                          params: parse(
+                            url,
+                            r.params,
+                            baseline.get(r.id)?.params,
+                          ),
+                        })
+                      }
+                    />
+                  </div>
+                  <Button
+                    className="primary send"
+                    size="icon"
+                    title="Send request (Ctrl+Enter)"
+                    aria-label={
+                      mutation.isPending ? "Sending request" : "Send request"
                     }
+                    aria-busy={mutation.isPending}
+                    disabled={mutation.isPending}
+                    onClick={run}
+                  >
+                    {mutation.isPending ? (
+                      <LoaderCircle className="animate-spin" />
+                    ) : (
+                      <SendHorizontal />
+                    )}
+                  </Button>
+                </div>
+                <div className={"panes " + (split ? "split" : "")}>
+                  <RequestPanel
+                    r={r}
+                    active={active}
+                    pane={pane}
+                    tab={tab}
+                    change={change}
+                    ratio={ratio}
+                    light={light}
+                    wrap={wrap}
+                  />
+                  <div
+                    className="grip"
+                    role="separator"
+                    title="Drag to resize"
+                    onPointerDown={(e) =>
+                      e.currentTarget.setPointerCapture(e.pointerId)
+                    }
+                    onPointerMove={drag}
+                    onPointerUp={() => patch({ [ratioKey]: ratio })}
+                  />
+                  <ResponsePanel
+                    answer={answer}
+                    active={active}
+                    view={view}
+                    show={show}
+                    light={light}
+                    wrap={wrap}
+                    raw={raw}
+                    toggle={toggle}
+                    soft={(v) => patch({ wrap: v })}
+                    find={find}
+                    notify={notify}
+                    formatted={formatted}
                   />
                 </div>
-                <Button
-                  className="primary send"
-                  size="icon"
-                  title="Send request (Ctrl+Enter)"
-                  aria-label={
-                    mutation.isPending ? "Sending request" : "Send request"
-                  }
-                  aria-busy={mutation.isPending}
-                  disabled={mutation.isPending}
-                  onClick={run}
-                >
-                  {mutation.isPending ? (
-                    <LoaderCircle className="animate-spin" />
-                  ) : (
-                    <SendHorizontal />
-                  )}
-                </Button>
-              </div>
-              <div className={"panes " + (split ? "split" : "")}>
-                <RequestPanel
-                  r={r}
-                  active={active}
-                  pane={pane}
-                  tab={tab}
-                  change={change}
-                  ratio={ratio}
-                  light={light}
-                  wrap={wrap}
-                />
-                <div
-                  className="grip"
-                  role="separator"
-                  title="Drag to resize"
-                  onPointerDown={(e) =>
-                    e.currentTarget.setPointerCapture(e.pointerId)
-                  }
-                  onPointerMove={drag}
-                  onPointerUp={() => patch({ [ratioKey]: ratio })}
-                />
-                <ResponsePanel
-                  answer={answer}
-                  active={active}
-                  view={view}
-                  show={show}
-                  light={light}
-                  wrap={wrap}
-                  raw={raw}
-                  toggle={toggle}
-                  soft={(v) => patch({ wrap: v })}
-                  find={find}
-                  notify={notify}
-                  formatted={formatted}
-                />
-              </div>
-            </>
+              </>
+            )}
+          </main>
+          {settings && (
+            <Preferences
+              key={startPage}
+              initial={startPage}
+              page={workbench}
+              prefs={prefs}
+              patch={patch}
+              accent={accent}
+              split={side}
+              layout={layout}
+              close={() => setSettings(false)}
+              reset={() => {
+                resize(undefined);
+                patch({}, true);
+                toast.success("Defaults restored");
+              }}
+            />
           )}
-        </main>
-        {settings && (
-          <Preferences
-            key={startPage}
-            initial={startPage}
-            page={workbench}
-            prefs={prefs}
-            patch={patch}
-            accent={accent}
-            split={side}
-            layout={layout}
-            close={() => setSettings(false)}
-            reset={() => {
-              resize(undefined);
-              patch({}, true);
-              toast.success("Defaults restored");
-            }}
-          />
-        )}
-      </div>
+        </div>
+      </VariablesContext.Provider>
+      {managing && (
+        <VariablesDialog
+          bindings={project.bindings}
+          active={environment}
+          close={() => manageVariables(false)}
+          apply={(bindings, id) => {
+            edit({ bindings });
+            setEnvironment(id);
+            manageVariables(false);
+            toast.success(
+              "Variables applied. Save the project to write changes to disk.",
+            );
+          }}
+        />
+      )}
       <footer>
         <span className="connection">
           <i />
