@@ -202,8 +202,9 @@ export function RequestTabs({
                   item={x}
                   selected={x.id === active}
                   title={
-                    folderPath(folders, x.folderId) +
-                    " / " +
+                    (x.folderId
+                      ? folderPath(folders, x.folderId) + " / "
+                      : "") +
                     x.name +
                     "\n" +
                     x.method +

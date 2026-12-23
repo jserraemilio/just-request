@@ -17,11 +17,9 @@ import { useEffect, useRef, type ReactNode } from "react";
 import type { Folder, Project } from "../project";
 import { toast } from "sonner";
 import type { Req } from "../model";
-import { moveTreeItem, type TreeItem, type Placement } from "../tree";
+import { treeKey, moveTreeItem, type TreeItem, type Placement } from "../tree";
 
-const keyOf = (item: TreeItem) => item.kind + ":" + item.id;
-const peers = (a: TreeItem, b: TreeItem) =>
-  a.kind === b.kind && a.parentId === b.parentId;
+const peers = (a: TreeItem, b: TreeItem) => a.parentId === b.parentId;
 
 // Each folder covers its whole branch. Resolve the deepest visible target first.
 const locate: CollisionDetection = ({
@@ -48,12 +46,7 @@ const locate: CollisionDetection = ({
   for (const node of droppableContainers) {
     const item: TreeItem = node.data.current!.item;
     const rect = droppableRects.get(node.id);
-    if (
-      !rect ||
-      (source.kind === "folder" && item.kind !== "folder") ||
-      (!point && !peers(source, item))
-    )
-      continue;
+    if (!rect || (!point && !peers(source, item))) continue;
     if (
       point &&
       (point.x < rect.left ||
@@ -77,12 +70,11 @@ const locate: CollisionDetection = ({
     if (point) {
       if (item.kind === "request")
         placement = fraction > 0.5 ? "after" : "before";
-      else if (source.kind === "request") placement = "inside";
       else if (fraction < 0.25) placement = "before";
       else if (fraction >= 0.75 && fraction <= 1) placement = "after";
       else placement = "inside";
     }
-    hit = { id: keyOf(item), data: { item, placement } };
+    hit = { id: treeKey(item), data: { item, placement } };
   }
   return hit ? [hit] : [];
 };
@@ -184,7 +176,7 @@ export function TreeDrag({
 }
 
 function useTreeRow(item: TreeItem, disabled: boolean) {
-  const id = keyOf(item);
+  const id = treeKey(item);
   const drag = useDraggable({ id, data: { item }, disabled });
   const drop = useDroppable({ id, data: { item, handle: drag.node } });
   const { active, collisions } = useDndContext();
@@ -300,7 +292,7 @@ export function FolderNode({
         </button>
         {actions}
       </div>
-      {children}
+      {shown && <div className="tree-children">{children}</div>}
     </div>
   );
 }

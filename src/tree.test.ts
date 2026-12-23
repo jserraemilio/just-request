@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { example, readProject } from "./project";
-import { moveTreeItem, type TreeItem } from "./tree";
+import { treeLevels, moveTreeItem, type TreeItem } from "./tree";
 const folder = (id: string): TreeItem => ({
   kind: "folder",
   depth: 0,
@@ -20,8 +20,14 @@ const row = (index: number): TreeItem => {
 it("moves requests across folders without changing IDs or payloads", () => {
   const change = moveTreeItem(example, row(2), row(6), "before")!.change;
   const restored = readProject({ ...example, ...change });
-  const products = restored.requests.filter((r) => r.folderId === "Products");
-  expect(products[1]).toEqual({ ...example.requests[2], folderId: "Products" });
+  const products = treeLevels(restored)
+    .get("Products")!
+    .filter((e) => e.kind === "request")
+    .map((e) => e.value);
+  expect(products[1]).toMatchObject({
+    ...example.requests[2],
+    folderId: "Products",
+  });
   expect(restored.requests).toHaveLength(example.requests.length);
 });
 it("appends to a folder, including an empty one", () => {
@@ -32,7 +38,11 @@ it("appends to a folder, including an empty one", () => {
     folder("Categories"),
     "inside",
   )!.change;
-  expect(change.requests!.at(-1)).toEqual({
+  expect(
+    treeLevels({ ...example, ...change })
+      .get("Categories")!
+      .at(-1)?.value,
+  ).toMatchObject({
     ...example.requests[0],
     folderId: "Categories",
   });
@@ -42,9 +52,14 @@ it("ignores no-op drops and cannot place a parent inside its child", () => {
   expect(
     moveTreeItem(example, folder("Products"), folder("Categories"), "after"),
   ).toBeUndefined();
+  const moved = moveTreeItem(
+    example,
+    folder("Users"),
+    folder("Products"),
+    "after",
+  )!;
   expect(
-    moveTreeItem(example, folder("Users"), folder("Products"), "after")!.change
-      .folders![0].id,
+    treeLevels({ ...example, ...moved.change }).get(null)![0].value.id,
   ).toBe("Products");
 });
 it("nests an entire branch and promotes it back to the root", () => {
@@ -62,14 +77,16 @@ it("nests an entire branch and promotes it back to the root", () => {
   expect(nested.folders.find((f) => f.id === "Categories")?.parentId).toBe(
     "Products",
   );
-  expect(nested.requests).toEqual(example.requests);
+  expect(nested.requests).toMatchObject(example.requests);
   const promoted = moveTreeItem(
     nested,
-    folder("Products"),
+    { ...folder("Products"), parentId: "Carts" },
     folder("Users"),
     "before",
   )!;
-  expect(promoted.change.folders![0]).toMatchObject({
+  expect(
+    treeLevels({ ...nested, ...promoted.change }).get(null)![0].value,
+  ).toMatchObject({
     id: "Products",
     parentId: null,
   });
@@ -85,9 +102,10 @@ it("places folders next to nested siblings and rejects duplicate names", () => {
     "after",
   )!;
   expect(
-    moved.change
-      .folders!.filter((f) => f.parentId === "Products")
-      .map((f) => f.id),
+    treeLevels({ ...example, ...moved.change })
+      .get("Products")!
+      .filter((e) => e.kind === "folder")
+      .map((e) => e.value.id),
   ).toEqual(["Categories", "Users"]);
   const project = {
     ...example,
@@ -98,4 +116,41 @@ it("places folders next to nested siblings and rejects duplicate names", () => {
   expect(() =>
     moveTreeItem(project, folder("Users"), folder("Products"), "inside"),
   ).toThrow(/already exists/);
+});
+
+it("persists mixed siblings, root requests and complete branches across JSON round trips", () => {
+  const save = (doc: typeof example) =>
+    readProject(JSON.parse(JSON.stringify(doc)));
+  const root = moveTreeItem(example, row(1), folder("Products"), "before")!;
+  const first = save({ ...example, ...root.change });
+  expect(
+    treeLevels(first)
+      .get(null)!
+      .slice(0, 3)
+      .map((e) => e.value.name),
+  ).toEqual(["Users", "Get user", "Products"]);
+  const nested = moveTreeItem(
+    first,
+    { ...row(1), parentId: null },
+    folder("Categories"),
+    "before",
+  )!;
+  const second = save({ ...first, ...nested.change });
+  expect(
+    treeLevels(second)
+      .get("Products")!
+      .slice(0, 3)
+      .map((e) => e.value.name),
+  ).toEqual(["Get user", "Categories", "List products"]);
+  const last = moveTreeItem(second, folder("Categories"), row(5), "after")!;
+  const final = save({ ...second, ...last.change });
+  expect(
+    treeLevels(final)
+      .get("Products")!
+      .slice(0, 4)
+      .map((e) => e.value.name),
+  ).toEqual(["Get user", "List products", "Categories", "Get product"]);
+  expect(treeLevels(final).get("Categories")![0].value.name).toBe(
+    "List categories",
+  );
 });

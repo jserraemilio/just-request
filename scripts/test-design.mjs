@@ -134,6 +134,7 @@ try {
   await visit("GET List users");
   await page.reload({ waitUntil: "networkidle" });
   assert.equal(await strip.locator("button[aria-pressed]").count(), 1);
+  const branch = (name) => button(name).locator("../..");
   const dragTree = async (from, to, placement, screenshot, cancel = false) => {
     const start = await button(from).boundingBox();
     const end = await button(to).boundingBox();
@@ -141,7 +142,12 @@ try {
     await page.mouse.down();
     await page.mouse.move(
       end.x + 44,
-      end.y + (placement === "before" ? 4 : end.height - 4),
+      end.y +
+        (placement === "before"
+          ? 4
+          : placement === "inside"
+            ? end.height / 2
+            : end.height - 4),
       { steps: 20 },
     );
     await page.locator(".tree-ghost").waitFor();
@@ -161,11 +167,57 @@ try {
     await page.mouse.move(end.x + 40, end.y + end.height / 2, { steps: 10 });
     await page.locator('.tree [data-placement="inside"]').waitFor();
   };
+  await dragTree("GET Get user", "Products", "before");
+  await page
+    .locator(".tree > .request-node")
+    .getByText("Get user", { exact: true })
+    .waitFor();
+  await dragTree("Products", "GET Get user", "before");
+  await dragTree("GET Get user", "Categories", "before");
+  await button("Categories").click();
+  await dragTree("Categories", "GET List products", "after");
+  const mixed = () =>
+    branch("Products")
+      .locator(":scope > .tree-children > div")
+      .evaluateAll((rows) =>
+        rows.map((row) => row.querySelector("span.truncate").textContent),
+      );
+  assert.deepEqual(await mixed(), [
+    "Get user",
+    "List products",
+    "Categories",
+    "Get product",
+    "Add product",
+  ]);
+  const rails = await branch("Products")
+    .locator(".tree-children")
+    .evaluateAll((elements) =>
+      elements.map((el) => {
+        const style = getComputedStyle(el, "::before");
+        const arrow = el.previousElementSibling
+          .querySelector("svg")
+          .getBoundingClientRect();
+        const rect = el.getBoundingClientRect();
+        return {
+          height: parseFloat(style.height),
+          branchHeight: rect.height,
+          offset:
+            rect.x + parseFloat(style.left) + 0.5 - (arrow.x + arrow.width / 2),
+        };
+      }),
+    );
+  assert.equal(rails.length, 2);
+  assert.ok(rails[0].height > rails[1].height);
+  for (const rail of rails) {
+    assert.equal(rail.height, rail.branchHeight);
+    assert.ok(Math.abs(rail.offset) <= 1);
+  }
+  await capture("mixed-tree");
+  await page.reload({ waitUntil: "networkidle" });
   await hoverFolder("Products", "Carts");
   await button("GET List carts").waitFor();
   await capture("opened-on-hover");
   await page.mouse.up();
-  const branch = (name) => button(name).locator("../..");
   await branch("Carts").getByText("Products", { exact: true }).waitFor();
   await branch("Carts").getByText("Categories", { exact: true }).waitFor();
   await dragTree("Products", "Carts", "before");

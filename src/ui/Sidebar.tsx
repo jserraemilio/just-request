@@ -1,3 +1,4 @@
+import { treeLevels } from "../tree";
 import { TreeDrag, RequestNode, FolderNode } from "./TreeDrag";
 import { useState, type ReactNode } from "react";
 import { Menu } from "@base-ui/react/menu";
@@ -80,8 +81,34 @@ export function Sidebar({
 }) {
   const [searching, toggle] = useState(false);
   const query = filter.trim().toLowerCase();
-  const children = Map.groupBy(project.folders, (f) => f.parentId);
-  const requests = Map.groupBy(project.requests, (r) => r.folderId);
+  const levels = treeLevels(project);
+  function rows(
+    parent: string | null,
+    depth: number,
+    matched: boolean,
+  ): ReactNode[] {
+    return (levels.get(parent) ?? [])
+      .map((entry) => {
+        if (entry.kind === "folder") return branch(entry.value, depth, matched);
+        const r = entry.value;
+        if (
+          !matched &&
+          ![r.name, r.method, r.url].join(" ").toLowerCase().includes(query)
+        )
+          return null;
+        return (
+          <RequestNode
+            key={"request:" + r.id}
+            request={r}
+            depth={depth}
+            selected={r.id === active}
+            select={select}
+            disabled={!!query}
+          />
+        );
+      })
+      .filter(Boolean);
+  }
   function branch(
     folder: ProjectFolder,
     depth: number,
@@ -89,20 +116,12 @@ export function Sidebar({
   ): ReactNode {
     const { id, name } = folder;
     const all = matched || name.toLowerCase().includes(query);
-    const list = (requests.get(id) ?? []).filter(
-      (r) =>
-        all ||
-        [r.name, r.method, r.url].join(" ").toLowerCase().includes(query),
-    );
     const shown = !!query || expanded.includes(id);
-    const subfolders = children.get(id) ?? [];
-    const nested = shown
-      ? subfolders.map((f) => branch(f, depth + 1, all)).filter(Boolean)
-      : [];
-    if (!all && !list.length && !nested.length) return null;
+    const nested = shown ? rows(id, depth + 1, all) : [];
+    if (!all && !nested.length) return null;
     return (
       <FolderNode
-        key={id}
+        key={"folder:" + id}
         folder={folder}
         depth={depth}
         disabled={!!query}
@@ -138,17 +157,7 @@ export function Sidebar({
         {shown && (
           <>
             {nested}
-            {list.map((r) => (
-              <RequestNode
-                key={r.id}
-                request={r}
-                depth={depth + 1}
-                selected={r.id === active}
-                select={select}
-                disabled={!!query}
-              />
-            ))}
-            {!nested.length && !list.length && (
+            {!nested.length && (
               <button className="empty-folder" onClick={() => add(id)}>
                 Add request
               </button>
@@ -158,9 +167,7 @@ export function Sidebar({
       </FolderNode>
     );
   }
-  const nodes = (children.get(null) ?? [])
-    .map((f) => branch(f, 0, false))
-    .filter(Boolean);
+  const nodes = rows(null, 0, false);
   return (
     <aside>
       <div className="project-bar">

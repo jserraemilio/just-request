@@ -70,7 +70,13 @@ export function Palette({
     ...items.map((r) => ({
       id: r.id,
       icon: FileText,
-      label: [r.method, folderPath(folders, r.folderId), "/", r.name].join(" "),
+      label: [
+        r.method,
+        r.folderId ? folderPath(folders, r.folderId) + " /" : "",
+        r.name,
+      ]
+        .filter(Boolean)
+        .join(" "),
       run: () => select(r),
     })),
   ];

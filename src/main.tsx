@@ -70,7 +70,7 @@ function App() {
   function edit(data: Partial<Project>) {
     set({ project: { ...project, ...data }, changed: true });
   }
-  function reveal(folderId: string, tree = folders) {
+  function reveal(folderId: string | null, tree = folders) {
     const ids = folderTrail(tree, folderId).map((f) => f.id);
     expand((old) => Array.from(new Set([...old, ...ids])));
   }
@@ -246,7 +246,14 @@ function App() {
         const next = putFolder(
           folders,
           modal === "Move folder"
-            ? { ...folder, parentId: value || null }
+            ? {
+                ...folder,
+                parentId: value || null,
+                position:
+                  folder.parentId === (value || null)
+                    ? folder.position
+                    : undefined,
+              }
             : { ...folder, name: value },
         );
         edit({ folders: next });
@@ -262,8 +269,11 @@ function App() {
         change({ name: value });
         toast.success("Request renamed");
       } else if (r && modal === "Move request") {
-        change({ folderId: value });
-        reveal(value);
+        change({
+          folderId: value || null,
+          position: r.folderId === (value || null) ? r.position : undefined,
+        });
+        reveal(value || null);
         search("");
         toast.success("Request moved");
       }
@@ -304,11 +314,7 @@ function App() {
     reveal(x.folderId);
     open("");
   }
-  function add(folderId = r?.folderId ?? folders[0]?.id) {
-    if (!folderId) {
-      manage("New folder");
-      return;
-    }
+  function add(folderId: string | null = r ? r.folderId : null) {
     const x = request(folderId);
     const taken = new Set(
       items.filter((r) => r.folderId === folderId).map((r) => r.name),
@@ -434,7 +440,12 @@ function App() {
           "Rename request": () => open("Rename request"),
           "Move request": () => open("Move request"),
           "Duplicate request": () => {
-            const x = { ...r, id: crypto.randomUUID(), name: r.name + " copy" };
+            const x = {
+              ...r,
+              position: undefined,
+              id: crypto.randomUUID(),
+              name: r.name + " copy",
+            };
             edit({ requests: [...items, x] });
             select(x);
           },
@@ -541,11 +552,11 @@ function App() {
             <div className="empty-response">
               <Folder />
               <b>{project.name}</b>
-              <button
-                className="primary"
-                onClick={() => (folders.length ? add() : manage("New folder"))}
-              >
-                {folders.length ? "New request" : "Create first folder"}
+              <button className="primary" onClick={() => add()}>
+                New request
+              </button>
+              <button onClick={commands["New folder"]}>
+                {folders.length ? "New folder" : "Create first folder"}
               </button>
               <button onClick={commands["Save project"]}>Save project</button>
             </div>

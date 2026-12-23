@@ -6,6 +6,7 @@ const folderSchema = z.object({
   id: name,
   name,
   parentId: z.string().nullable(),
+  position: z.number().int().nonnegative().optional(),
 });
 const pair = z.object({
   key: z.string(),
@@ -23,7 +24,8 @@ const requestSchema = z.object({
   token: z.string(),
   params: z.array(pair),
   headers: z.array(pair),
-  folderId: name,
+  folderId: name.nullable(),
+  position: z.number().int().nonnegative().optional(),
 });
 const projectSchema = z.object({
   version: z.literal(1),
@@ -56,7 +58,7 @@ export function folderTrail(folders: Folder[], id: string | null) {
   }
   return result;
 }
-export function folderPath(folders: Folder[], id: string) {
+export function folderPath(folders: Folder[], id: string | null) {
   return folderTrail(folders, id)
     .map((f) => f.name)
     .join(" / ");
@@ -97,17 +99,21 @@ export function readProject(value: unknown): Project {
     throw Error("Duplicate project identifiers");
   for (const folder of project.folders) folderTrail(project.folders, folder.id);
   for (const r of project.requests) {
-    if (!folders.has(r.folderId)) throw Error("Missing request folder");
+    if (r.folderId !== null && !folders.has(r.folderId))
+      throw Error("Missing request folder");
     r.params = parse(r.url, r.params);
   }
   return project;
 }
 export const example: Project = {
   ...newProject("DummyJSON API"),
-  folders: Array.from(new Set(sample.map((r) => r.folderId)), (id) => ({
-    id,
-    name: id,
-    parentId: id === "Categories" ? "Products" : null,
-  })),
+  folders: Array.from(
+    new Set(sample.map((r) => r.folderId).filter((id) => id !== null)),
+    (id) => ({
+      id,
+      name: id,
+      parentId: id === "Categories" ? "Products" : null,
+    }),
+  ),
   requests: sample,
 };

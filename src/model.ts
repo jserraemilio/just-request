@@ -38,7 +38,7 @@ export function sync(url: string, rows: Pair[]) {
   return [path.split("?")[0] + (query ? "?" + query : ""), ...hash].join("#");
 }
 export const request = (
-  folderId: string,
+  folderId: string | null,
   name = "Untitled",
   method = "GET",
   path = "",
@@ -59,7 +59,7 @@ export const request = (
     token: "",
   };
 };
-export type Req = ReturnType<typeof request>;
+export type Req = ReturnType<typeof request> & { position?: number };
 export const sample = [
   request(
     "Users",

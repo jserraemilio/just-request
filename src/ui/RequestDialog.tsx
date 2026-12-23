@@ -100,9 +100,7 @@ function Form({ modal, folder, r, project, submit }: Props) {
               alignItemWithTrigger={false}
               className="method-menu folder-options"
             >
-              {isFolder && (
-                <SelectItem value="">{project.name} (root)</SelectItem>
-              )}
+              <SelectItem value="">{project.name} (root)</SelectItem>
               {destinations.map((f) => (
                 <SelectItem key={f.id} value={f.id}>
                   {folderPath(project.folders, f.id)}

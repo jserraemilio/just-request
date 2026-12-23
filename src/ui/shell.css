@@ -120,15 +120,6 @@
   gap: 11px;
   position: relative;
 }
-.item::before {
-  content: "";
-  position: absolute;
-  left: 13px;
-  top: 0;
-  bottom: 0;
-  width: 1px;
-  background: var(--border);
-}
 .app .item b,
 .request-tabs b {
   font-size: 10px;
@@ -140,13 +131,7 @@
   color: var(--text);
   font-weight: 540;
 }
-.item.selected::before {
-  background: var(--accent);
-  top: 7px;
-  bottom: 7px;
-  width: 2px;
-  border-radius: 2px;
-}
+
 .app .bottom {
   border-radius: 0;
   padding: 12px 8px 7px;
@@ -1390,8 +1375,32 @@
   padding-left: calc(30px + var(--indent));
   gap: 7px;
 }
-.app .tree .item::before {
-  left: calc(13px + var(--indent));
+/* One rail per open branch, including all nested descendants. */
+.tree {
+  --indent: -14px;
+}
+.tree-children {
+  position: relative;
+}
+.tree-children::before {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--indent) + 13px);
+  width: 1px;
+  background: color-mix(in srgb, var(--muted) 28%, transparent);
+}
+.tree-children > .request-node > .item.selected::before {
+  content: "";
+  position: absolute;
+  left: calc(var(--indent) + 13px);
+  top: 7px;
+  bottom: 7px;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--accent);
 }
 .app .tree .item b {
   text-align: left;

@@ -1,65 +1,87 @@
-import { folderTrail, putFolder, type Project } from "./project";
+import { folderTrail, putFolder, type Project, type Folder } from "./project";
+import type { Req } from "./model";
 
 export type Placement = "before" | "after" | "inside";
-export type TreeItem = { id: string; name: string; depth: number } & (
-  | { kind: "folder"; parentId: string | null }
-  | { kind: "request"; method: string; parentId: string }
-);
+export type TreeItem = {
+  id: string;
+  name: string;
+  depth: number;
+  parentId: string | null;
+} & ({ kind: "folder" } | { kind: "request"; method: string });
 
-// The persisted arrays supply the display order within each parent.
+type Entry =
+  { kind: "folder"; value: Folder } | { kind: "request"; value: Req };
+export const treeKey = (entry: Pick<TreeItem, "kind" | "id">) =>
+  entry.kind + ":" + entry.id;
+const entryKey = (entry: Entry) =>
+  treeKey({ kind: entry.kind, id: entry.value.id });
+const parent = (entry: Entry) =>
+  entry.kind === "folder" ? entry.value.parentId : entry.value.folderId;
+
+// New rows follow positioned siblings. Unordered projects retain their original order.
+export function treeLevels(project: Project) {
+  const entries: Entry[] = [
+    ...project.folders.map((value) => ({ kind: "folder" as const, value })),
+    ...project.requests.map((value) => ({ kind: "request" as const, value })),
+  ];
+  const levels = Map.groupBy(entries, parent);
+  for (const rows of levels.values()) {
+    rows.sort(
+      (a, b) => (a.value.position ?? Infinity) - (b.value.position ?? Infinity),
+    );
+  }
+  return levels;
+}
+
 export function moveTreeItem(
   project: Project,
   source: TreeItem,
   target: TreeItem,
   placement: Placement,
 ): { change: Partial<Project>; destination?: string } | undefined {
-  if (source.kind === target.kind && source.id === target.id) return;
-  if (source.kind === "folder") {
-    if (target.kind !== "folder") return;
-    const item = project.folders.find((f) => f.id === source.id);
-    const anchor = project.folders.find((f) => f.id === target.id);
-    if (!item || !anchor) return;
-    const parentId = placement === "inside" ? anchor.id : anchor.parentId;
-    if (folderTrail(project.folders, parentId).some((f) => f.id === item.id))
-      return;
+  const levels = treeLevels(project);
+  const siblings = levels.get(target.parentId);
+  const anchor = siblings?.find((e) => entryKey(e) === treeKey(target));
+  const item = levels
+    .get(source.parentId)
+    ?.find((e) => entryKey(e) === treeKey(source));
+  if (!anchor || !item || anchor === item) return;
+  const inside = placement === "inside";
+  if (inside && anchor.kind !== "folder") return;
+  const destination = inside ? anchor.value.id : parent(anchor);
+  const previous = levels.get(destination) ?? [];
+  const next = previous.filter((e) => e !== item);
+  const index = inside
+    ? item.kind === "folder"
+      ? 0
+      : next.length
+    : next.indexOf(anchor) + Number(placement === "after");
+  next.splice(index, 0, item);
+  if (next.every((e, i) => e === previous[i])) return;
 
-    // Inside means the first subfolder, directly below the highlighted header.
-    const folders = project.folders.filter((f) => f !== item);
-    const moved = parentId === item.parentId ? item : { ...item, parentId };
-    if (moved !== item) putFolder(project.folders, moved);
-    const index =
-      placement === "inside"
-        ? folders.findIndex((f) => f.parentId === parentId)
-        : folders.indexOf(anchor) + Number(placement === "after");
-    folders.splice(index < 0 ? folders.length : index, 0, moved);
-    if (moved === item) {
-      const siblings = project.folders.filter((f) => f.parentId === parentId);
-      if (
-        folders
-          .filter((f) => f.parentId === parentId)
-          .every((f, i) => f === siblings[i])
+  if (item.kind === "folder" && item.value.parentId !== destination) {
+    if (
+      folderTrail(project.folders, destination).some(
+        (f) => f.id === item.value.id,
       )
-        return;
-    }
-    return { change: { folders }, destination: parentId ?? undefined };
+    )
+      return;
+    putFolder(project.folders, { ...item.value, parentId: destination });
   }
-  const item = project.requests.find((r) => r.id === source.id);
-  const destination = target.kind === "folder" ? target.id : target.parentId;
-  if (!item || !project.folders.some((f) => f.id === destination)) return;
-  const requests = project.requests.filter((r) => r !== item);
-  let index = requests.length;
-  if (target.kind === "request") {
-    index = requests.findIndex((r) => r.id === target.id);
-    if (index < 0) return;
-    if (placement === "after") index++;
-  }
-  const prev = project.requests.filter((r) => r.folderId === destination);
-  if (
-    item.folderId === destination &&
-    prev.indexOf(item) ===
-      requests.slice(0, index).filter((r) => r.folderId === destination).length
-  )
-    return;
-  requests.splice(index, 0, { ...item, folderId: destination });
-  return { change: { requests }, destination };
+  // Only the destination needs renumbering. References and other branches stay intact.
+  const positions = new Map(next.map((e, i) => [e.value, i]));
+  const folders = project.folders.map((f) =>
+    positions.has(f)
+      ? { ...f, parentId: destination, position: positions.get(f) }
+      : f,
+  );
+  const requests = project.requests.map((r) =>
+    positions.has(r)
+      ? { ...r, folderId: destination, position: positions.get(r) }
+      : r,
+  );
+  return {
+    change: { folders, requests },
+    destination: destination ?? undefined,
+  };
 }
