@@ -26,6 +26,18 @@ async function checkPanes(page) {
   const saved = [];
   for (const dimension of ["height", "width"]) {
     const vertical = dimension === "width";
+    const request = await page.locator("#request-panel").boundingBox();
+    const response = await page.locator(".panes > .response").boundingBox();
+    const address = await page.locator("#request-panel .address").boundingBox();
+    assert.ok(
+      address.x > request.x &&
+        address.x + address.width < request.x + request.width,
+    );
+    assert.ok(
+      vertical
+        ? response.x > request.x + request.width
+        : response.y > request.y + request.height,
+    );
     const original = await measure(dimension);
     const box = await grip.boundingBox();
     const x = box.x + box.width / 2,
@@ -44,6 +56,11 @@ async function checkPanes(page) {
       await measure(dimension),
       Number(await grip.getAttribute("aria-valuemin")),
     );
+    if (vertical) {
+      const row = page.locator("#request-panel .line").nth(1);
+      assert.ok(await row.getByPlaceholder("Value").isVisible());
+      assert.ok(await row.getByPlaceholder("Description").isHidden());
+    }
     await grip.press("End");
     assert.equal(
       await measure(dimension),

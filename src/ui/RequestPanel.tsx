@@ -2,11 +2,12 @@ import type { EditorOptions } from "./EditorSettings";
 import { VariableInput } from "./VariableInput";
 import { SlidersHorizontal, List, Braces, LockKeyhole } from "lucide-react";
 import type { Req } from "../model";
-import { Suspense } from "react";
+import { Suspense, type ReactNode } from "react";
 import { Editor } from "./LazyEditor";
 import { Fields } from "./Fields";
 import { sync } from "../model";
 export function RequestPanel({
+  children,
   r,
   active,
   pane,
@@ -14,6 +15,7 @@ export function RequestPanel({
   change,
   editor,
 }: {
+  children: ReactNode;
   r: Req;
   active: string;
   pane: string;
@@ -22,7 +24,8 @@ export function RequestPanel({
   editor: EditorOptions;
 }) {
   return (
-    <section id="request-panel">
+    <section id="request-panel" aria-label="Request">
+      {children}
       <nav>
         {["Params", "Headers", "Body", "Auth"].map((x, i) => (
           <button

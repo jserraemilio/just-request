@@ -1,9 +1,6 @@
 .response {
   container-type: inline-size;
 }
-.panes:not(.split) .response-bar {
-  border-top: 1px solid var(--border);
-}
 .app .response .response-bar {
   gap: 16px;
   padding-inline: 16px;

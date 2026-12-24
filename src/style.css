@@ -206,19 +206,21 @@ main,
   flex: 1;
 }
 .request-toolbar {
-  padding: 0 22px;
+  padding: 0 10px;
   height: 54px;
   color: var(--muted);
   flex-shrink: 0;
 }
 .address {
-  margin: 0 22px 10px;
-  gap: 12px;
+  margin: 12px 12px 3px;
+  gap: 8px;
+  flex: none;
+  --address-height: 38px;
 }
 .address > div {
   flex: 1;
   background: var(--panel);
-  height: 46px;
+  height: var(--address-height);
   color: var(--text);
   min-width: 0;
 }
@@ -243,21 +245,24 @@ main,
   flex-direction: column;
   min-height: 0;
   flex: 1;
+  margin: 0 10px 10px;
 }
-.panes.split #request-panel > .overflow-auto {
-  margin-right: 6px;
+.panes > section {
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  overflow: clip;
 }
-.panes:not(.split) #request-panel > .overflow-auto {
-  margin-bottom: 6px;
+@media (max-width: 720px) {
+  .panes {
+    margin: 0 6px 6px;
+  }
 }
 .panes > section:first-child {
   flex: 0 0 var(--request-size);
 }
 .split {
   flex-direction: row;
-}
-.split section:first-child {
-  border-right: 1px solid var(--border);
 }
 nav {
   height: 44px;
@@ -355,7 +360,6 @@ nav .active {
   .palette {
     display: none;
   }
-  .address,
   .tablebox {
     margin: 8px;
   }
@@ -369,7 +373,7 @@ nav .active {
   .line {
     grid-template-columns: 32px 1fr 1fr 28px;
   }
-  .line > :nth-child(4) {
+  .line > .field-note {
     display: none;
   }
   nav {
@@ -441,10 +445,10 @@ nav .active {
   color: var(--muted);
 }
 .app .send {
-  width: 46px;
-  height: 46px;
+  width: var(--address-height);
+  height: var(--address-height);
   padding: 0;
-  flex: 0 0 46px;
+  flex: 0 0 var(--address-height);
   translate: none;
   transition:
     background-color 140ms ease,
@@ -453,8 +457,8 @@ nav .active {
   opacity: 1;
 }
 .app .send svg.lucide {
-  width: 19px;
-  height: 19px;
+  width: 17px;
+  height: 17px;
   stroke-width: 2;
 }
 .app .send.cancel {

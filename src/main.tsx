@@ -819,59 +819,6 @@ function App({
             ) : (
               <>
                 {strip}
-                <div className="address">
-                  <div>
-                    <MethodSelect
-                      value={r.method}
-                      onChange={(method) => change({ method })}
-                    />
-                    <UrlInput
-                      key={active}
-                      environment={project.bindings?.environments.find(
-                        (e) => e.id === environment,
-                      )}
-                      saveVariable={(scope, variable) =>
-                        set((state) => {
-                          if (state.session !== session) return state;
-                          const project = state.project;
-                          return {
-                            project: {
-                              ...project,
-                              bindings: defineVariable(
-                                project.bindings,
-                                scope,
-                                variable,
-                              ),
-                            },
-                          };
-                        })
-                      }
-                      value={r.url}
-                      run={run}
-                      update={(url) =>
-                        change({
-                          url,
-                          params: parse(
-                            url,
-                            r.params,
-                            baseline.get(r.id)?.params,
-                          ),
-                        })
-                      }
-                    />
-                  </div>
-                  <Button
-                    className={sending ? "send cancel" : "send primary"}
-                    size="icon"
-                    title={
-                      sending ? "Cancel request" : "Send request (Ctrl+Enter)"
-                    }
-                    aria-label={sending ? "Cancel request" : "Send request"}
-                    onClick={sending ? () => sending.abort() : run}
-                  >
-                    {sending ? <X /> : <SendHorizontal />}
-                  </Button>
-                </div>
                 <RequestPanes
                   split={split}
                   compact={prefs.compact}
@@ -885,7 +832,63 @@ function App({
                     tab={tab}
                     change={change}
                     editor={editor}
-                  />
+                  >
+                    <div className="address">
+                      <div>
+                        <MethodSelect
+                          value={r.method}
+                          onChange={(method) => change({ method })}
+                        />
+                        <UrlInput
+                          key={active}
+                          environment={project.bindings?.environments.find(
+                            (e) => e.id === environment,
+                          )}
+                          saveVariable={(scope, variable) =>
+                            set((state) => {
+                              if (state.session !== session) return state;
+                              const project = state.project;
+                              return {
+                                project: {
+                                  ...project,
+                                  bindings: defineVariable(
+                                    project.bindings,
+                                    scope,
+                                    variable,
+                                  ),
+                                },
+                              };
+                            })
+                          }
+                          value={r.url}
+                          run={run}
+                          update={(url) =>
+                            change({
+                              url,
+                              params: parse(
+                                url,
+                                r.params,
+                                baseline.get(r.id)?.params,
+                              ),
+                            })
+                          }
+                        />
+                      </div>
+                      <Button
+                        className={sending ? "send cancel" : "send primary"}
+                        size="icon"
+                        title={
+                          sending
+                            ? "Cancel request"
+                            : "Send request (Ctrl+Enter)"
+                        }
+                        aria-label={sending ? "Cancel request" : "Send request"}
+                        onClick={sending ? () => sending.abort() : run}
+                      >
+                        {sending ? <X /> : <SendHorizontal />}
+                      </Button>
+                    </div>
+                  </RequestPanel>
                   <ResponsePanel
                     answer={answer}
                     active={active}

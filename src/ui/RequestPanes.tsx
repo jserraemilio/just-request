@@ -21,7 +21,11 @@ export function RequestPanes({
   const [extent, setExtent] = useState(0);
   useLayoutEffect(() => {
     const el = container.current!;
-    const measure = () => setExtent(split ? el.clientWidth : el.clientHeight);
+    const measure = () => {
+      const dimension = split ? "clientWidth" : "clientHeight";
+      const divider = el.querySelector<HTMLElement>(".resize-handle")!;
+      setExtent(Math.max(0, el[dimension] - divider[dimension]));
+    };
     const observer = new ResizeObserver(measure);
     observer.observe(el);
     measure();
@@ -30,15 +34,15 @@ export function RequestPanes({
   }, [split]);
 
   // Keep both panels usable, even when the sidebar or settings take up space.
-  const min = Math.min(split ? 300 : 140, Math.floor(extent * 0.4));
-  const max = extent - min;
+  const min = Math.min(split ? 300 : 200, Math.floor(extent * 0.48));
+  const max = extent - Math.min(split ? 300 : 140, Math.floor(extent * 0.48));
   const fallback = split
     ? extent / 2
     : compact
-      ? Math.max(196, Math.min(290, innerHeight * 0.29))
+      ? Math.max(220, Math.min(320, innerHeight * 0.29 + 44))
       : innerWidth <= 720
-        ? innerHeight * 0.3
-        : Math.max(210, Math.min(350, innerHeight * 0.35));
+        ? innerHeight * 0.3 + 32
+        : Math.max(240, Math.min(390, innerHeight * 0.35 + 44));
   const size = Math.min(
     max,
     Math.max(min, Math.round(preview ?? preferred ?? fallback)),

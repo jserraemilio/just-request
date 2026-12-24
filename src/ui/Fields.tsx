@@ -15,7 +15,7 @@ export function Fields({
         <span />
         <span>Key</span>
         <span>Value</span>
-        <span>Description</span>
+        <span className="field-note">Description</span>
       </div>
       {[...rows, pair()].map((p, i) => {
         const edit = (patch: Partial<Pair>) => {
@@ -34,6 +34,7 @@ export function Fields({
             {(["key", "value", "note"] as const).map((k, j) => (
               <VariableInput
                 enabled={j < 2}
+                className={k === "note" ? "field-note" : undefined}
                 key={k}
                 value={p[k] ?? ""}
                 placeholder={["Add key", "Value", "Description"][j]}

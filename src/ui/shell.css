@@ -109,14 +109,10 @@ aside > .resize-handle {
   position: absolute;
   inset: 0 -5px 0 auto;
 }
-.split > .resize-handle {
-  margin: 0 -5px 0 -4px;
-}
 .resize-handle[aria-orientation="horizontal"] {
   cursor: row-resize;
   height: 9px;
   width: auto;
-  margin: -4px 0 -5px;
 }
 .resize-handle[aria-orientation="horizontal"]::after {
   inset: 3px 0;
@@ -211,16 +207,12 @@ aside > .resize-handle {
   color: var(--accent);
 }
 .app .request-toolbar {
-  height: 59px;
+  height: 48px;
   gap: 8px;
   font-size: 12.5px;
 }
-.app .address {
-  gap: 9px;
-  margin-bottom: 12px;
-}
 .app .address > div {
-  border-radius: 9px;
+  border-radius: 6px;
   background: var(--panel);
 }
 .app .address > div:focus-within {
@@ -261,7 +253,7 @@ aside > .resize-handle {
   line-height: 14px;
 }
 .app .tablebox {
-  margin-top: 16px;
+  margin: 14px;
   border-radius: 9px;
 }
 .app .line:first-child {
@@ -325,8 +317,8 @@ aside > .resize-handle {
   gap: 4px;
   font-size: 12px;
 }
-.app .split .tablebox {
-  margin: 14px;
+#request-panel nav {
+  padding-inline: 14px;
 }
 .app .split .line {
   grid-template-columns: 34px 1fr 1.15fr 1fr 28px;
@@ -383,15 +375,6 @@ aside > .resize-handle {
 }
 .app.workbench .request-toolbar {
   height: 46px;
-}
-.workbench .address {
-  margin-bottom: 19px;
-}
-.app.workbench .split {
-  border-top: 1px solid var(--border);
-}
-.workbench .split section:first-child nav {
-  height: 43px;
 }
 .app.compact .item,
 .app.compact .groupRow {
@@ -969,7 +952,6 @@ aside > .resize-handle {
   .categories svg {
     display: none;
   }
-  .app .address,
   .app .tablebox {
     margin: 8px 10px;
   }
@@ -1028,6 +1010,7 @@ aside > .resize-handle {
   }
 }
 .app main {
+  background: var(--panel);
   isolation: isolate;
 }
 .app .request-tabs > div > button:nth-child(2) {
@@ -1063,10 +1046,21 @@ aside > .resize-handle {
 .app .request-tabs {
   scrollbar-width: none;
 }
-.app .split section:first-child {
+#request-panel {
   container-type: inline-size;
 }
 @container (max-width:425px) {
+  #request-panel .address {
+    margin: 8px 8px 2px;
+    gap: 6px;
+    --address-height: 36px;
+  }
+  #request-panel nav {
+    padding-inline: 8px;
+  }
+  #request-panel .tablebox {
+    margin: 9px;
+  }
   .app .split section:first-child nav button svg {
     display: none;
   }
@@ -1076,7 +1070,7 @@ aside > .resize-handle {
   .app .split .line {
     grid-template-columns: 30px 1fr 1.2fr 28px;
   }
-  .app .split .line > *:nth-child(4) {
+  .app .split .line > .field-note {
     display: none;
   }
 }

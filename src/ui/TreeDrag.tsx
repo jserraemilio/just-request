@@ -1,4 +1,4 @@
-import { ChevronRight, FolderOpen, Folder as FolderIcon } from "lucide-react";
+import { ChevronRight, Folder as FolderIcon } from "lucide-react";
 import {
   DndContext,
   DragOverlay,
@@ -303,7 +303,7 @@ export function FolderNode({
           onClick={toggle}
         >
           <ChevronRight style={{ transform: shown ? "rotate(90deg)" : "" }} />
-          {shown ? <FolderOpen /> : <FolderIcon />}
+          <FolderIcon />
           <span className="truncate">{folder.name}</span>
         </button>
         {actions}
