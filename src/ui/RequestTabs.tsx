@@ -263,7 +263,10 @@ function TabStrip({
     // cause a permanent overflow when the window grows again.
     function measure() {
       if (pinned)
-        row.style.setProperty("--pinned-width", content.offsetWidth + "px");
+        row.style.setProperty(
+          "--pinned-width",
+          content.getBoundingClientRect().width + "px",
+        );
       setOverflow(
         content.offsetWidth + (addButton?.offsetWidth ?? 0) > row.clientWidth,
       );

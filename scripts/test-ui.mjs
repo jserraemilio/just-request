@@ -97,6 +97,12 @@ async function checkSidebar(page) {
     await page.mouse.up();
     assert.equal(await width(), expected);
   }
+  const card = (selector) =>
+    page.locator(selector).evaluate((el) => {
+      const { borderRadius, border, backgroundColor } = getComputedStyle(el);
+      return { borderRadius, border, backgroundColor };
+    });
+  assert.deepEqual(await card("aside"), await card("#request-panel"));
   await drag(-180, 200);
   await drag(430, 480);
   await drag(-150, 330);
@@ -106,6 +112,7 @@ async function checkSidebar(page) {
   await button("Layout").click();
   await button("Right").click();
   await button("Close settings").click();
+  assert.deepEqual(await card("aside"), await card(".response"));
   await drag(-75, 405);
   await page.reload({ waitUntil: "networkidle" });
   assert.equal(await width(), 405);

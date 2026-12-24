@@ -26,7 +26,13 @@ try {
       .getByTitle("New request", { exact: true })
       .boundingBox();
     const gap = plus.x - last.x - last.width;
-    assert.ok(gap >= -1 && gap <= 8);
+    const spacing = await strip
+      .locator(".request-tabs")
+      .last()
+      .evaluate((el) => parseFloat(getComputedStyle(el).columnGap));
+    // Scroll offsets snap to whole pixels even for fractional tab widths.
+    assert.ok(Math.abs(gap - spacing) <= 0.5);
+    assert.ok(gap > 0);
   }
   await checkAddButton();
   assert.equal(await page.locator(".request-toolbar > button").count(), 0);
@@ -67,6 +73,16 @@ try {
   await press("Shift+t");
   assert.equal(await url.inputValue(), original);
   assert.equal(await strip.locator("button[aria-pressed]").count(), 1);
+  await strip.locator("[data-tab-id]").click({ button: "right" });
+  await page.getByRole("menuitem", { name: "Pin tab", exact: true }).click();
+  await checkAddButton();
+  await press("t");
+  await checkAddButton();
+  await page.setViewportSize({ width: 800, height: 720 });
+  for (let i = 0; i < 5; i++) await press("t");
+  await strip.getByLabel("Scroll tabs left").waitFor();
+  await strip.getByLabel("Scroll tabs right").waitFor({ state: "hidden" });
+  await checkAddButton();
 } finally {
   await browser.close();
   server.httpServer.close();

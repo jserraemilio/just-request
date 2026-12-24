@@ -85,16 +85,16 @@
 }
 .shell {
   position: relative;
+  background: var(--panel);
 }
 .app aside {
   position: relative;
-  padding: 12px 10px 6px;
-  background: color-mix(in srgb, var(--panel) 80%, var(--bg));
+  margin: 8px 0 10px 10px;
+  padding: 0 9px 6px;
 }
 .sidebar-right aside {
   order: 1;
-  border-right: 0;
-  border-left: 1px solid var(--border);
+  margin-inline: 0 10px;
 }
 .resize-handle {
   position: relative;
@@ -107,7 +107,7 @@
 }
 aside > .resize-handle {
   position: absolute;
-  inset: 0 -5px 0 auto;
+  inset: 4px -8px 4px auto;
 }
 .resize-handle[aria-orientation="horizontal"] {
   cursor: row-resize;
@@ -118,7 +118,7 @@ aside > .resize-handle {
   inset: 3px 0;
 }
 .sidebar-right aside > .resize-handle {
-  inset: 0 auto 0 -5px;
+  inset: 4px auto 4px -8px;
 }
 .resize-handle::after {
   content: "";
@@ -987,6 +987,7 @@ aside > .resize-handle {
     font-size: 12px;
   }
   .navigation-open aside {
+    margin: 6px;
     display: flex;
     position: absolute;
     inset: 0 auto 0 0;
@@ -1010,7 +1011,6 @@ aside > .resize-handle {
   }
 }
 .app main {
-  background: var(--panel);
   isolation: isolate;
 }
 .app .request-tabs > div > button:nth-child(2) {
@@ -1095,7 +1095,7 @@ aside > .resize-handle {
 }
 /* Allow a single long tab to shrink without triggering the scroll arrows. */
 .studio .tab-row:not([data-pinned], :has(.tab-arrow)) {
-  --add-width: 28px;
+  --add-width: calc(28px + var(--tab-gap));
 }
 .studio .request-tabs > div {
   --tab-limit: calc(100cqi - var(--add-width, 0px));
@@ -1145,7 +1145,14 @@ aside > .resize-handle {
 }
 .studio .request-tabs {
   align-items: center;
-  gap: 4px;
+  gap: var(--tab-gap);
+}
+/* Include the gap before + in the measured track width. */
+.tab-row:not([data-pinned]) .request-tabs > :last-child {
+  scroll-margin-inline-end: var(--tab-gap);
+}
+.tab-row:not([data-pinned]) .request-tabs:not(:empty) {
+  padding-inline-end: var(--tab-gap);
 }
 .app .tab-row button.tab-arrow,
 .app .tab-row > button {
@@ -1201,9 +1208,6 @@ aside > .resize-handle {
   );
 }
 /* One project per tree. A folder owns its actions at every nesting level. */
-.app aside {
-  padding-top: 7px;
-}
 .project-bar,
 .folder-row {
   display: flex;
@@ -1495,11 +1499,12 @@ aside > .resize-handle {
   gap: 7px;
 }
 .tab-groups {
+  --tab-gap: 4px;
   display: flex;
   align-items: center;
   min-width: 0;
   flex: 1;
-  gap: 6px;
+  gap: var(--tab-gap);
 }
 .app .tab-row[data-pinned] {
   flex: 0 1 var(--pinned-width, 45%);
