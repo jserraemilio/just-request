@@ -39,18 +39,20 @@ try {
   });
   await page.reload();
   await page.locator('header[data-tauri-drag-region="deep"]').waitFor();
+  assert.equal(await page.locator(".window-controls [title]").count(), 0);
+  assert.equal((await page.locator("header").boundingBox()).height, 32);
   for (const width of [800, 950, 1100, 1330]) {
     await page.setViewportSize({ width, height: 640 });
     const bounds = async (selector) => page.locator(selector).boundingBox();
     const palette = await bounds("header .palette");
     const env = await bounds(".env-picker");
-    const close = await bounds('[title="Close window"]');
+    const close = await bounds('[aria-label="Close window"]');
     assert.ok(palette.x + palette.width < env.x);
     assert.equal(close.x + close.width, width);
   }
   await page.locator("header").screenshot({ path: "out/titlebar.png" });
   for (const name of ["Minimize", "Maximize", "Restore down", "Close window"]) {
-    await page.getByTitle(name, { exact: true }).click();
+    await page.getByRole("button", { name, exact: true }).click();
   }
   assert.deepEqual(
     await page.evaluate(() =>

@@ -36,7 +36,7 @@ Apply aplica la configuración a la sesión. Guarda el proyecto para escribir la
 
 ## Guardado manual y recuperación
 
-Ctrl+S o Save guarda la petición activa y la estructura del proyecto, incluidos movimientos y eliminaciones. Las demás peticiones conservan su última versión guardada y los borradores nuevos se excluyen del archivo. Para guardar todas las peticiones usa Save project en el menú del proyecto. El punto al final de la pestaña indica una petición nueva o con cambios pendientes.
+Ctrl+S o la acción `Save request` de la paleta guarda la petición activa y la estructura del proyecto, incluidos movimientos y eliminaciones. Las demás peticiones conservan su última versión guardada y los borradores nuevos se excluyen del archivo. Para guardar todas las peticiones usa Save project en el menú del proyecto. El punto al final de la pestaña indica una petición nueva o con cambios pendientes.
 
 Al volver a abrir la app se recuperan el último proyecto, los borradores, las carpetas desplegadas, el orden de pestañas, las fijaciones, la selección y los paneles. Las respuestas HTTP quedan fuera de la sesión. Al cambiar de proyecto se reemplaza esa sesión. En escritorio se escribe una copia de recuperación local en `session-v1.json` dentro del directorio de datos de la app. En la web se usa el almacenamiento local del navegador, sujeto a su límite de espacio. Las escrituras se agrupan en intervalos de 350 ms y se fuerzan al cerrar.
 

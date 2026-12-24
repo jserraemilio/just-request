@@ -510,9 +510,6 @@ nav .active {
 .app .monaco-editor .find-widget .button {
   border-radius: 4px;
 }
-.request-toolbar > button {
-  flex-shrink: 0;
-}
 .command-item {
   overflow-wrap: anywhere;
 }

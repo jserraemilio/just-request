@@ -20,6 +20,16 @@ try {
   const active = () =>
     strip.locator("button[aria-pressed=true] span").innerText();
   const press = (key) => page.keyboard.press("Control+" + key);
+  async function checkAddButton() {
+    const last = await strip.locator("[data-tab-id]").last().boundingBox();
+    const plus = await strip
+      .getByTitle("New request", { exact: true })
+      .boundingBox();
+    const gap = plus.x - last.x - last.width;
+    assert.ok(gap >= -1 && gap <= 8);
+  }
+  await checkAddButton();
+  assert.equal(await page.locator(".request-toolbar > button").count(), 0);
   const original = await url.inputValue();
   await press("l");
   assert.equal(
@@ -37,6 +47,7 @@ try {
   await press("t");
   await page.waitForSelector(".url-field input:focus");
   assert.equal(await active(), "Untitled");
+  await checkAddButton();
   await url.fill("https://example.com/draft");
   await press("1");
   assert.equal(await url.inputValue(), original);

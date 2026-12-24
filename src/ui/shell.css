@@ -29,13 +29,13 @@
 }
 .app header {
   padding: 0 9px 0 13px;
-  height: 38px;
+  height: 32px;
   gap: 2px;
   background: var(--panel);
 }
 .app header svg.app-logo {
-  width: 21px;
-  height: 21px;
+  width: 18px;
+  height: 18px;
   padding: 1px;
   stroke-width: 3;
   border-radius: 6px;
@@ -47,21 +47,21 @@
   color: #161522;
 }
 .app header button {
-  height: 27px;
+  height: 25px;
   padding: 0 6px;
   gap: 6px;
   font-size: 11.5px;
 }
 .app header button svg.lucide {
-  width: 15px;
-  height: 15px;
+  width: 14px;
+  height: 14px;
 }
 .app header .palette {
   width: min(280px, 30%);
   background: var(--bg);
   border: 1px solid var(--border);
   border-radius: 6px;
-  height: 25px;
+  height: 23px;
   padding: 0 5px 0 8px;
 }
 .app header kbd {
@@ -215,15 +215,6 @@ aside > .resize-handle {
   gap: 8px;
   font-size: 12.5px;
 }
-.request-toolbar .save {
-  height: 30px;
-  padding: 0 11px;
-  border: 1px solid var(--border);
-  color: var(--text);
-  font-weight: 500;
-  font-size: 12px;
-  background: var(--panel);
-}
 .app .address {
   gap: 9px;
   margin-bottom: 12px;
@@ -361,6 +352,7 @@ aside > .resize-handle {
   box-shadow: 0 1px 3px #0001;
 }
 .tab-row {
+  container-type: inline-size;
   height: 40px;
   min-width: 0;
   display: flex;
@@ -1107,10 +1099,15 @@ aside > .resize-handle {
   border: 0;
   overscroll-behavior-x: contain;
 }
+/* Allow a single long tab to shrink without triggering the scroll arrows. */
+.studio .tab-row:not([data-pinned], :has(.tab-arrow)) {
+  --add-width: 28px;
+}
 .studio .request-tabs > div {
-  min-width: min(136px, 100cqi);
+  --tab-limit: calc(100cqi - var(--add-width, 0px));
+  min-width: min(136px, var(--tab-limit));
   flex: 0 1 auto;
-  max-width: min(208px, 100cqi);
+  max-width: min(208px, var(--tab-limit));
   border: 0;
   height: 32px;
   border-radius: 7px;
@@ -1137,6 +1134,10 @@ aside > .resize-handle {
   scrollbar-width: none;
   overscroll-behavior-x: contain;
   height: 100%;
+  flex: 0 1 auto;
+}
+/* Hug the tabs until they overflow, then reserve space for both arrows. */
+.tab-row:has(.tab-arrow) .tab-viewport {
   container-type: inline-size;
   flex: 1;
 }

@@ -4,10 +4,10 @@ import { treeLevels } from "../tree";
 import { TreeDrag, RequestNode, FolderNode } from "./TreeDrag";
 import { useState, type ReactNode } from "react";
 import { ContextMenu } from "@base-ui/react/context-menu";
-import { requestActions } from "./RequestActions";
 import { toast } from "sonner";
 import { Menu } from "@base-ui/react/menu";
 import {
+  Copy,
   ChevronDown,
   Link,
   SendHorizontal,
@@ -32,6 +32,13 @@ import {
   type Project,
   type Folder as ProjectFolder,
 } from "../project";
+const requestActions = [
+  { label: "Rename request", icon: Pencil },
+  { label: "Duplicate request", icon: Copy },
+  { label: "Move request", icon: FolderInput },
+  { label: "Delete request", icon: Trash2 },
+];
+
 type Action = [string, typeof Plus, () => void];
 function Actions({
   title,

@@ -772,7 +772,7 @@ try {
   await page.getByLabel("Folder name").fill("Refunds");
   await button("Create folder").click();
   await button("New request in Refunds").click();
-  await button("Request actions").click();
+  await current.click({ button: "right" });
   await capture("actions");
   await page.getByRole("menuitem", { name: "Rename request" }).click();
   await page.getByLabel("Request name").fill("List transactions");

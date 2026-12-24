@@ -14,7 +14,7 @@ import {
   RotateCcw,
   SquareMinus,
 } from "lucide-react";
-import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import type { Req } from "../model";
 
 import {
@@ -129,13 +129,11 @@ export function RequestTabs({
   pinned,
   pin,
   reopen,
-  children,
   ...props
 }: StripProps & {
   pinned: number;
   pin: (id: string) => void;
   reopen?: () => void;
-  children: ReactNode;
 }) {
   const { active, visible, close, reorder } = props;
   const ids = visible.map((r) => r.id);
@@ -193,7 +191,6 @@ export function RequestTabs({
             reorder={(order) => reorder([...ids.slice(0, pinned), ...order])}
           />
         </div>
-        {children}
       </ContextMenu.Trigger>
       <ContextMenu.Portal container={overlays}>
         <ContextMenu.Positioner className="z-50" sideOffset={3}>

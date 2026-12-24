@@ -15,13 +15,13 @@ export function WindowControls() {
 
   return (
     <div className="window-controls" data-tauri-drag-region="false">
-      <button title="Minimize" onClick={() => win.minimize()}>
+      <button aria-label="Minimize" onClick={() => win.minimize()}>
         <svg viewBox="0 0 12 12">
           <path d="M1 6.5h10" />
         </svg>
       </button>
       <button
-        title={maximized ? "Restore down" : "Maximize"}
+        aria-label={maximized ? "Restore down" : "Maximize"}
         onClick={() => win.toggleMaximize()}
       >
         <svg viewBox="0 0 12 12">
@@ -32,7 +32,7 @@ export function WindowControls() {
           )}
         </svg>
       </button>
-      <button title="Close window" onClick={() => win.close()}>
+      <button aria-label="Close window" onClick={() => win.close()}>
         <svg viewBox="0 0 12 12">
           <path d="m1.5 1.5 9 9m0-9-9 9" />
         </svg>

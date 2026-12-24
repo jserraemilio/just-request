@@ -21,7 +21,6 @@ import { CloseTabsDialog } from "./ui/CloseTabsDialog";
 import { RequestDialog } from "./ui/RequestDialog";
 import { editorDefaults, indentation } from "./ui/EditorSettings";
 import { Preferences, type Prefs } from "./ui/Preferences";
-import { RequestActions } from "./ui/RequestActions";
 import { Toaster, toast } from "sonner";
 import "./ui/shell.css";
 import { EnvironmentPicker, VariablesDialog } from "./ui/Variables";
@@ -696,17 +695,7 @@ function App({
       reopen={reopen}
       add={() => add()}
       rename={commands["Rename request"]}
-    >
-      <button
-        className="save"
-        title="Save request (Ctrl+S)"
-        onClick={commands["Save request"]}
-      >
-        <Save />
-        Save
-      </button>
-      <RequestActions commands={commands} />
-    </RequestTabs>
+    />
   );
   return (
     <div
