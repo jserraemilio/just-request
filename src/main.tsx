@@ -67,6 +67,8 @@ import {
   removeFolder,
 } from "./project";
 import { RequestPanes } from "./ui/RequestPanes";
+import { WindowControls } from "./ui/WindowControls";
+import { getCurrentWindow } from "@tauri-apps/api/window";
 import { Sidebar } from "./ui/Sidebar";
 import { RequestPanel } from "./ui/RequestPanel";
 import { preloadEditor } from "./ui/LazyEditor";
@@ -85,7 +87,13 @@ import {
   type Session,
 } from "./session";
 import { useRecovery, recover, writeLocal } from "./recovery";
-function App({ initial }: { initial: Session | null }) {
+function App({
+  initial,
+  titlebar,
+}: {
+  initial: Session | null;
+  titlebar: boolean;
+}) {
   const { project, active, path, saved, answers, session } = useProject();
   const { requests: items, folders } = project;
   const baseline = useMemo(() => savedIndex(saved), [saved]);
@@ -721,7 +729,7 @@ function App({ initial }: { initial: Session | null }) {
         } as React.CSSProperties
       }
     >
-      <header>
+      <header data-tauri-drag-region={titlebar ? "deep" : undefined}>
         <ChevronsRight
           className="app-logo"
           role="img"
@@ -753,6 +761,7 @@ function App({ initial }: { initial: Session | null }) {
         <button title="Settings" aria-pressed={settings} onClick={openSettings}>
           <Settings />
         </button>
+        {titlebar && <WindowControls />}
       </header>
       <VariablesContext.Provider value={values}>
         <div className="shell flex flex-1 min-h-0">
@@ -990,9 +999,10 @@ async function boot() {
   } catch {
     toast.error("Could not read the previous session.");
   }
+  const titlebar = desktop && !(await getCurrentWindow().isDecorated());
   createRoot(document.getElementById("root")!).render(
     <QueryClientProvider client={new QueryClient()}>
-      <App initial={initial} />
+      <App initial={initial} titlebar={titlebar} />
     </QueryClientProvider>,
   );
 }

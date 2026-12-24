@@ -2,6 +2,13 @@
 mod http;
 mod project;
 fn main() {
+    let context = tauri::generate_context!();
+    #[cfg(windows)]
+    let context = {
+        let mut context = context;
+        context.config_mut().app.windows[0].decorations = false;
+        context
+    };
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .manage(project::Directory::default())
@@ -22,6 +29,6 @@ fn main() {
             project::save_session,
             project::restore_session
         ])
-        .run(tauri::generate_context!())
+        .run(context)
         .expect("Just Request");
 }
