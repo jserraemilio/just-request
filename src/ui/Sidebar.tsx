@@ -75,6 +75,8 @@ function Actions({
   );
 }
 export function Sidebar({
+  toolbar,
+  footer,
   side,
   width,
   onResize,
@@ -91,6 +93,8 @@ export function Sidebar({
   manage,
   requestCommands,
 }: {
+  toolbar?: ReactNode;
+  footer?: ReactNode;
   side?: "left" | "right";
   width?: number;
   onResize: (width?: number) => void;
@@ -243,34 +247,36 @@ export function Sidebar({
   const nodes = rows(null, 0, false);
   return (
     <ResizableSidebar side={side} width={width} onResize={onResize}>
-      <div className="project-bar">
-        <Actions
-          title="Project actions"
-          actions={[
-            ["New project", Plus, commands["New project"]],
-            ["Open project", FolderOpen, commands["Open project"]],
-            ["Rename project", Pencil, commands["Rename project"]],
-            ["Save project", Save, commands["Save project"]],
-          ]}
-        >
-          <Layers />
-          <span className="truncate">{project.name}</span>
-          <ChevronDown />
-        </Actions>
-        <button
-          title="Filter requests"
-          aria-pressed={searching}
-          onClick={() => {
-            toggle(!searching);
-            search("");
-          }}
-        >
-          <Search />
-        </button>
-        <button title="New folder" onClick={commands["New folder"]}>
-          <FolderPlus />
-        </button>
-      </div>
+      {toolbar ?? (
+        <div className="project-bar">
+          <Actions
+            title="Project actions"
+            actions={[
+              ["New project", Plus, commands["New project"]],
+              ["Open project", FolderOpen, commands["Open project"]],
+              ["Rename project", Pencil, commands["Rename project"]],
+              ["Save project", Save, commands["Save project"]],
+            ]}
+          >
+            <Layers />
+            <span className="truncate">{project.name}</span>
+            <ChevronDown />
+          </Actions>
+          <button
+            title="Filter requests"
+            aria-pressed={searching}
+            onClick={() => {
+              toggle(!searching);
+              search("");
+            }}
+          >
+            <Search />
+          </button>
+          <button title="New folder" onClick={commands["New folder"]}>
+            <FolderPlus />
+          </button>
+        </div>
+      )}
       {searching && (
         <label className="tree-filter">
           <Search />
@@ -352,10 +358,12 @@ export function Sidebar({
           </ContextMenu.Positioner>
         </ContextMenu.Portal>
       </ContextMenu.Root>
-      <button className="bottom" onClick={commands["Keyboard shortcuts"]}>
-        <Keyboard />
-        Shortcuts
-      </button>
+      {footer ?? (
+        <button className="bottom" onClick={commands["Keyboard shortcuts"]}>
+          <Keyboard />
+          Shortcuts
+        </button>
+      )}
     </ResizableSidebar>
   );
 }

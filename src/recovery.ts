@@ -20,11 +20,12 @@ export function writeLocal(session: Session) {
   localStorage.setItem(key, JSON.stringify(snapshot(session)));
 }
 
-export function useRecovery(state: Session) {
+export function useRecovery(state: Session, enabled = true) {
   const latest = useRef(state);
   const timer = useRef<number | undefined>(undefined);
   const flush = useRef<() => Promise<boolean>>(async () => true);
   useLayoutEffect(() => {
+    if (!enabled) return;
     let pending = Promise.resolve(true);
     let written: Session | undefined;
     function save() {
@@ -81,14 +82,16 @@ export function useRecovery(state: Session) {
       window.removeEventListener("pagehide", save);
       if (off) void off.then((dispose) => dispose());
     };
-  }, []);
+  }, [enabled]);
   useLayoutEffect(() => {
+    if (!enabled) return;
     latest.current = state;
     timer.current ??= window.setTimeout(() => {
       timer.current = undefined;
       void flush.current();
     }, 350);
   }, [
+    enabled,
     state.environment,
     state.project,
     state.saved,

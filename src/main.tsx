@@ -87,14 +87,22 @@ import {
 } from "./session";
 import { useRecovery, recover, writeLocal } from "./recovery";
 function App({
+  lab,
   initial,
   titlebar,
 }: {
+  lab?: typeof import("./prototypes/projects");
   initial: Session | null;
   titlebar: boolean;
 }) {
+  const [design, chooseDesign] = useState(lab?.initial ?? "");
   const { project, active, path, saved, answers, session } = useProject();
   const { requests: items, folders } = project;
+  useEffect(() => {
+    if (lab)
+      document.title =
+        project.name + " · Just Request · Prototype " + design.toUpperCase();
+  }, [lab, project.name, design]);
   const baseline = useMemo(() => savedIndex(saved), [saved]);
   const dirty = useMemo(
     () =>
@@ -147,11 +155,11 @@ function App({
     answer = answers[active];
   const [filter, search] = useState(""),
     [expanded, expand] = useState(initial?.expanded ?? ["Users", "Products"]),
-    [modal, open] = useState(""),
+    [modal, open] = useState(lab?.initialDialog ?? ""),
     [settings, setSettings] = useState(false),
     [raw, toggle] = useState(false);
   const [prefs, savePrefs] = useState<Prefs>(() =>
-    JSON.parse(localStorage.prefs || "{}"),
+    lab ? { studioSplit: true } : JSON.parse(localStorage.prefs || "{}"),
   );
   const [systemLight, followSystem] = useState(
     () => matchMedia("(prefers-color-scheme:light)").matches,
@@ -181,7 +189,7 @@ function App({
     panels,
     expanded,
   };
-  useRecovery(recovery);
+  useRecovery(recovery, !lab);
   const { pane = "Params", view = "Body" } = panels[active] ?? {};
   function updatePanel(id: string, patch: { pane?: string; view?: string }) {
     setPanels((current) => ({
@@ -287,7 +295,7 @@ function App({
   function patch(data: Prefs, reset = false) {
     const next = reset ? {} : { ...prefs, ...data };
     savePrefs(next);
-    localStorage.prefs = JSON.stringify(next);
+    if (!lab) localStorage.prefs = JSON.stringify(next);
   }
   function layout(value: boolean) {
     patch({
@@ -296,6 +304,7 @@ function App({
   }
   function switchUI(next: boolean) {
     variant(next);
+    if (lab) return;
     if (desktop) localStorage.interface = next ? "workbench" : "studio";
     else history.replaceState(null, "", next ? "?ui=workbench" : "?ui=studio");
   }
@@ -452,6 +461,7 @@ function App({
     if (r) void sendRequest(r);
   }
   async function sendRequest(item: Req) {
+    if (lab) return toast("UI prototype · No request sent");
     if (pending.has(item.id))
       return notify("This request is already in progress");
     if (!item.url) return notify("Enter a URL");
@@ -508,10 +518,12 @@ function App({
     try {
       if (!desktop) {
         if (save) {
-          downloadProject(next);
-          writeLocal({ ...recovery, saved: next });
+          if (!lab) {
+            downloadProject(next);
+            writeLocal({ ...recovery, saved: next });
+          }
           set({ saved: next });
-          toast.success(message);
+          toast.success(lab ? "Saved for this preview only" : message);
           return true;
         }
         const imported = await uploadProject();
@@ -657,11 +669,16 @@ function App({
       : {}),
     ...(reopen ? { "Reopen closed tab": reopen } : {}),
     "Manage variables": () => manageVariables(true),
-    "New project": () => manage("New project"),
+    "New project": () => (lab ? lab.launch("new") : manage("New project")),
     "Rename project": () => manage("Rename project"),
     "New folder": () => manage("New folder"),
     ...(r ? requestCommands(r) : {}),
-    "Open project": () => projectFile(),
+    "Open project": () =>
+      lab
+        ? requestAnimationFrame(() =>
+            document.querySelector<HTMLButtonElement>(".lab-trigger")?.click(),
+          )
+        : projectFile(),
     "Save project": () => projectFile("all"),
     ...(r ? { "Save request": () => projectFile("request") } : {}),
     "Toggle sidebar": toggleSidebar,
@@ -724,15 +741,23 @@ function App({
           role="img"
           aria-label="Just Request"
         />
-        <button
-          aria-label="Search or run a command…"
-          className="palette"
-          onClick={() => open("Commands")}
-        >
-          <Search />
-          <span>Search or run a command…</span>
-          <kbd>Ctrl K</kbd>
-        </button>
+        {lab ? (
+          <lab.Selector
+            name={project.name}
+            commands={commands}
+            variant={design}
+          />
+        ) : (
+          <button
+            aria-label="Search or run a command…"
+            className="palette"
+            onClick={() => open("Commands")}
+          >
+            <Search />
+            <span>Search or run a command…</span>
+            <kbd>Ctrl K</kbd>
+          </button>
+        )}
         <div className="flex-1" />
         <EnvironmentPicker
           bindings={project.bindings}
@@ -763,6 +788,20 @@ function App({
           )}
           {(!hidden || mobileMenu) && (
             <Sidebar
+              toolbar={
+                lab && (
+                  <lab.Tools
+                    variant={design}
+                    commands={commands}
+                    filter={filter}
+                    search={search}
+                    collapse={() => expand([])}
+                  />
+                )
+              }
+              footer={
+                lab && <lab.Switcher variant={design} choose={chooseDesign} />
+              }
               side={prefs.sidebar}
               width={prefs.sidebarWidth}
               onResize={(sidebarWidth) => patch({ sidebarWidth })}
@@ -790,7 +829,14 @@ function App({
                 <PanelsTopLeft />
                 <b>No open tabs</b>
                 <span>
-                  Choose a request from the sidebar or press <kbd>Ctrl K</kbd>.
+                  Choose a request from the sidebar
+                  {!lab && (
+                    <>
+                      {" "}
+                      or press <kbd>Ctrl K</kbd>
+                    </>
+                  )}
+                  .
                 </span>
                 {reopen && (
                   <button className="primary" onClick={reopen}>
@@ -977,9 +1023,17 @@ function App({
   );
 }
 async function boot() {
+  const lab =
+    (import.meta.env.MODE === "pages" || import.meta.env.DEV) &&
+    !desktop &&
+    ["a", "b", "c"].includes(
+      new URLSearchParams(location.search).get("prototype") ?? "",
+    )
+      ? await import("./prototypes/projects")
+      : undefined;
   let initial: Session | null = null;
   try {
-    initial = await recover();
+    if (!lab) initial = await recover();
     if (initial)
       set({
         project: initial.project,
@@ -994,7 +1048,7 @@ async function boot() {
   const titlebar = desktop && !(await getCurrentWindow().isDecorated());
   createRoot(document.getElementById("root")!).render(
     <QueryClientProvider client={new QueryClient()}>
-      <App initial={initial} titlebar={titlebar} />
+      <App lab={lab} initial={initial} titlebar={titlebar} />
     </QueryClientProvider>,
   );
 }
