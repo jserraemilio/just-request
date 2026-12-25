@@ -143,8 +143,8 @@ try {
   }
   assert.equal(await page.evaluate(() => localStorage.length), 0);
   await page.goto(url);
-  await page.locator(".project-bar").waitFor();
-  await page.locator("header .palette").waitFor();
+  await page.locator("header .signature").waitFor();
+  await button("Sidebar actions").waitFor();
 } finally {
   await browser.close();
   server.httpServer.close();

@@ -18,17 +18,32 @@ import { type Bindings, type Variable, variableName } from "../variables";
 import { Button } from "./button";
 import "./variables.css";
 
+function envColor(env: { id: string; name: string }) {
+  if (!env.id) return "var(--muted)";
+  switch (env.name.trim().toLowerCase()) {
+    case "staging":
+    case "stage":
+      return "#eeac48";
+    case "production":
+    case "prod":
+      return "#fa728c";
+    default:
+      return "#41cda0";
+  }
+}
 export function EnvironmentPicker({
   bindings,
   id,
   select,
   manage,
+  shortcut,
   dirty,
 }: {
   bindings?: Bindings;
   id: string;
   select: (id: string) => void;
   manage: () => void;
+  shortcut: boolean;
   dirty: boolean;
 }) {
   const options = [
@@ -38,22 +53,27 @@ export function EnvironmentPicker({
   const active = options.find((e) => e.id === id) ?? options[0];
   return (
     <div className="env-picker">
-      <button
-        aria-label="Manage variables"
-        title={
-          dirty ? "Manage variables (unsaved changes)" : "Manage variables"
-        }
-        onClick={manage}
-      >
-        <Braces />
-        {dirty && <i />}
-      </button>
+      {shortcut && (
+        <button
+          aria-label="Manage variables"
+          title={
+            dirty ? "Manage variables (unsaved changes)" : "Manage variables"
+          }
+          onClick={manage}
+        >
+          <Braces />
+          {dirty && <i />}
+        </button>
+      )}
       <Menu.Root>
         <Menu.Trigger
           aria-label={"Environment: " + active.name}
           title={active.name}
         >
-          <i data-active={!!active.id} />
+          <i
+            data-active={!!active.id}
+            style={{ background: envColor(active) }}
+          />
           <span className="truncate">{active.name}</span>
           <ChevronDown />
         </Menu.Trigger>
@@ -62,6 +82,7 @@ export function EnvironmentPicker({
             <Menu.Popup className="action-menu env-menu">
               {options.map((e) => (
                 <Menu.Item key={e.id} onClick={() => select(e.id)}>
+                  <i className="env-dot" style={{ background: envColor(e) }} />
                   <span className="truncate flex-1">{e.name}</span>
                   {e.id === active.id && <Check />}
                 </Menu.Item>

@@ -61,6 +61,7 @@ export function commitRequests(
 const strings = z.array(z.string());
 const stateSchema = z.object({
   version: z.literal(1),
+  slot: z.string().uuid().optional(),
   environment:z.string().optional(),
   path: z.string(),
   tabs: z.object({
@@ -76,6 +77,7 @@ const stateSchema = z.object({
   ),
 });
 export type Session = {
+  slot?: string;
   project: Project;
   saved: Project | null;
   environment?:string;

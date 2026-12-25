@@ -10,6 +10,7 @@
     "test:ui": "node scripts/test-ui.mjs",
     "test:tabs": "node scripts/test-tabs.mjs",
     "test:window": "node scripts/test-window.mjs",
+    "test:projects": "node scripts/test-projects.mjs",
     "test:prototypes": "node scripts/test-prototypes.mjs",
     "test:design": "node scripts/test-design.mjs",
     "build:pages": "tsc && vite build --mode pages --base /just-request/ --outDir dist-pages"

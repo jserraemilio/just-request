@@ -3,12 +3,28 @@ import { useLayoutEffect, useRef } from "react";
 import { toast } from "sonner";
 import { restore, snapshot, type Session } from "./session";
 
+import { remember, recentProjects } from "./projects";
+import { getCurrentWindow } from "@tauri-apps/api/window";
 const key = "just-request.session.v1";
 const desktop = isTauri();
-export async function recover() {
+export async function recover(slot?: string) {
+  if (!slot) {
+    const label = desktop ? getCurrentWindow().label : "";
+    const requested = desktop
+      ? label.startsWith("project-")
+        ? label.slice(8, 44)
+        : ""
+      : location.hash.match(/^#project=([a-f0-9-]{36})$/)?.[1];
+    const current = !desktop && sessionStorage.getItem("just-request.active");
+    slot =
+      requested ||
+      (current && localStorage.getItem(key + "." + current)
+        ? current
+        : recentProjects()[0]?.slot);
+  }
   const data = desktop
-    ? await invoke("restore_session")
-    : JSON.parse(localStorage.getItem(key) ?? "null");
+    ? await invoke("restore_session", { slot })
+    : JSON.parse(localStorage.getItem(slot ? key + "." + slot : key) ?? "null");
   if (data && typeof data === "object" && "detached" in data)
     toast.warning(
       "Project changed or unavailable. Choose a folder when saving.",
@@ -17,7 +33,11 @@ export async function recover() {
 }
 
 export function writeLocal(session: Session) {
-  localStorage.setItem(key, JSON.stringify(snapshot(session)));
+  localStorage.setItem(
+    session.slot ? key + "." + session.slot : key,
+    JSON.stringify(snapshot(session)),
+  );
+  remember(session);
 }
 
 export function useRecovery(state: Session, enabled = true) {
@@ -44,6 +64,7 @@ export function useRecovery(state: Session, enabled = true) {
         pending = pending
           .then(async () => {
             await invoke("save_session", { data: snapshot(current) });
+            remember(current);
             return true;
           })
           .catch(failed);
@@ -92,6 +113,7 @@ export function useRecovery(state: Session, enabled = true) {
     }, 350);
   }, [
     enabled,
+    state.slot,
     state.environment,
     state.project,
     state.saved,
@@ -100,4 +122,5 @@ export function useRecovery(state: Session, enabled = true) {
     state.expanded,
     state.panels,
   ]);
+  return () => flush.current();
 }

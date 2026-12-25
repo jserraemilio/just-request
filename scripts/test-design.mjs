@@ -25,7 +25,8 @@ const capture = async (name) => {
 try {
   await page.addInitScript(() => {
     if (sessionStorage.resetFixture) {
-      localStorage.removeItem("just-request.session.v1");
+      for (const key of Object.keys(localStorage))
+        if (key.startsWith("just-request.")) localStorage.removeItem(key);
       delete sessionStorage.resetFixture;
     }
   });
@@ -67,7 +68,8 @@ try {
     page.locator("aside").getByRole("button", { name, exact: true }).click();
   const address = page.getByPlaceholder("Enter request URL");
   const current = page.locator('aside .tree [aria-current="true"]');
-  await button("Manage variables").click();
+  await page.locator(".env-picker [aria-haspopup]").click();
+  await page.getByRole("menuitem", { name: "Manage variables" }).click();
   await button("Show values").click();
   await button("New environment").click();
   await page.getByLabel("Environment name").fill("Development");
@@ -110,7 +112,7 @@ try {
   await field.fill("https://edited.dev.example.org");
   await capture("edit-variable");
   assert.equal(await inline.locator('button[type="submit"],p').count(), 0);
-  await page.locator("header .app-logo").click();
+  await page.locator("header").click({ position: { x: 490, y: 12 } });
   await hoverVariable("baseUrl");
   assert.equal(await field.inputValue(), "https://edited.dev.example.org");
   await button("Environment: Development").click();
@@ -133,7 +135,7 @@ try {
   await inline.locator("input").fill("eu-west");
   await inline.getByRole("button", { name: "Project", exact: true }).click();
   await inline.locator("input").fill("eu-central");
-  await page.locator("header .app-logo").click();
+  await page.locator("header").click({ position: { x: 490, y: 12 } });
   await hoverVariable("region");
   assert.equal(await field.inputValue(), "eu-central");
   assert.equal(
@@ -148,7 +150,7 @@ try {
   await inline.getByText("Development").waitFor();
   await address.fill(template + "&empty={{empty}}");
   await inline.locator("input").fill("   ");
-  await page.locator("header .app-logo").click();
+  await page.locator("header").click({ position: { x: 490, y: 12 } });
   await page.locator('mark[data-variable="empty"][data-missing]').waitFor();
   await page.route("**/api/dummyjson", async (route) => {
     const { url } = route.request().postDataJSON();
@@ -759,9 +761,10 @@ try {
     main.x + main.width,
   );
   await button("Left").click();
-  assert.equal((await page.locator("aside").boundingBox()).x, 0);
+  assert.equal((await page.locator("aside").boundingBox()).x, 10);
   await page.keyboard.press("Escape");
-  await button("New folder").click();
+  await button("Sidebar actions").click();
+  await page.getByRole("menuitem", { name: "New folder" }).click();
   await capture("folder");
   await page.getByLabel("Folder name").fill("Payments");
   await button("Create folder").click();

@@ -1,9 +1,13 @@
 use serde_json::{json, Value};
 use std::{fs, io::Write, path::PathBuf, sync::Mutex};
+use tauri::Manager;
 use tauri_plugin_dialog::DialogExt;
 
 #[derive(Default)]
-pub struct Directory(Mutex<std::collections::HashSet<PathBuf>>);
+pub struct Directory {
+    paths: Mutex<std::collections::HashSet<PathBuf>>,
+    windows: Mutex<std::collections::HashMap<String, String>>,
+}
 const FILE: &str = "just-request.json";
 #[tauri::command]
 pub async fn choose(
@@ -27,7 +31,7 @@ pub async fn choose(
         Err(e) => return Err(e.to_string()),
     };
     let data = json!({"path":path,"project":project,"exists":exists});
-    dir.0.lock().unwrap().insert(path);
+    dir.paths.lock().unwrap().insert(path);
     Ok(Some(data))
 }
 
@@ -37,7 +41,7 @@ pub async fn save(
     project: Value,
     dir: tauri::State<'_, Directory>,
 ) -> Result<(), String> {
-    if !dir.0.lock().unwrap().contains(&path) {
+    if !dir.paths.lock().unwrap().contains(&path) {
         return Err("Select the project first".into());
     }
     let target = path.join(FILE);
@@ -53,24 +57,33 @@ pub async fn save(
     Ok(())
 }
 
-fn session_file(app: &tauri::AppHandle) -> Result<PathBuf, String> {
-    use tauri::Manager;
+fn session_file(app: &tauri::AppHandle, slot: Option<&str>) -> Result<PathBuf, String> {
     let folder = app.path().app_local_data_dir().map_err(|e| e.to_string())?;
     fs::create_dir_all(&folder).map_err(|e| e.to_string())?;
-    Ok(folder.join("session-v1.json"))
+    match slot {
+        Some(id) if valid_slot(id) => Ok(folder.join(format!("project-{id}.json"))),
+        Some(_) => Err("Invalid project session".into()),
+        None => Ok(folder.join("session-v1.json")),
+    }
 }
 
 #[tauri::command]
 pub async fn save_session(
     app: tauri::AppHandle,
     dir: tauri::State<'_, Directory>,
+    window: tauri::Window,
     data: Value,
 ) -> Result<(), String> {
     let path = data["path"].as_str().ok_or("Missing project path")?;
-    if !path.is_empty() && !dir.0.lock().unwrap().contains(&PathBuf::from(path)) {
+    if !path.is_empty() && !dir.paths.lock().unwrap().contains(&PathBuf::from(path)) {
         return Err("Select the project first".into());
     }
-    let target = session_file(&app)?;
+    let slot = data["slot"].as_str().ok_or("Missing session ID")?;
+    let target = session_file(&app, Some(slot))?;
+    dir.windows
+        .lock()
+        .unwrap()
+        .insert(window.label().to_string(), slot.to_string());
     let mut file =
         tempfile::NamedTempFile::new_in(target.parent().unwrap()).map_err(|e| e.to_string())?;
     let bytes = serde_json::to_vec(&data).map_err(|e| e.to_string())?;
@@ -83,10 +96,11 @@ pub async fn save_session(
 
 #[tauri::command]
 pub async fn restore_session(
+    slot: Option<String>,
     app: tauri::AppHandle,
     dir: tauri::State<'_, Directory>,
 ) -> Result<Value, String> {
-    let file = session_file(&app)?;
+    let file = session_file(&app, slot.as_deref())?;
     if file.is_symlink() {
         return Err("Refusing symbolic link".into());
     }
@@ -108,11 +122,64 @@ pub async fn restore_session(
                 .and_then(|bytes| serde_json::from_slice::<Value>(&bytes).ok())
         };
         if !target.is_symlink() && disk.as_ref() == Some(&data["saved"]) {
-            dir.0.lock().unwrap().insert(root);
+            dir.paths.lock().unwrap().insert(root);
         } else {
             data["path"] = json!("");
             data["detached"] = json!(true);
         }
     }
     Ok(data)
+}
+
+fn valid_slot(slot: &str) -> bool {
+    slot.len() == 36 && slot.bytes().all(|b| b.is_ascii_hexdigit() || b == b'-')
+}
+
+#[tauri::command]
+pub async fn focus_project(
+    app: tauri::AppHandle,
+    dir: tauri::State<'_, Directory>,
+    slot: String,
+) -> Result<bool, String> {
+    let windows = app.webview_windows();
+    let mut sessions = dir.windows.lock().unwrap();
+    sessions.retain(|label, _| windows.contains_key(label));
+    if let Some(window) = sessions.iter().find_map(|(label, id)| {
+        if id == &slot {
+            windows.get(label)
+        } else {
+            None
+        }
+    }) {
+        window.unminimize().map_err(|e| e.to_string())?;
+        window.set_focus().map_err(|e| e.to_string())?;
+        return Ok(true);
+    }
+    Ok(false)
+}
+
+#[tauri::command]
+pub async fn open_project_window(
+    app: tauri::AppHandle,
+    dir: tauri::State<'_, Directory>,
+    slot: String,
+) -> Result<(), String> {
+    if !valid_slot(&slot) {
+        return Err("Invalid project session".into());
+    }
+    if focus_project(app.clone(), dir.clone(), slot.clone()).await? {
+        return Ok(());
+    }
+    static NEXT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+    let mut config = app.config().app.windows[0].clone();
+    config.label = format!(
+        "project-{}-{}",
+        slot,
+        NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
+    );
+    tauri::WebviewWindowBuilder::from_config(&app, &config)
+        .and_then(|builder| builder.build())
+        .map_err(|e| e.to_string())?;
+    dir.windows.lock().unwrap().insert(config.label, slot);
+    Ok(())
 }

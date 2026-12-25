@@ -16,6 +16,7 @@
   font-size: 12px;
   max-width: 170px;
 }
+.env-dot,
 .env-picker button i {
   width: 7px;
   height: 7px;
@@ -24,15 +25,15 @@
   flex: none;
 }
 .env-picker i[data-active="true"],
-.env-picker button:first-child i {
+.env-picker button:not([aria-haspopup]) i {
   background: var(--accent);
 }
-.env-picker button:first-child i {
+.env-picker button:not([aria-haspopup]) i {
   position: absolute;
   right: 3px;
   top: 3px;
 }
-.app .env-picker button:last-child svg {
+.app .env-picker button[aria-haspopup] svg {
   width: 13px;
 }
 .action-menu.env-menu [role="separator"] {
@@ -190,10 +191,10 @@
   }
 }
 @media (max-width: 720px) {
-  .env-picker button:last-child span {
+  .env-picker button[aria-haspopup] span {
     display: none;
   }
-  .env-picker button:last-child {
+  .env-picker button[aria-haspopup] {
     width: 40px;
     justify-content: center;
   }

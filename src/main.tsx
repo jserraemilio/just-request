@@ -36,7 +36,6 @@ import {
   ChevronsRight,
   RotateCcw,
   PanelsTopLeft,
-  Search,
   Settings,
   Folder,
   PanelLeft,
@@ -68,6 +67,9 @@ import {
 import { RequestPanes } from "./ui/RequestPanes";
 import { WindowControls } from "./ui/WindowControls";
 import { getCurrentWindow } from "@tauri-apps/api/window";
+import { Tools } from "./ui/SidebarTools";
+import { ProjectMenu } from "./ui/ProjectMenu";
+import { recentProjects, openSeparate, type RecentProject } from "./projects";
 import { Sidebar } from "./ui/Sidebar";
 import { RequestPanel } from "./ui/RequestPanel";
 import { preloadEditor } from "./ui/LazyEditor";
@@ -101,7 +103,8 @@ function App({
   const { project, active, path, saved, answers, session } = useProject();
   const { requests: items, folders } = project;
   useEffect(() => {
-    if (lab)
+    if (!lab) document.title = project.name + " · Just Request";
+    else
       document.title =
         project.name + " · Just Request · Prototype " + design.toUpperCase();
   }, [lab, project.name, design]);
@@ -185,7 +188,10 @@ function App({
   const [panels, setPanels] = useState<
     Record<string, { pane?: string; view?: string }>
   >(initial?.panels ?? {});
+  const Toolbar = lab?.Tools ?? Tools;
+  const [slot, setSlot] = useState(() => initial?.slot ?? crypto.randomUUID());
   const recovery = {
+    slot,
     environment,
     project,
     saved,
@@ -194,7 +200,7 @@ function App({
     panels,
     expanded,
   };
-  useRecovery(recovery, !lab);
+  const flush = useRecovery(recovery, !lab);
   const { pane = "Params", view = "Body" } = panels[active] ?? {};
   function updatePanel(id: string, patch: { pane?: string; view?: string }) {
     setPanels((current) => ({
@@ -326,36 +332,53 @@ function App({
     if (text === "Copied" || text === "Project saved") toast.success(text);
     else toast.error(text);
   }
-  function load(next: Project, root = "", dirty = false) {
+  async function switchProject(item: RecentProject, separate = false) {
+    if (saving.current) return;
+    saving.current = true;
+    try {
+      if (separate) return await openSeparate(item.slot);
+      if (!(await flush())) return;
+      if (desktop && (await invoke("focus_project", { slot: item.slot })))
+        return;
+      const previous = await recover(item.slot);
+      if (!previous) throw Error("Project session unavailable");
+      load(previous.project, previous.path, false, previous);
+    } catch (error) {
+      toast.error(String(error));
+    } finally {
+      saving.current = false;
+    }
+  }
+  function load(next: Project, root = "", dirty = false, previous?: Session) {
+    setSlot(previous?.slot ?? crypto.randomUUID());
     pending.forEach((controller) => controller.abort());
     setPending(new Map());
     const first = next.requests[0];
     set({
       project: next,
-      active: first?.id ?? "",
+      active: previous ? (previous.tabs.history[0] ?? "") : (first?.id ?? ""),
       path: root,
-      saved: dirty ? null : next,
+      saved: previous ? previous.saved : dirty ? null : next,
       answers: {},
       session: session + 1,
     });
-    setEnvironment("");
-    setTabs(startSession(first?.id));
-    setPanels({});
+    setEnvironment(previous?.environment ?? "");
+    setTabs(previous?.tabs ?? startSession(first?.id));
+    setPanels(previous?.panels ?? {});
     search("");
     setMobileMenu(false);
     setSettings(false);
     expand(
-      first ? folderTrail(next.folders, first.folderId).map((f) => f.id) : [],
+      previous?.expanded ??
+        (first
+          ? folderTrail(next.folders, first.folderId).map((f) => f.id)
+          : []),
     );
   }
   async function submit(value: string) {
     try {
       if (modal === "New project") {
-        if (
-          changed &&
-          !(await confirm("Discard unsaved changes in this project?"))
-        )
-          return;
+        if (!(await flush())) return;
         load(newProject(value), "", true);
       } else if (modal === "Rename project") {
         edit({ name: value });
@@ -532,11 +555,7 @@ function App({
           return true;
         }
         const imported = await uploadProject();
-        if (
-          imported &&
-          (!changed || (await confirm("Discard unsaved changes?")))
-        )
-          load(imported);
+        if (imported && (await flush())) load(imported);
         return;
       }
       let root = path;
@@ -544,8 +563,14 @@ function App({
         const data = await choose();
         if (!data) return;
         if (!save) {
-          if (!changed || (await confirm("Discard unsaved changes?")))
-            load(data.project, data.path);
+          if (data.path === path || !(await flush())) return;
+          const item = recentProjects().find((p) => p.path === data.path);
+          if (item && (await invoke("focus_project", { slot: item.slot })))
+            return;
+          const previous = item ? await recover(item.slot) : null;
+          if (previous?.path === data.path)
+            load(previous.project, data.path, false, previous);
+          else load(data.project, data.path);
           return;
         }
         root = data.path;
@@ -741,11 +766,13 @@ function App({
       }
     >
       <header data-tauri-drag-region={titlebar ? "deep" : undefined}>
-        <ChevronsRight
-          className="app-logo"
-          role="img"
-          aria-label="Just Request"
-        />
+        {lab && (
+          <ChevronsRight
+            className="app-logo"
+            role="img"
+            aria-label="Just Request"
+          />
+        )}
         {lab ? (
           <lab.Selector
             name={project.name}
@@ -753,18 +780,22 @@ function App({
             variant={design}
           />
         ) : (
-          <button
-            aria-label="Search or run a command…"
-            className="palette"
-            onClick={() => open("Commands")}
-          >
-            <Search />
-            <span>Search or run a command…</span>
-            <kbd>Ctrl K</kbd>
-          </button>
+          <>
+            <ProjectMenu
+              slot={slot}
+              name={project.name}
+              commands={commands}
+              select={switchProject}
+            />
+            <div className="lab-brand signature" data-layout="d">
+              <ChevronsRight className="app-logo" />
+              <span>Just Request</span>
+            </div>
+          </>
         )}
         <div className="flex-1" />
         <EnvironmentPicker
+          shortcut={!!lab && !("initialEnvironment" in lab)}
           bindings={project.bindings}
           id={environment}
           select={setEnvironment}
@@ -794,17 +825,15 @@ function App({
           {(!hidden || mobileMenu) && (
             <Sidebar
               toolbar={
-                lab && (
-                  <lab.Tools
-                    variant={design}
-                    commands={commands}
-                    filter={filter}
-                    search={search}
-                    collapse={() => expand([])}
-                    expandAll={() => expand(folders.map((f) => f.id))}
-                    revealActive={r ? () => reveal(r.folderId) : undefined}
-                  />
-                )
+                <Toolbar
+                  variant={design}
+                  commands={commands}
+                  filter={filter}
+                  search={search}
+                  collapse={() => expand([])}
+                  expandAll={() => expand(folders.map((f) => f.id))}
+                  revealActive={r ? () => reveal(r.folderId) : undefined}
+                />
               }
               footer={
                 lab && <lab.Switcher variant={design} choose={chooseDesign} />

@@ -44,10 +44,10 @@ try {
   for (const width of [800, 950, 1100, 1330]) {
     await page.setViewportSize({ width, height: 640 });
     const bounds = async (selector) => page.locator(selector).boundingBox();
-    const palette = await bounds("header .palette");
+    const palette = await bounds("header .lab-trigger");
     const env = await bounds(".env-picker");
     const close = await bounds('[aria-label="Close window"]');
-    assert.ok(palette.x + palette.width < env.x);
+    assert.ok(palette.x + palette.width <= env.x);
     assert.equal(close.x + close.width, width);
   }
   await page.locator("header").screenshot({ path: "out/titlebar.png" });

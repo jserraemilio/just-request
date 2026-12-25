@@ -9,22 +9,15 @@ import { toast } from "sonner";
 import { Menu } from "@base-ui/react/menu";
 import {
   Copy,
-  ChevronDown,
   Link,
   SendHorizontal,
   PanelTop,
-  FolderOpen,
   FolderPlus,
   FolderInput,
-  Layers,
   Plus,
-  Search,
   Ellipsis,
   Pencil,
   Trash2,
-  Save,
-  X,
-  Keyboard,
   FilePlus2,
 } from "lucide-react";
 import type { Req } from "../model";
@@ -93,7 +86,7 @@ export function Sidebar({
   manage,
   requestCommands,
 }: {
-  toolbar?: ReactNode;
+  toolbar: ReactNode;
   footer?: ReactNode;
   side?: "left" | "right";
   width?: number;
@@ -152,7 +145,7 @@ export function Sidebar({
       ]),
     ];
   }
-  const [searching, toggle] = useState(false);
+
   const query = filter.trim().toLowerCase();
   const levels = treeLevels(project);
   const activeFolder = project.requests.find((r) => r.id === active)?.folderId;
@@ -247,62 +240,7 @@ export function Sidebar({
   const nodes = rows(null, 0, false);
   return (
     <ResizableSidebar side={side} width={width} onResize={onResize}>
-      {toolbar ?? (
-        <div className="project-bar">
-          <Actions
-            title="Project actions"
-            actions={[
-              ["New project", Plus, commands["New project"]],
-              ["Open project", FolderOpen, commands["Open project"]],
-              ["Rename project", Pencil, commands["Rename project"]],
-              ["Save project", Save, commands["Save project"]],
-            ]}
-          >
-            <Layers />
-            <span className="truncate">{project.name}</span>
-            <ChevronDown />
-          </Actions>
-          <button
-            title="Filter requests"
-            aria-pressed={searching}
-            onClick={() => {
-              toggle(!searching);
-              search("");
-            }}
-          >
-            <Search />
-          </button>
-          <button title="New folder" onClick={commands["New folder"]}>
-            <FolderPlus />
-          </button>
-        </div>
-      )}
-      {searching && (
-        <label className="tree-filter">
-          <Search />
-          <input
-            autoFocus
-            placeholder="Filter requests"
-            value={filter}
-            onChange={(e) => search(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Escape") {
-                search("");
-                toggle(false);
-              }
-            }}
-          />
-          <button
-            title="Close filter"
-            onClick={() => {
-              search("");
-              toggle(false);
-            }}
-          >
-            <X />
-          </button>
-        </label>
-      )}
+      {toolbar}
       <ContextMenu.Root
         onOpenChangeComplete={(open) => {
           if (!open) setContext(null);
@@ -358,12 +296,7 @@ export function Sidebar({
           </ContextMenu.Positioner>
         </ContextMenu.Portal>
       </ContextMenu.Root>
-      {footer ?? (
-        <button className="bottom" onClick={commands["Keyboard shortcuts"]}>
-          <Keyboard />
-          Shortcuts
-        </button>
-      )}
+      {footer}
     </ResizableSidebar>
   );
 }

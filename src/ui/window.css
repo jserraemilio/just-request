@@ -1,9 +1,6 @@
-.app header[data-tauri-drag-region] {
+.app header[data-tauri-drag-region]:has(.signature) {
   padding-right: 0;
   user-select: none;
-}
-.app header[data-tauri-drag-region] .palette {
-  left: min(50%, 100% - 570px);
 }
 .app header .window-controls {
   display: flex;

@@ -274,7 +274,7 @@ async function check(width) {
       await checkPanes(page);
       for (const width of [951, 900, 721, 720, 390]) {
         await page.setViewportSize({ width, height: 800 });
-        const search = await page.locator("header .palette").boundingBox();
+        const search = await page.locator("header .lab-trigger").boundingBox();
         const env = await page.locator(".env-picker").boundingBox();
         assert.ok(
           search.x + search.width <= env.x,

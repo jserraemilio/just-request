@@ -25,6 +25,8 @@ fn main() {
             http::send,
             http::cancel,
             project::choose,
+            project::focus_project,
+            project::open_project_window,
             project::save,
             project::save_session,
             project::restore_session
