@@ -1,5 +1,7 @@
 import { overlays } from "./overlays";
 import { useState, useLayoutEffect, useRef } from "react";
+import { toast } from "sonner";
+import { ContextMenu } from "@base-ui/react/context-menu";
 import { Menu } from "@base-ui/react/menu";
 import { AlertDialog } from "@base-ui/react/alert-dialog";
 import { Dialog } from "@base-ui/react/dialog";
@@ -130,7 +132,10 @@ export function VariablesDialog({
         variables: env.variables.map(draftVariable),
       })) ?? [],
   );
-  const [selected, select] = useState(active);
+  const scopes = useRef<HTMLDivElement>(null);
+  const [selected, select] = useState(() =>
+    envs.some((e) => e.id === active) ? active : "",
+  );
   const [creating, setCreating] = useState("");
   const [deleting, setDeleting] = useState<DraftEnvironment | null>(null);
   const [editing, edit] = useState("");
@@ -253,7 +258,16 @@ export function VariablesDialog({
     >
       <Dialog.Portal container={overlays}>
         <Dialog.Backdrop className="backdrop" />
-        <Dialog.Popup className="app-dialog variables-dialog">
+        <Dialog.Popup
+          className="app-dialog variables-dialog"
+          initialFocus={() => {
+            const row = scopes.current?.querySelector<HTMLButtonElement>(
+              'button[aria-pressed="true"]',
+            );
+            row?.scrollIntoView({ block: "nearest", inline: "nearest" });
+            return row;
+          }}
+        >
           <Dialog.Title>
             <Box />
             Manage Environments
@@ -262,49 +276,73 @@ export function VariablesDialog({
             <X />
           </Dialog.Close>
           <div className="variables-main">
-            <div className="scopes">
-              <button aria-pressed={!env} onClick={() => choose("")}>
-                <Layers />
-                Global Variables
-              </button>
-              <div className="scope-heading">
-                Environments
-                {envs.length > 0 && (
-                  <button
-                    title="New environment"
-                    aria-label="New environment"
-                    onClick={add}
-                  >
+            <ContextMenu.Root>
+              <ContextMenu.Trigger
+                ref={scopes}
+                className="scopes"
+                onContextMenu={(event) => {
+                  if (
+                    event.target instanceof Element &&
+                    event.target.closest(
+                      "button, input, .scope-row, .scope-heading",
+                    )
+                  )
+                    event.preventBaseUIHandler();
+                }}
+              >
+                <button aria-pressed={!env} onClick={() => choose("")}>
+                  <Layers />
+                  Global Variables
+                </button>
+                <div className="scope-heading">
+                  Environments
+                  {envs.length > 0 && (
+                    <button
+                      title="New environment"
+                      aria-label="New environment"
+                      onClick={add}
+                    >
+                      <Plus />
+                    </button>
+                  )}
+                </div>
+                <EnvironmentList
+                  suggestedName={editing ? uniqueName("New environment") : ""}
+                  items={envs}
+                  reorder={setEnvs}
+                  selected={selected}
+                  active={current}
+                  editing={editing}
+                  choose={choose}
+                  edit={edit}
+                  finish={finish}
+                  duplicate={duplicate}
+                  remove={setDeleting}
+                  openColor={() => setCreating("")}
+                  changeColor={(id, color) =>
+                    setEnvs((list) =>
+                      list.map((e) => (e.id === id ? { ...e, color } : e)),
+                    )
+                  }
+                />
+                {!envs.length && (
+                  <button onClick={add}>
                     <Plus />
+                    New environment
                   </button>
                 )}
-              </div>
-              <EnvironmentList
-                suggestedName={editing ? uniqueName("New environment") : ""}
-                items={envs}
-                reorder={setEnvs}
-                selected={selected}
-                active={current}
-                editing={editing}
-                choose={choose}
-                edit={edit}
-                finish={finish}
-                duplicate={duplicate}
-                remove={setDeleting}
-                openColor={() => setCreating("")}
-                changeColor={(id, color) =>
-                  setEnvs((list) =>
-                    list.map((e) => (e.id === id ? { ...e, color } : e)),
-                  )
-                }
-              />
-              {!envs.length && (
-                <button onClick={add}>
-                  <Plus />
-                  New environment
-                </button>
-              )}
-            </div>
+              </ContextMenu.Trigger>
+              <ContextMenu.Portal container={overlays}>
+                <ContextMenu.Positioner className="z-50" sideOffset={3}>
+                  <ContextMenu.Popup className="action-menu" finalFocus={false}>
+                    <ContextMenu.Item onClick={add}>
+                      <Plus />
+                      New environment
+                    </ContextMenu.Item>
+                  </ContextMenu.Popup>
+                </ContextMenu.Positioner>
+              </ContextMenu.Portal>
+            </ContextMenu.Root>
             <div className="variables-content" key={selected}>
               {env && creating === env.id && (
                 <EnvironmentColor
@@ -371,7 +409,10 @@ export function VariablesDialog({
                     <AlertDialog.Close>Cancel</AlertDialog.Close>
                     <AlertDialog.Close
                       className="primary"
-                      onClick={() => remove(deleting)}
+                      onClick={() => {
+                        remove(deleting);
+                        toast.success(`Environment “${deleting.name}” deleted`);
+                      }}
                     >
                       Delete
                     </AlertDialog.Close>

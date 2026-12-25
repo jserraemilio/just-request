@@ -138,10 +138,17 @@ try {
   await confirm.getByText("Staging").waitFor();
   await confirm.screenshot({ path: "out/delete-environment.png" });
   await button("Cancel").click();
+  const deleted = page
+    .locator("[data-sonner-toast]")
+    .filter({ hasText: "Environment “Staging” deleted" });
+  assert.equal(await deleted.count(), 0);
   await button("Staging").click({ button: "right" });
   await menu("Delete").click();
   await button("Delete").click();
   await button("Staging").waitFor({ state: "hidden" });
+  await deleted.waitFor();
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: "out/environment-toast.png" });
   await button("Production Active").click({ button: "right" });
   await menu("Change color").click();
   await button("Custom color").click();
@@ -161,6 +168,17 @@ try {
   assert.equal(await gradient(), "none");
   await button("Environment: Production").click();
   await menu("Manage Environments").click();
+  await page.waitForFunction(() =>
+    document.activeElement?.matches(".scope-name[aria-pressed=true]"),
+  );
+  assert.equal(
+    await button("Production Active").getAttribute("aria-pressed"),
+    "true",
+  );
+  assert.equal(
+    await button("Global Variables").getAttribute("aria-pressed"),
+    "false",
+  );
   await button("Production Active").click({ button: "right" });
   await menu("Delete").click();
   await confirm.waitFor();
@@ -175,6 +193,21 @@ try {
   await button("Environment: No environment").waitFor();
   await button("Environment: No environment").click();
   await menu("Manage Environments").click();
+  assert.equal(
+    await button("Global Variables").getAttribute("aria-pressed"),
+    "true",
+  );
+  const blankMenu = async () => {
+    await dialog
+      .locator(".scopes")
+      .click({ button: "right", position: { x: 50, y: 350 } });
+    await menu("New environment").waitFor();
+    assert.equal(await page.getByRole("menuitem").count(), 1);
+    await menu("New environment").click();
+    await input.waitFor();
+  };
+  await blankMenu();
+  await input.press("Escape");
   await page.setViewportSize({ width: 390, height: 700 });
   await button("Change color for Sandbox").click();
   await button("Custom color").click();
@@ -190,6 +223,11 @@ try {
   await button("New environment").waitFor();
   assert.equal(await dialog.locator(".scopes button").count(), 2);
   await dialog.screenshot({ path: "out/empty-environments.png" });
+  await blankMenu();
+  await input.fill("QA");
+  await input.press("Enter");
+  await button("QA").waitFor();
+  await button("Red").click();
 } catch (error) {
   await page.screenshot({ path: "out/color-error.png" });
   throw error;
