@@ -37,10 +37,12 @@ export function useRename(
 }
 
 export function InlineRename({
+  initialText,
   name,
   label,
   finish,
 }: {
+  initialText?: string;
   name: string;
   label: string;
   finish: (value?: string) => void;
@@ -76,7 +78,7 @@ export function InlineRename({
     <input
       ref={ref}
       aria-label={label + " name"}
-      defaultValue={name}
+      defaultValue={initialText ?? name}
       className="inline-rename"
       spellCheck={false}
       onBlur={() => end(false, true)}

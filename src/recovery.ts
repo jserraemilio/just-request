@@ -1,5 +1,7 @@
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { useLayoutEffect, useRef } from "react";
+import { useProject } from "./store";
+import type { Bindings } from "./variables";
 import { toast } from "sonner";
 import { restore, snapshot, type Session } from "./session";
 
@@ -42,6 +44,7 @@ export function writeLocal(session: Session) {
 
 export function useRecovery(state: Session, enabled = true) {
   const latest = useRef(state);
+  const staged = useRef<Bindings | undefined>(undefined);
   const timer = useRef<number | undefined>(undefined);
   const flush = useRef<() => Promise<boolean>>(async () => true);
   useLayoutEffect(() => {
@@ -52,6 +55,9 @@ export function useRecovery(state: Session, enabled = true) {
       const current = latest.current;
       if (written === current) return pending;
       written = current;
+      const bindings = staged.current;
+      const persist = !!bindings && current.project.bindings === bindings;
+      if (persist) staged.current = undefined;
       const failed = () => {
         written = undefined;
         toast.error(
@@ -63,7 +69,33 @@ export function useRecovery(state: Session, enabled = true) {
       if (desktop) {
         pending = pending
           .then(async () => {
-            await invoke("save_session", { data: snapshot(current) });
+            // Serialize project and recovery writes, including the final window close.
+            // Only merge bindings into the last committed version, never into request drafts.
+            let saved = current.saved;
+            if (current.path && useProject.getState().path === current.path) {
+              saved = useProject.getState().saved;
+              if (persist && saved && bindings) {
+                const next = { ...saved, bindings };
+                try {
+                  await invoke("save", {
+                    path: current.path,
+                    project: next,
+                    expected: saved,
+                  });
+                  if (useProject.getState().saved === saved)
+                    useProject.setState({ saved: next });
+                  saved = next;
+                } catch (error) {
+                  toast.error(
+                    "Environments kept in session only. " + String(error),
+                    { id: "environment-write", duration: Infinity },
+                  );
+                }
+              }
+            }
+            await invoke("save_session", {
+              data: snapshot({ ...current, saved }),
+            });
             remember(current);
             return true;
           })
@@ -122,7 +154,12 @@ export function useRecovery(state: Session, enabled = true) {
     state.expanded,
     state.panels,
   ]);
-  return () => flush.current();
+  return {
+    flush: () => flush.current(),
+    stageBindings: (bindings: Bindings) => {
+      staged.current = bindings;
+    },
+  };
 }
 
 export async function launchSession(session: Session) {

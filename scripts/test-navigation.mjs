@@ -67,7 +67,10 @@ try {
   await page
     .locator(".variables-dialog")
     .screenshot({ path: "out/reorder-variables.png" });
-  await button("Apply").click();
+  await page
+    .locator(".variables-dialog")
+    .getByRole("button", { name: "Close", exact: true })
+    .click();
   await button("Environment: No environment").click();
   await page.getByRole("menuitem", { name: "Local", exact: true }).click();
   await page.reload();
@@ -75,12 +78,15 @@ try {
   await menu("Manage Environments").click();
   assert.equal(await page.getByLabel("Variable name 1").inputValue(), "second");
   assert.equal(await page.getByLabel("Variable value 1").inputValue(), "test1");
-  await button("Project").click();
+  await button("Global Variables").click();
   assert.equal(
     await page.getByLabel("Variable name 1").inputValue(),
     "pageSize",
   );
-  await button("Cancel").click();
+  await page
+    .locator(".variables-dialog")
+    .getByRole("button", { name: "Close", exact: true })
+    .click();
 } catch (error) {
   await page.screenshot({ path: "out/nav-error.png" });
   throw error;

@@ -80,7 +80,10 @@ try {
   await page.getByLabel("Variable name 2").fill("userId");
   await page.getByLabel("Variable value 2").fill("42");
   await capture("variables");
-  await button("Apply").click();
+  await page
+    .locator(".variables-dialog")
+    .getByRole("button", { name: "Close", exact: true })
+    .click();
   await button("Environment: No environment").click();
   await page
     .getByRole("menuitem", { name: "Development", exact: true })

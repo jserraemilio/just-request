@@ -257,7 +257,7 @@ function App({
     panels,
     expanded,
   };
-  const flush = useRecovery(recovery, !lab && !blank);
+  const { flush, stageBindings } = useRecovery(recovery, !lab && !blank);
   const { pane = "Params", view = "Body" } = panels[active] ?? {};
   function updatePanel(id: string, patch: { pane?: string; view?: string }) {
     setPanels((current) => ({
@@ -668,6 +668,7 @@ function App({
         )
           return;
       }
+      await flush();
       await invoke("save", { path: root, project: next });
       if (useProject.getState().session !== session) return;
       set({ path: root, saved: next });
@@ -1185,12 +1186,9 @@ function App({
           active={environment}
           close={() => manageVariables(false)}
           apply={(bindings, id) => {
+            stageBindings(bindings);
             edit({ bindings });
             setEnvironment(id);
-            manageVariables(false);
-            toast.success(
-              "Variables applied. Save the project to write changes to disk.",
-            );
           }}
         />
       )}

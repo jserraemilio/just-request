@@ -39,6 +39,7 @@ pub async fn choose(
 pub async fn save(
     path: PathBuf,
     project: Value,
+    expected: Option<Value>,
     dir: tauri::State<'_, Directory>,
 ) -> Result<(), String> {
     if !dir.paths.lock().unwrap().contains(&path) {
@@ -47,6 +48,13 @@ pub async fn save(
     let target = path.join(FILE);
     if target.is_symlink() {
         return Err("Refusing symbolic link".into());
+    }
+    if let Some(expected) = expected {
+        let bytes = fs::read(&target).map_err(|e| e.to_string())?;
+        let disk: Value = serde_json::from_slice(&bytes).map_err(|e| e.to_string())?;
+        if disk != expected {
+            return Err("Project changed outside Just Request".into());
+        }
     }
     let mut file = tempfile::NamedTempFile::new_in(&path).map_err(|e| e.to_string())?;
     serde_json::to_writer_pretty(&mut file, &project).map_err(|e| e.to_string())?;

@@ -28,7 +28,11 @@ try {
         currentWindow: { label: sessionStorage.windowLabel ?? "main" },
       },
       transformCallback: () => 1,
-      async invoke(cmd) {
+      async invoke(cmd, args) {
+        if (cmd === "choose") return { path: "C:/Projects/API", exists: false };
+        if (cmd === "save") window.latestSave = args;
+        if (cmd === "save_session") window.latestSession = args.data;
+
         window.calls.push(cmd);
         if (cmd === "plugin:window|is_decorated") return false;
         if (cmd === "plugin:window|is_maximized") return maximized;
@@ -66,6 +70,33 @@ try {
       (x) => "plugin:window|" + x,
     ),
   );
+  await page.keyboard.press("Control+Shift+s");
+  await page.waitForFunction(() => window.latestSave?.project);
+  const original = await page.evaluate(
+    () => window.latestSave.project.requests,
+  );
+  await page
+    .getByPlaceholder("Enter request URL")
+    .fill("https://pending.test/");
+  await page.locator(".env-picker [aria-haspopup]").click();
+  await page.getByLabel("Variable value 1").fill("automatic");
+  await page.waitForFunction(
+    () =>
+      window.latestSave.project.bindings.variables[0].value === "automatic" &&
+      window.latestSession.saved.bindings.variables[0].value === "automatic",
+  );
+  assert.deepEqual(
+    await page.evaluate(() => window.latestSave.project.requests),
+    original,
+  );
+  assert.ok(
+    await page.evaluate(() =>
+      window.latestSession.project.requests.some(
+        (r) => r.url === "https://pending.test/",
+      ),
+    ),
+  );
+  await page.keyboard.press("Escape");
   await page.evaluate(() => {
     sessionStorage.windowLabel = "project-blank-startup";
     localStorage.clear();
