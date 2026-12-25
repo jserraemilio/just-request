@@ -388,6 +388,20 @@ function App({
     setSettings((v) => !v);
     setMobileMenu(false);
   };
+  function revealRequest(item: Req) {
+    setSettings(false);
+    if (innerWidth <= 720) setMobileMenu(true);
+    else if (hidden) patch({ hidden: false });
+    search("");
+    reveal(item.folderId);
+    requestAnimationFrame(() => {
+      const row = document.querySelector<HTMLButtonElement>(
+        '.tree [data-request-id="' + CSS.escape(item.id) + '"] .item',
+      );
+      row?.focus({ preventScroll: true });
+      row?.scrollIntoView({ block: "nearest" });
+    });
+  }
   function toggleSidebar() {
     if (innerWidth <= 720) setMobileMenu(!mobileMenu);
     else patch({ hidden: !hidden });
@@ -861,6 +875,7 @@ function App({
     );
   const strip = (
     <RequestTabs
+      reveal={revealRequest}
       visible={visible}
       dirty={dirty}
       pinned={tabs.pinned}
@@ -970,7 +985,7 @@ function App({
                     search={search}
                     collapse={() => expand([])}
                     expandAll={() => expand(folders.map((f) => f.id))}
-                    revealActive={r ? () => reveal(r.folderId) : undefined}
+                    revealActive={r ? () => revealRequest(r) : undefined}
                   />
                 }
                 footer={

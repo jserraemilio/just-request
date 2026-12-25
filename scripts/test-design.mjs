@@ -69,7 +69,7 @@ try {
   const address = page.getByPlaceholder("Enter request URL");
   const current = page.locator('aside .tree [aria-current="true"]');
   await page.locator(".env-picker [aria-haspopup]").click();
-  await page.getByRole("menuitem", { name: "Manage variables" }).click();
+  await page.getByRole("dialog", { name: "Variables" }).waitFor();
   await button("Show values").click();
   await button("New environment").click();
   await page.getByLabel("Environment name").fill("Development");

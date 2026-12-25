@@ -31,17 +31,6 @@ export function Tools({
     search("");
     action();
   }
-  function locate() {
-    if (!revealActive) return;
-    run(revealActive);
-    requestAnimationFrame(() => {
-      const row = document.querySelector<HTMLButtonElement>(
-        ".tree .item[aria-current]",
-      );
-      row?.focus({ preventScroll: true });
-      row?.scrollIntoView({ block: "nearest" });
-    });
-  }
   return (
     <div className="lab-tools lab-filter">
       <label>
@@ -84,7 +73,7 @@ export function Tools({
                 <ChevronsDownUp />
                 Collapse all folders
               </Menu.Item>
-              <Menu.Item disabled={!revealActive} onClick={locate}>
+              <Menu.Item disabled={!revealActive} onClick={revealActive}>
                 <LocateFixed />
                 Reveal active request
               </Menu.Item>

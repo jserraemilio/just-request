@@ -3,6 +3,7 @@ import { overlays } from "./overlays";
 import { ContextMenu } from "@base-ui/react/context-menu";
 import type { CloseScope } from "../recent";
 import {
+  LocateFixed,
   ChevronLeft,
   ChevronRight,
   Plus,
@@ -139,16 +140,55 @@ export function RequestTabs({
   pinned,
   pin,
   reopen,
+  reveal,
   ...props
 }: StripProps & {
   pinned: number;
   pin: (id: string) => void;
   reopen?: () => void;
+  reveal: (item: Req) => void;
 }) {
   const { active, visible, close, reorder } = props;
   const ids = visible.map((r) => r.id);
   const [target, setTarget] = useState<string | null>(null);
   const index = target === null ? -1 : ids.indexOf(target);
+  const toolbar = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const row = toolbar.current!;
+    function wheel(event: WheelEvent) {
+      if (
+        event.ctrlKey ||
+        event.metaKey ||
+        !event.deltaY ||
+        Math.abs(event.deltaX) > Math.abs(event.deltaY)
+      )
+        return;
+      const underPointer =
+        event.target instanceof Element
+          ? event.target
+              .closest(".tab-row")
+              ?.querySelector<HTMLElement>(".tab-viewport")
+          : null;
+      // A short pinned strip should not block scrolling the other tabs.
+      const pane =
+        underPointer && underPointer.scrollWidth > underPointer.clientWidth
+          ? underPointer
+          : Array.from(row.querySelectorAll<HTMLElement>(".tab-viewport"))
+              .reverse()
+              .find((el) => el.scrollWidth > el.clientWidth);
+      if (!pane) return;
+      event.preventDefault();
+      const unit =
+        event.deltaMode === WheelEvent.DOM_DELTA_LINE
+          ? 32
+          : event.deltaMode === WheelEvent.DOM_DELTA_PAGE
+            ? pane.clientWidth
+            : 1;
+      pane.scrollLeft += event.deltaY * unit;
+    }
+    row.addEventListener("wheel", wheel, { passive: false });
+    return () => row.removeEventListener("wheel", wheel);
+  }, []);
   const isPinned = index >= 0 && index < pinned;
   const actions: [CloseScope, string, typeof X, boolean][] = [
     ["one", "Close tab", X, false],
@@ -182,7 +222,7 @@ export function RequestTabs({
         if (!open) setTarget(null);
       }}
     >
-      <ContextMenu.Trigger className="request-toolbar">
+      <ContextMenu.Trigger ref={toolbar} className="request-toolbar">
         <div className="tab-groups" role="group" aria-label="Recent requests">
           {pinned > 0 && (
             <TabStrip
@@ -228,6 +268,16 @@ export function RequestTabs({
             <ContextMenu.Item disabled={!reopen} onClick={reopen}>
               <RotateCcw />
               Reopen closed tab
+            </ContextMenu.Item>
+            <ContextMenu.Separator />
+            <ContextMenu.Item
+              disabled={index < 0}
+              onClick={() => {
+                if (index >= 0) reveal(visible[index]);
+              }}
+            >
+              <LocateFixed />
+              Reveal in sidebar
             </ContextMenu.Item>
           </ContextMenu.Popup>
         </ContextMenu.Positioner>

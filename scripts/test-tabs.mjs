@@ -83,6 +83,25 @@ try {
   await strip.getByLabel("Scroll tabs left").waitFor();
   await strip.getByLabel("Scroll tabs right").waitFor({ state: "hidden" });
   await checkAddButton();
+  const scroller = strip.locator(".tab-viewport").last();
+  const start = await scroller.evaluate((el) => el.scrollLeft);
+  assert.ok(start > 0);
+  await strip.locator(".current").hover();
+  await page.mouse.wheel(0, -120);
+  await page.waitForFunction(
+    (before) =>
+      document.querySelector(".tab-row:last-child .tab-viewport").scrollLeft <
+      before,
+    start,
+  );
+  await strip.locator("[data-pinned]").hover();
+  await page.mouse.wheel(0, 120);
+  await page.waitForFunction(
+    (before) =>
+      document.querySelector(".tab-row:last-child .tab-viewport").scrollLeft >=
+      before,
+    start,
+  );
 } finally {
   await browser.close();
   server.httpServer.close();

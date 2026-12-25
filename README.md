@@ -30,7 +30,9 @@ Para compilar el binario local sin instalador, ejecuta `npm run tauri build -- -
 
 ## Variables y entornos
 
-Selecciona Manage variables en el menú de entorno o busca `Manage variables` con Ctrl+K. En Project crea las variables comunes. En Environments usa + para crear un entorno, por ejemplo Development. Pulsa Override para sustituir un valor heredado o añade una variable exclusiva del entorno. Set active selecciona el entorno al aplicar los cambios. También puedes cambiarlo desde la cabecera. No environment deja solo los valores del proyecto.
+Si el proyecto aún no tiene entornos, pulsa el selector de entorno para abrir el gestor directamente. Si ya hay entornos, selecciona Manage variables en el menú de entorno o busca `Manage variables` con Ctrl+K. En Project crea las variables comunes. En Environments usa + para crear un entorno, por ejemplo Development. Pulsa Override para sustituir un valor heredado o añade una variable exclusiva del entorno. Set active selecciona el entorno al aplicar los cambios. También puedes cambiarlo desde la cabecera. No environment deja solo los valores del proyecto.
+
+Arrastra el tirador izquierdo de cada variable para cambiar el orden y pulsa Apply para guardarlo. Las variables heredadas se ordenan desde Project.
 
 Escribe `{{` en la URL, los parámetros, las cabeceras, el token o el body para ver sugerencias. Por ejemplo, `{{baseUrl}}/users/{{userId}}?limit={{pageSize}}`. Los nombres distinguen mayúsculas y minúsculas. Cada valor se sustituye una sola vez al enviar. Las variables ausentes bloquean el envío. Los valores de query se codifican y los textos dentro de cadenas JSON se escapan.
 
@@ -83,6 +85,8 @@ En la demo, añade `?ui=studio` o `?ui=workbench` a la URL. En ambas versiones, 
 Usa `Pin tab` y `Unpin tab` para fijar y desfijar pestañas. Las fijadas permanecen a la izquierda y solo se cierran individualmente. Al hacer clic derecho en el espacio libre de la fila, el menú actúa sobre la pestaña activa.
 
 En escritorio, Ctrl+T crea una petición y enfoca la URL, Ctrl+W cierra la pestaña activa y Ctrl+Mayús+T recupera la última cerrada. Puedes repetirlo para recuperar más. Ctrl+L selecciona la URL. Ctrl+1 a Ctrl+8 saltan a la posición indicada y Ctrl+9 a la última, contando las fijadas. En la web, el navegador puede reservar estos atajos. Usa la paleta con Ctrl+K.
+
+Usa la rueda del ratón sobre la barra para desplazarte entre pestañas. Con clic derecho en una pestaña, `Reveal in sidebar` limpia el filtro y abre las carpetas necesarias para enfocar la petición sin cambiar de pestaña.
 
 Puedes abrir tantas pestañas como necesites. Mantienen su orden y aparecen flechas en los extremos cuando hay pestañas fuera de la vista. Al cerrar una o más pestañas con cambios, un único aviso permite guardar las peticiones afectadas, descartar sus cambios o cancelar el cierre completo. Descartar elimina los borradores nuevos y restaura la última versión de las peticiones ya guardadas. Cerrar la aplicación conserva la sesión. Guarda con Ctrl+S para escribirlos en disco. Usa Ctrl+Tab en escritorio o busca `Previous request` desde Ctrl+K para alternar entre las dos últimas. Haz clic derecho sobre una pestaña para cerrarla, cerrar las demás, las de un lado o todas. El cierre respeta el orden visual. Usa `Reopen closed tab` desde el menú, la paleta o la vista vacía para recuperar la última pestaña cerrada. Un doble clic sobre el nombre permite renombrar la petición.
 

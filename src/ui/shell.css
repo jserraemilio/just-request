@@ -1298,7 +1298,7 @@ aside > .resize-handle {
 .app .tree .folder-row:has(> .groupRow[aria-current]) {
   background: color-mix(in srgb, var(--accent) 11%, transparent);
 }
-.app .tree .item[aria-current]:focus,
+.app .tree .item:focus,
 .app .tree .folder-row:has(> .groupRow[aria-current]:focus) {
   background: color-mix(in srgb, var(--accent) 24%, transparent);
 }

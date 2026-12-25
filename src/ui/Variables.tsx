@@ -11,10 +11,13 @@ import {
   X,
   Layers,
   CircleDot,
-  Eye,
-  EyeOff,
 } from "lucide-react";
 import { type Bindings, type Variable, variableName } from "../variables";
+import {
+  VariableTable,
+  draftVariable,
+  type DraftVariable,
+} from "./VariableTable";
 import { Button } from "./button";
 import "./variables.css";
 
@@ -65,42 +68,59 @@ export function EnvironmentPicker({
           {dirty && <i />}
         </button>
       )}
-      <Menu.Root>
-        <Menu.Trigger
-          aria-label={"Environment: " + active.name}
-          title={active.name}
+      {options.length === 1 ? (
+        <button
+          aria-haspopup="dialog"
+          aria-label="Environment: No environment"
+          title="Manage variables"
+          onClick={manage}
         >
-          <i
-            data-active={!!active.id}
-            style={{ background: envColor(active) }}
-          />
-          <span className="truncate">{active.name}</span>
-          <ChevronDown />
-        </Menu.Trigger>
-        <Menu.Portal container={overlays}>
-          <Menu.Positioner align="end" sideOffset={6} className="z-50">
-            <Menu.Popup className="action-menu env-menu">
-              {options.map((e) => (
-                <Menu.Item key={e.id} onClick={() => select(e.id)}>
-                  <i className="env-dot" style={{ background: envColor(e) }} />
-                  <span className="truncate flex-1">{e.name}</span>
-                  {e.id === active.id && <Check />}
+          <i data-active="false" />
+          <span className="truncate">No environment</span>
+        </button>
+      ) : (
+        <Menu.Root>
+          <Menu.Trigger
+            aria-label={"Environment: " + active.name}
+            title={active.name}
+          >
+            <i
+              data-active={!!active.id}
+              style={{ background: envColor(active) }}
+            />
+            <span className="truncate">{active.name}</span>
+            <ChevronDown />
+          </Menu.Trigger>
+          <Menu.Portal container={overlays}>
+            <Menu.Positioner align="end" sideOffset={6} className="z-50">
+              <Menu.Popup className="action-menu env-menu">
+                {options.map((e) => (
+                  <Menu.Item key={e.id} onClick={() => select(e.id)}>
+                    <i
+                      className="env-dot"
+                      style={{ background: envColor(e) }}
+                    />
+                    <span className="truncate flex-1">{e.name}</span>
+                    {e.id === active.id && <Check />}
+                  </Menu.Item>
+                ))}
+                <Menu.Separator />
+                <Menu.Item onClick={manage}>
+                  <Braces />
+                  Manage variables
                 </Menu.Item>
-              ))}
-              <Menu.Separator />
-              <Menu.Item onClick={manage}>
-                <Braces />
-                Manage variables
-              </Menu.Item>
-            </Menu.Popup>
-          </Menu.Positioner>
-        </Menu.Portal>
-      </Menu.Root>
+              </Menu.Popup>
+            </Menu.Positioner>
+          </Menu.Portal>
+        </Menu.Root>
+      )}
     </div>
   );
 }
 
-const blank = () => ({ name: "", value: "" });
+function serialize(rows: DraftVariable[]): Variable[] {
+  return rows.map(({ name, value }) => ({ name, value }));
+}
 export function VariablesDialog({
   bindings,
   active,
@@ -112,8 +132,16 @@ export function VariablesDialog({
   close: () => void;
   apply: (data: Bindings, id: string) => void;
 }) {
-  const [shared, setShared] = useState(bindings?.variables ?? []);
-  const [envs, setEnvs] = useState(bindings?.environments ?? []);
+  const [shared, setShared] = useState(
+    () => bindings?.variables.map(draftVariable) ?? [],
+  );
+  const [envs, setEnvs] = useState(
+    () =>
+      bindings?.environments.map((env) => ({
+        ...env,
+        variables: env.variables.map(draftVariable),
+      })) ?? [],
+  );
   const [selected, select] = useState(active);
   const [current, activate] = useState(active);
   const [reveal, toggle] = useState(false);
@@ -124,10 +152,10 @@ export function VariablesDialog({
   const inherited = env
     ? shared.filter((v) => v.name && !rows.some((r) => r.name === v.name))
     : [];
-  function patch(data: Partial<Bindings["environments"][number]>) {
+  function patch(data: Partial<(typeof envs)[number]>) {
     setEnvs(envs.map((e) => (e === env ? { ...e, ...data } : e)));
   }
-  function update(variables: Variable[]) {
+  function update(variables: DraftVariable[]) {
     warn("");
     if (env) patch({ variables });
     else setShared(variables);
@@ -170,8 +198,12 @@ export function VariablesDialog({
     }
     apply(
       {
-        variables: shared,
-        environments: envs.map((e) => ({ ...e, name: e.name.trim() })),
+        variables: serialize(shared),
+        environments: envs.map((e) => ({
+          ...e,
+          variables: serialize(e.variables),
+          name: e.name.trim(),
+        })),
       },
       current,
     );
@@ -289,49 +321,13 @@ export function VariablesDialog({
                   ? "Values here override project variables with the same name."
                   : "Available in every environment. Type {{ to insert a variable."}
               </Dialog.Description>
-              <div className="variable-table">
-                <div>
-                  <span>Name</span>
-                  <span>Value</span>
-                  <button
-                    aria-label={reveal ? "Hide values" : "Show values"}
-                    title={reveal ? "Hide values" : "Show values"}
-                    onClick={() => toggle(!reveal)}
-                  >
-                    {reveal ? <EyeOff /> : <Eye />}
-                  </button>
-                </div>
-                {[...rows, blank()].map((v, i) => (
-                  <div key={i}>
-                    {(["name", "value"] as const).map((field) => (
-                      <input
-                        key={field}
-                        aria-label={"Variable " + field + " " + (i + 1)}
-                        placeholder={
-                          field === "name" ? "Add variable" : "Value"
-                        }
-                        spellCheck={false}
-                        autoComplete="off"
-                        className={field === "value" && !reveal ? "masked" : ""}
-                        value={v[field]}
-                        onChange={(e) => {
-                          const next = rows.slice();
-                          next[i] = { ...v, [field]: e.target.value };
-                          update(next);
-                        }}
-                      />
-                    ))}
-                    {i < rows.length && (
-                      <button
-                        aria-label={"Remove variable " + v.name}
-                        onClick={() => update(rows.filter((_, n) => n !== i))}
-                      >
-                        <X />
-                      </button>
-                    )}
-                  </div>
-                ))}
-              </div>
+              <VariableTable
+                key={selected}
+                rows={rows}
+                update={update}
+                reveal={reveal}
+                toggle={toggle}
+              />
               {inherited.length > 0 && (
                 <>
                   <h4>Inherited from project</h4>
@@ -339,7 +335,12 @@ export function VariablesDialog({
                     <div key={i} className="inherited">
                       <code className="truncate">{v.name}</code>
                       <button
-                        onClick={() => update([...rows, { ...v, value: "" }])}
+                        onClick={() =>
+                          update([
+                            ...rows,
+                            draftVariable({ name: v.name, value: "" }),
+                          ])
+                        }
                       >
                         Override
                       </button>
