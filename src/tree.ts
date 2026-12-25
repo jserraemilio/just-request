@@ -87,18 +87,19 @@ export function moveTreeItem(
 }
 
 // An unpositioned folder normally sorts before unpositioned requests. Assign
-// explicit positions only at the root, retaining the current mixed order.
-export function appendRootFolder(project: Project, folders: Folder[]) {
-  const rows = treeLevels(project).get(null) ?? [];
+// explicit positions only to siblings, retaining the current mixed order.
+export function appendFolder(project: Project, folder: Folder) {
+  const folders = putFolder(project.folders, folder);
+  const rows = treeLevels(project).get(folder.parentId) ?? [];
   const positions = new Map(rows.map((row, index) => [row.value, index]));
   return {
     folders: folders.map((f) =>
-      f.parentId === null
+      f.parentId === folder.parentId
         ? { ...f, position: positions.get(f) ?? rows.length }
         : f,
     ),
     requests: project.requests.map((r) =>
-      r.folderId === null ? { ...r, position: positions.get(r) } : r,
+      r.folderId === folder.parentId ? { ...r, position: positions.get(r) } : r,
     ),
   };
 }

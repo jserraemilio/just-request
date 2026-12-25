@@ -44,13 +44,22 @@ export function VariableInput({
     : undefined;
   const selected = options.length ? index % options.length : 0;
   function insert(name: string) {
-    if (!target) return;
-    const before = value.slice(0, target.start) + "{{" + name + "}}";
-    update(before + value.slice(target.end));
+    const field = ref.current;
+    if (!target || !field) return;
+    const token = "{{" + name + "}}";
+    const { start, end } = target;
+    field.focus({ preventScroll: true });
+    // A changed selection ends the previous typing group in WebView2.
+    // insertText goes through the browser's edit history and fires onChange.
+    if (start === end && start > 0) field.setSelectionRange(start - 1, start);
+    field.setSelectionRange(start, end);
+    if (!document.execCommand?.("insertText", false, token)) {
+      update(value.slice(0, start) + token + value.slice(end));
+    }
     move(-1);
-    requestAnimationFrame(() =>
-      ref.current?.setSelectionRange(before.length, before.length),
-    );
+    const caret = start + token.length;
+    field.setSelectionRange(start, caret);
+    field.setSelectionRange(caret, caret);
   }
   return (
     <>
@@ -65,8 +74,12 @@ export function VariableInput({
         aria-activedescendant={options.length ? id + selected : undefined}
         onChange={(e) => {
           const caret = e.target.selectionStart ?? -1;
-          setCursor(caret);
-          if (manual) setManual({ ...manual, end: caret });
+          const type = (e.nativeEvent as InputEvent).inputType;
+          if (type === "historyUndo" || type === "historyRedo") move(-1);
+          else {
+            setCursor(caret);
+            if (manual) setManual({ ...manual, end: caret });
+          }
           highlight(0);
           update(e.target.value);
         }}

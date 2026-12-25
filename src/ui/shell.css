@@ -586,12 +586,11 @@ aside > .resize-handle {
   padding: 0 9px;
   outline: 0;
 }
-.action-menu:not(.tab-menu, .response-menu) [role="menuitem"]:last-child {
+.action-menu [role="menuitem"].destructive {
   color: #f06b7b;
   margin-top: 5px;
 }
-.action-menu:not(.tab-menu, .response-menu)
-  [role="menuitem"]:last-child[data-highlighted] {
+.action-menu [role="menuitem"].destructive[data-highlighted] {
   background: #e3446014;
 }
 .app [data-sonner-toast].notice {
@@ -1329,15 +1328,6 @@ aside > .resize-handle {
 }
 .app .folder-options [data-slot="select-item"] {
   padding-right: 32px;
-}
-.app .project-menu [role="menuitem"]:last-child:not(.destructive) {
-  color: inherit;
-  margin: 0;
-}
-.app
-  .project-menu
-  [role="menuitem"]:last-child:not(.destructive)[data-highlighted] {
-  background: var(--tint);
 }
 .request-tabs > div > button:first-child {
   touch-action: none;

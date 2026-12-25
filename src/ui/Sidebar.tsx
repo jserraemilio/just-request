@@ -3,7 +3,8 @@ import { ResizableSidebar } from "./ResizableSidebar";
 import { overlays } from "./overlays";
 import { treeLevels } from "../tree";
 import { TreeDrag, RequestNode, FolderNode } from "./TreeDrag";
-import { useState, type ReactNode } from "react";
+import { RenameContext } from "./InlineRename";
+import { useContext, useState, type ReactNode } from "react";
 import { ContextMenu } from "@base-ui/react/context-menu";
 import { toast } from "sonner";
 import { Menu } from "@base-ui/react/menu";
@@ -153,6 +154,15 @@ export function Sidebar({
 
   const query = filter.trim().toLowerCase();
   const levels = treeLevels(project);
+  const draft = useContext(RenameContext)?.target;
+  // Draft rows only exist in the rendered tree, never in the saved project.
+  if (draft?.kind === "folder" && draft.createIn !== undefined) {
+    const parentId = draft.createIn;
+    levels.set(parentId, [
+      ...(levels.get(parentId) ?? []),
+      { kind: "folder", value: { id: draft.id, parentId, name: "" } },
+    ]);
+  }
   const activeFolder = project.requests.find((r) => r.id === active)?.folderId;
   // Only the first collapsed ancestor is visible. Filtering expands all branches.
   const currentBranch =
@@ -207,7 +217,7 @@ export function Sidebar({
         key={"folder:" + id}
         folder={folder}
         depth={depth}
-        disabled={!!query}
+        disabled={!!query || !name}
         shown={shown}
         selected={id === currentBranch}
         contextTarget={context?.kind === "folder" && context.id === id}
@@ -286,6 +296,9 @@ export function Sidebar({
               {contextActions().map(([label, Icon, run]) => (
                 <ContextMenu.Item
                   key={label}
+                  className={
+                    label.startsWith("Delete") ? "destructive" : undefined
+                  }
                   onClick={run}
                   data-divider={
                     label.startsWith("Rename") ||

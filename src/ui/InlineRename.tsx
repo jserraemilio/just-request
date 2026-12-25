@@ -2,10 +2,9 @@ import { createContext, useContext, useLayoutEffect, useRef } from "react";
 import { toast } from "sonner";
 import "./rename.css";
 
-export type RenameTarget = {
-  kind: "project" | "request" | "folder" | "tab";
-  id: string;
-};
+export type RenameTarget =
+  | { kind: "project" | "request" | "tab"; id: string }
+  | { kind: "folder"; id: string; createIn?: string | null };
 export const RenameContext = createContext<{
   target: RenameTarget | null;
   finish: (value?: string) => void;

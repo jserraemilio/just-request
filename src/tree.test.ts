@@ -1,11 +1,6 @@
 import { expect, it } from "vitest";
 import { example, readProject } from "./project";
-import {
-  appendRootFolder,
-  treeLevels,
-  moveTreeItem,
-  type TreeItem,
-} from "./tree";
+import { appendFolder, treeLevels, moveTreeItem, type TreeItem } from "./tree";
 const folder = (id: string): TreeItem => ({
   kind: "folder",
   depth: 0,
@@ -168,10 +163,11 @@ it("appends a root folder after unpositioned requests and preserves mixed order"
   const before = treeLevels(project)
     .get(null)!
     .map((r) => r.value.id);
-  const change = appendRootFolder(project, [
-    ...project.folders,
-    { id: "new", name: "New", parentId: null },
-  ]);
+  const change = appendFolder(project, {
+    id: "new",
+    name: "New",
+    parentId: null,
+  });
   expect(
     treeLevels({ ...project, ...change })
       .get(null)

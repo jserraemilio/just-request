@@ -136,7 +136,7 @@ try {
     await page.keyboard.press("Escape");
     await actions("New folder");
     await page.getByLabel("Folder name").fill("Orders");
-    await button("Create folder").click();
+    await page.getByLabel("Folder name").press("Enter");
     await button("Orders").waitFor();
     await actions("New request");
     await page.locator(".current").getByText("Untitled").waitFor();

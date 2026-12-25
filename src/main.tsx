@@ -71,7 +71,7 @@ import { Tools } from "./ui/SidebarTools";
 import { ProjectMenu } from "./ui/ProjectMenu";
 import { recentProjects, openSeparate, type RecentProject } from "./projects";
 import { RenameContext, type RenameTarget } from "./ui/InlineRename";
-import { appendRootFolder } from "./tree";
+import { appendFolder } from "./tree";
 import { Sidebar } from "./ui/Sidebar";
 import { RequestPanel } from "./ui/RequestPanel";
 import { preloadEditor } from "./ui/LazyEditor";
@@ -169,7 +169,16 @@ function App({
     if (renaming && name) {
       const { kind, id } = renaming;
       if (kind === "project") edit({ name });
-      else if (kind === "folder") {
+      else if (kind === "folder" && renaming.createIn !== undefined) {
+        const next = appendFolder(project, {
+          id,
+          name,
+          parentId: renaming.createIn,
+        });
+        edit(next);
+        reveal(id, next.folders);
+        toast.success("Folder created");
+      } else if (kind === "folder") {
         const current = folders.find((f) => f.id === id);
         if (current)
           edit({ folders: putFolder(folders, { ...current, name }) });
@@ -184,6 +193,14 @@ function App({
     setRenaming(null);
   }
   function manage(action: string, id: string | null = null) {
+    if (action === "New folder" || action === "New subfolder") {
+      search("");
+      if (innerWidth <= 720) setMobileMenu(true);
+      else if (hidden) patch({ hidden: false });
+      reveal(id);
+      rename({ kind: "folder", id: crypto.randomUUID(), createIn: id });
+      return;
+    }
     if (action === "Rename folder" && id) {
       rename({ kind: "folder", id });
       return;
@@ -443,21 +460,6 @@ function App({
         if (!(await flush())) return;
         if (newWindow) await launchProject(newProject(value), "", true);
         else load(newProject(value), "", true);
-      } else if (modal === "New folder" || modal === "New subfolder") {
-        const id = crypto.randomUUID();
-        const next = putFolder(folders, { id, name: value, parentId: target });
-        edit(
-          target === null ? appendRootFolder(project, next) : { folders: next },
-        );
-        search("");
-        reveal(id, next);
-        if (target === null)
-          requestAnimationFrame(() =>
-            document
-              .querySelector('[data-folder-id="' + id + '"]')
-              ?.scrollIntoView({ block: "nearest" }),
-          );
-        toast.success("Folder created");
       } else if (folder && modal === "Delete folder") {
         edit({ folders: removeFolder(folders, items, folder.id) });
         toast.success("Folder deleted");

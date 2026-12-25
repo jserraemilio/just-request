@@ -767,13 +767,13 @@ try {
   await page.getByRole("menuitem", { name: "New folder" }).click();
   await capture("folder");
   await page.getByLabel("Folder name").fill("Payments");
-  await button("Create folder").click();
+  await page.getByLabel("Folder name").press("Enter");
   await page.getByText("Folder created").waitFor();
   await capture("toast");
   await button("Folder actions for Payments").click();
   await page.getByRole("menuitem", { name: "New subfolder" }).click();
   await page.getByLabel("Folder name").fill("Refunds");
-  await button("Create folder").click();
+  await page.getByLabel("Folder name").press("Enter");
   await button("New request in Refunds").click();
   await current.click({ button: "right" });
   await capture("actions");

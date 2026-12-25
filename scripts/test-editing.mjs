@@ -88,14 +88,44 @@ try {
       position: { x: 50, y: bounds.height - 15 },
       button: "right",
     });
+    const menu = page.locator(".tree-menu");
+    await menu.waitFor();
+    await page.mouse.move(900, 400);
+    const colors = await menu
+      .getByRole("menuitem")
+      .evaluateAll((rows) => rows.map((r) => getComputedStyle(r).color));
+    assert.equal(colors.length, 2);
+    assert.equal(colors[0], colors[1]);
     await action(label);
   }
   await root("New request");
   await url.fill("https://example.com/new");
   await root("New folder");
-  await page.getByLabel("Folder name").fill("Last");
-  await button("Create folder").click();
+  const draft = aside.getByLabel("Folder name");
+  await draft.waitFor();
+  assert.equal(await draft.inputValue(), "");
+  assert.equal(await page.getByRole("dialog").count(), 0);
+  await draft.press("Escape");
+  await draft.waitFor({ state: "detached" });
+  await root("New folder");
+  await draft.fill("Users");
+  await draft.press("Enter");
+  await page.getByText("A folder with that name already exists here").waitFor();
+  await draft.fill("Last");
+  await page.getByLabel("Folder name").press("Enter");
   await button("Last").waitFor();
+  await right(aside.getByText("Carts", { exact: true }));
+  await action("New subfolder");
+  await draft.waitFor();
+  await page.waitForFunction(() =>
+    document.activeElement.matches(".inline-rename"),
+  );
+  assert.equal(await draft.inputValue(), "");
+  await page.waitForTimeout(200);
+  await aside.screenshot({ path: "out/folder-inline.png" });
+  await page.keyboard.type("Nested");
+  await url.click();
+  await button("Nested").waitFor();
   const file = page.waitForEvent("download");
   await page.keyboard.press("Control+Shift+s");
   const content = await (await file).createReadStream();
@@ -106,6 +136,12 @@ try {
   const folder = data.folders.find((f) => f.name === "Last");
   assert.equal(req.folderId, null);
   assert.equal(folder.parentId, null);
+  const parent = data.folders.find((f) => f.name === "Carts");
+  assert.equal(
+    data.folders.find((f) => f.name === "Nested").parentId,
+    parent.id,
+  );
+  assert.ok(data.folders.every((f) => f.name.trim()));
   assert.ok(folder.position > req.position);
   assert.ok(data.requests.some((r) => r.name === "Detail"));
   assert.equal(await page.locator("[data-dirty=true]").count(), 0);

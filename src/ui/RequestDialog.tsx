@@ -1,13 +1,6 @@
 import { overlays } from "./overlays";
 import { Dialog } from "@base-ui/react/dialog";
-import {
-  FolderPlus,
-  FolderInput,
-  Trash2,
-  ChevronsRight,
-  X,
-  Layers,
-} from "lucide-react";
+import { FolderInput, Trash2, ChevronsRight, X, Layers } from "lucide-react";
 import { useState } from "react";
 import { folderPath, folderTrail, type Project, type Folder } from "../project";
 import type { Req } from "../model";
@@ -36,10 +29,8 @@ type Props = {
 function Form({ modal, folder, r, project, submit }: Props) {
   const move = modal.startsWith("Move"),
     danger = modal.startsWith("Delete");
-  const isFolder = modal.endsWith("folder"),
-    isProject = modal.endsWith("project");
-  const item = isProject ? project : isFolder ? folder : r;
-  const label = isProject ? "Project" : isFolder ? "Folder" : "Request";
+  const isFolder = modal.endsWith("folder");
+  const item = isFolder ? folder : r;
   const [value, setValue] = useState(
     move ? ((isFolder ? folder?.parentId : r?.folderId) ?? "") : "",
   );
@@ -106,24 +97,15 @@ function Form({ modal, folder, r, project, submit }: Props) {
         </>
       ) : (
         <>
-          {modal === "New subfolder" && folder && (
-            <p className="mb-3">{folderPath(project.folders, folder.id)}</p>
-          )}
-          <label htmlFor="request-name">{label} name</label>
+          <label htmlFor="project-name">Project name</label>
           <input
-            id="request-name"
+            id="project-name"
             required
             autoFocus
             value={value}
             onChange={(e) => setValue(e.target.value)}
             onFocus={(e) => e.target.select()}
-            placeholder={
-              isProject
-                ? "e.g. Store API"
-                : isFolder
-                  ? "e.g. Payments"
-                  : "Request name"
-            }
+            placeholder="e.g. Store API"
           />
         </>
       )}
@@ -135,11 +117,7 @@ function Form({ modal, folder, r, project, submit }: Props) {
             className="primary"
             disabled={!move && !danger && !value.trim()}
           >
-            {danger || move
-              ? modal
-              : isProject
-                ? "Create project"
-                : "Create folder"}
+            {danger || move ? modal : "Create project"}
           </Button>
         )}
       </div>
@@ -157,9 +135,7 @@ export function RequestDialog(props: Props) {
       ? FolderInput
       : about
         ? ChevronsRight
-        : modal === "New project"
-          ? Layers
-          : FolderPlus;
+        : Layers;
   return (
     <Dialog.Root
       open={!!modal}
