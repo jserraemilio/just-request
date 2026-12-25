@@ -1263,7 +1263,7 @@ aside > .resize-handle {
 }
 .app .tree .item {
   padding-left: calc(30px + var(--indent));
-  gap: 7px;
+  gap: 5px;
 }
 /* One rail per open branch, including all nested descendants. */
 .tree {
@@ -1303,7 +1303,7 @@ aside > .resize-handle {
 }
 .app .tree .item b {
   text-align: left;
-  width: 46px;
+  width: 30px;
 }
 .app .empty-folder {
   margin-left: calc(23px + var(--indent));

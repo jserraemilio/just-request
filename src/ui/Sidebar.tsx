@@ -1,3 +1,4 @@
+import { sidebarMethod } from "./sidebarMethod";
 import { ResizableSidebar } from "./ResizableSidebar";
 import { overlays } from "./overlays";
 import { treeLevels } from "../tree";
@@ -169,7 +170,10 @@ export function Sidebar({
         const r = entry.value;
         if (
           !matched &&
-          ![r.name, r.method, r.url].join(" ").toLowerCase().includes(query)
+          ![r.name, r.method, sidebarMethod(r.method), r.url]
+            .join(" ")
+            .toLowerCase()
+            .includes(query)
         )
           return null;
         return (

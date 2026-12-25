@@ -1,3 +1,4 @@
+import { sidebarMethod } from "./sidebarMethod";
 import { ChevronRight, Folder as FolderIcon } from "lucide-react";
 import {
   DndContext,
@@ -127,7 +128,7 @@ function Ghost() {
           {item.kind === "folder" ? (
             <FolderIcon />
           ) : (
-            <b className={item.method}>{item.method}</b>
+            <b className={item.method}>{sidebarMethod(item.method)}</b>
           )}
           <span className="truncate">{item.name}</span>
         </div>
@@ -240,12 +241,13 @@ export function RequestNode({
     >
       <button
         {...row.handle}
-        title={r.name + " · " + r.url}
+        aria-label={r.method + " " + r.name}
+        title={r.name + " · " + r.method + " " + r.url}
         aria-current={selected ? "true" : undefined}
         className="item"
         onClick={() => select(r)}
       >
-        <b className={r.method}>{r.method}</b>
+        <b className={r.method}>{sidebarMethod(r.method)}</b>
         <span className="truncate">{r.name}</span>
       </button>
     </div>
