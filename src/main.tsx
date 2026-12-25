@@ -91,7 +91,9 @@ function App({
   initial,
   titlebar,
 }: {
-  lab?: typeof import("./prototypes/projects");
+  lab?:
+    | typeof import("./prototypes/projects")
+    | typeof import("./prototypes/headers");
   initial: Session | null;
   titlebar: boolean;
 }) {
@@ -113,7 +115,10 @@ function App({
       ),
     [items, baseline],
   );
-  const [environment, setEnvironment] = useState(initial?.environment ?? "");
+  const [environment, setEnvironment] = useState(
+    initial?.environment ??
+      (lab && "initialEnvironment" in lab ? lab.initialEnvironment : ""),
+  );
   const [managing, manageVariables] = useState(false);
   const values = useMemo(
     () => valuesFor(project.bindings, environment),
@@ -796,6 +801,8 @@ function App({
                     filter={filter}
                     search={search}
                     collapse={() => expand([])}
+                    expandAll={() => expand(folders.map((f) => f.id))}
+                    revealActive={r ? () => reveal(r.folderId) : undefined}
                   />
                 )
               }
@@ -1023,14 +1030,16 @@ function App({
   );
 }
 async function boot() {
+  const prototype =
+    (import.meta.env.MODE === "pages" || import.meta.env.DEV) && !desktop
+      ? new URLSearchParams(location.search).get("prototype")
+      : null;
   const lab =
-    (import.meta.env.MODE === "pages" || import.meta.env.DEV) &&
-    !desktop &&
-    ["a", "b", "c"].includes(
-      new URLSearchParams(location.search).get("prototype") ?? "",
-    )
-      ? await import("./prototypes/projects")
-      : undefined;
+    prototype && ["d", "e", "f"].includes(prototype)
+      ? await import("./prototypes/headers")
+      : prototype && ["a", "b", "c"].includes(prototype)
+        ? await import("./prototypes/projects")
+        : undefined;
   let initial: Session | null = null;
   try {
     if (!lab) initial = await recover();

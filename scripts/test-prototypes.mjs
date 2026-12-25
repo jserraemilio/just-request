@@ -66,6 +66,67 @@ try {
   await page.keyboard.press("Control+s");
   await page.waitForTimeout(550);
   assert.equal(await page.evaluate(() => localStorage.length), 0);
+  const button = (name) =>
+    page.getByRole("button", { name, exact: true }).first();
+  const actions = async (name) => {
+    await button("Sidebar actions").click();
+    await page.getByRole("menuitem", { name, exact: true }).click();
+  };
+  for (const id of ["d", "e", "f"]) {
+    await page.goto(url + "?prototype=" + id);
+    await page.locator(".lab-brand").waitFor();
+    await page.locator(".view-line").first().waitFor();
+    for (const width of [
+      320, 390, 640, 641, 720, 721, 850, 851, 1024, 1060, 1360,
+    ]) {
+      await page.setViewportSize({ width, height: 810 });
+      const data = await page.locator("header").evaluate((h) => {
+        const rect = (sel) => h.querySelector(sel).getBoundingClientRect();
+        const env = rect(".env-picker"),
+          brand = rect(".lab-brand");
+        return [h.scrollWidth, env.right, brand.left, brand.width];
+      });
+      assert.ok(
+        data[0] <= width && (width <= 640 || data[1] <= data[2]),
+        JSON.stringify([id, width, data]),
+      );
+      if (width > 640)
+        assert.ok(Math.abs(data[2] + data[3] / 2 - width / 2) < 1);
+    }
+    await page.mouse.move(50, 85);
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: "out/header-" + id + ".png" });
+    const input = page.getByPlaceholder("Filter requests");
+    await input.fill("delete");
+    assert.equal(await page.locator("aside .item").count(), 1);
+    await actions("Collapse all folders");
+    assert.equal(await page.locator(".tree .item").count(), 0);
+    await actions("Expand all folders");
+    await button("GET List categories").click();
+    await actions("Collapse all folders");
+    await actions("Reveal active request");
+    await page.locator(".tree .item[aria-current]").waitFor();
+    await button("Environment: Local").click();
+    await page.getByRole("menuitem", { name: "Staging" }).click();
+    await button("Environment: Staging").waitFor();
+    await button("Manage variables").click();
+    await page.locator(".variables-main").waitFor();
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("Control+k");
+    await page.locator(".command-input").waitFor();
+    await page.keyboard.press("Escape");
+    await button("Sidebar actions").click();
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: "out/actions-" + id + ".png" });
+    await page.keyboard.press("Escape");
+    await actions("New folder");
+    await page.getByLabel("Folder name").fill("Orders");
+    await button("Create folder").click();
+    await button("Orders").waitFor();
+    await actions("New request");
+    await page.locator(".current").getByText("Untitled").waitFor();
+  }
+  assert.equal(await page.evaluate(() => localStorage.length), 0);
   await page.goto(url);
   await page.locator(".project-bar").waitFor();
   await page.locator("header .palette").waitFor();
