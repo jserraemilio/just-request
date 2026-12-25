@@ -24,6 +24,9 @@
   letter-spacing: -0.3px;
   white-space: nowrap;
 }
+.lab-brand ~ .env-picker > button:not([aria-haspopup]) {
+  display: none;
+}
 .lab-brand ~ .env-picker {
   order: -1;
   flex-direction: row-reverse;
@@ -33,10 +36,10 @@
 .app header:has(.lab-brand) .lab-trigger {
   order: -2;
 }
-.lab-brand ~ .env-picker button:last-child {
+.lab-brand ~ .env-picker button[aria-haspopup="menu"] {
   max-width: min(17vw, 160px);
 }
-.lab-brand ~ .env-picker button:last-child i[data-active="true"] {
+.lab-brand ~ .env-picker button[aria-haspopup="menu"] i[data-active="true"] {
   background: var(--lab-env);
 }
 .lab-brand ~ .env-picker:has([title="Staging"]) {
@@ -62,7 +65,11 @@
   display: none;
 }
 .app header:has([data-layout="f"]) .lab-trigger,
-.app header .lab-brand[data-layout="f"] ~ .env-picker button:last-child {
+.app
+  header
+  .lab-brand[data-layout="f"]
+  ~ .env-picker
+  button[aria-haspopup="menu"] {
   height: 23px;
   border-radius: 7px;
   background: var(--bg);
@@ -72,7 +79,7 @@
   header
   .lab-brand[data-layout="f"]
   ~ .env-picker
-  button:last-child:has([data-active="true"]) {
+  button[aria-haspopup="menu"]:has([data-active="true"]) {
   background: color-mix(in srgb, var(--lab-env) 9%, transparent);
   border-color: color-mix(in srgb, var(--lab-env) 22%, transparent);
   color: color-mix(in srgb, var(--lab-env) 55%, var(--text));
@@ -109,7 +116,7 @@
   .app header:has(.lab-brand) .lab-trigger {
     max-width: 19vw;
   }
-  .lab-brand ~ .env-picker button:last-child {
+  .lab-brand ~ .env-picker button[aria-haspopup="menu"] {
     max-width: 14vw;
   }
 }
@@ -137,6 +144,16 @@
     margin: 0;
   }
   .lab-brand ~ .env-picker::after {
+    display: none;
+  }
+}
+
+@media (max-width: 720px) {
+  .lab-brand ~ .env-picker button[aria-haspopup="menu"] {
+    width: 40px;
+    justify-content: center;
+  }
+  .lab-brand ~ .env-picker button[aria-haspopup="menu"] span {
     display: none;
   }
 }

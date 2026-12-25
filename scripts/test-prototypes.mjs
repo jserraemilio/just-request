@@ -106,10 +106,25 @@ try {
     await actions("Collapse all folders");
     await actions("Reveal active request");
     await page.locator(".tree .item[aria-current]").waitFor();
-    await button("Environment: Local").click();
-    await page.getByRole("menuitem", { name: "Staging" }).click();
-    await button("Environment: Staging").waitFor();
-    await button("Manage variables").click();
+    assert.equal(await button("Manage variables").count(), 0);
+    for (const [name, expected, next] of [
+      ["Local", "rgb(65, 205, 160)", "Staging"],
+      ["Staging", "rgb(238, 172, 72)", "Production"],
+      ["Production", "rgb(250, 114, 140)", "Manage variables"],
+    ]) {
+      const trigger = button("Environment: " + name);
+      const color = () =>
+        trigger
+          .locator("i")
+          .evaluate((el) => getComputedStyle(el).backgroundColor);
+      await trigger.waitFor();
+      assert.equal(await color(), expected);
+      await trigger.click();
+      const item = page.getByRole("menuitem", { name: next, exact: true });
+      await item.waitFor();
+      assert.equal(await color(), expected);
+      await item.click();
+    }
     await page.locator(".variables-main").waitFor();
     await page.keyboard.press("Escape");
     await page.keyboard.press("Control+k");
