@@ -70,3 +70,21 @@
   overflow: auto;
   max-height: 50vh;
 }
+.app .project-choice p {
+  overflow-wrap: anywhere;
+  margin: 12px 0;
+}
+.app .project-choice .setting-row {
+  justify-content: space-between;
+  font-size: 12px;
+}
+.app .project-choice .dialog-actions button {
+  padding-inline: 10px;
+}
+.app .window-choice button {
+  white-space: normal;
+  line-height: 1.15;
+  height: auto;
+  min-height: 36px;
+  padding: 4px;
+}

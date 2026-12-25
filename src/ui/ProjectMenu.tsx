@@ -12,6 +12,9 @@ import {
   AppWindow,
   Ellipsis,
 } from "lucide-react";
+import { Button } from "./button";
+import { ToggleSetting } from "./EditorSettings";
+import type { Prefs } from "./Preferences";
 import { overlays } from "./overlays";
 import { recentProjects, type RecentProject } from "../projects";
 import "./projectLayout.css";
@@ -21,11 +24,15 @@ export function ProjectMenu({
   slot,
   name,
   commands,
+  preference = "ask",
+  rememberChoice,
   select,
 }: {
   slot: string;
   name: string;
   commands: Record<string, () => void>;
+  preference?: Prefs["projectWindow"];
+  rememberChoice: (choice: "same" | "new") => void;
   select: (project: RecentProject, separate: boolean) => void;
 }) {
   const [items, setItems] = useState<RecentProject[]>([]);
@@ -34,11 +41,25 @@ export function ProjectMenu({
   const matches = items.filter((p) =>
     (p.name + " " + p.path).toLowerCase().includes(query.trim().toLowerCase()),
   );
+  const [pending, ask] = useState<RecentProject | null>(null);
+  const [remember, setRemember] = useState(false);
+  function openRecent(project: RecentProject, separate = false) {
+    setMore(false);
+    if (!separate && preference === "ask") {
+      setRemember(false);
+      ask(project);
+    } else select(project, separate || preference === "new");
+  }
+  function choose(separate: boolean) {
+    if (!pending) return;
+    if (remember) rememberChoice(separate ? "new" : "same");
+    ask(null);
+    select(pending, separate);
+  }
   function row(p: RecentProject, full = false) {
     const Item = full ? "button" : Menu.Item;
     function run(separate: boolean) {
-      setMore(false);
-      select(p, separate);
+      openRecent(p, separate);
     }
     const label = "Open " + p.name + " in new window";
     return (
@@ -130,8 +151,7 @@ export function ProjectMenu({
                 onChange={(e) => search(e.target.value)}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" && matches.length) {
-                    setMore(false);
-                    select(matches[0], false);
+                    openRecent(matches[0]);
                   }
                 }}
               />
@@ -143,6 +163,41 @@ export function ProjectMenu({
           </Dialog.Popup>
         </Dialog.Portal>
       </Dialog.Root>
+      {pending && (
+        <Dialog.Root
+          open
+          onOpenChange={(open) => {
+            if (!open) ask(null);
+          }}
+        >
+          <Dialog.Portal container={overlays}>
+            <Dialog.Backdrop className="backdrop" />
+            <Dialog.Popup className="app-dialog project-choice">
+              <Dialog.Title>Open project</Dialog.Title>
+              <Dialog.Close className="dialog-close" aria-label="Close">
+                <X />
+              </Dialog.Close>
+              <Dialog.Description>
+                Where would you like to open <b>{pending.name}</b>?
+              </Dialog.Description>
+              <ToggleSetting
+                label="Remember my choice"
+                checked={remember}
+                change={setRemember}
+              />
+              <div className="dialog-actions">
+                <button onClick={() => choose(true)}>
+                  <AppWindow />
+                  New window
+                </button>
+                <Button className="primary" onClick={() => choose(false)}>
+                  This window
+                </Button>
+              </div>
+            </Dialog.Popup>
+          </Dialog.Portal>
+        </Dialog.Root>
+      )}
     </>
   );
 }

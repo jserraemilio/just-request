@@ -303,6 +303,14 @@ function App({
     : split
       ? "studioWidth"
       : "studioHeight";
+  useEffect(() => {
+    if (lab) return;
+    const sync = (e: StorageEvent) => {
+      if (e.key === "prefs") savePrefs(JSON.parse(e.newValue ?? "{}"));
+    };
+    window.addEventListener("storage", sync);
+    return () => window.removeEventListener("storage", sync);
+  }, [lab]);
   function patch(data: Prefs, reset = false) {
     const next = reset ? {} : { ...prefs, ...data };
     savePrefs(next);
@@ -785,6 +793,8 @@ function App({
               slot={slot}
               name={project.name}
               commands={commands}
+              preference={prefs.projectWindow}
+              rememberChoice={(projectWindow) => patch({ projectWindow })}
               select={switchProject}
             />
             <div className="lab-brand signature" data-layout="d">

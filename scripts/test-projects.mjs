@@ -38,11 +38,16 @@ try {
     await page.locator(".lab-trigger", { hasText: name }).waitFor();
   }
   await projects.click();
+  await page.locator(".recent-row").first().waitFor();
   assert.equal(await page.locator(".recent-row").count(), 5);
   await action("More…");
   const find = page.getByPlaceholder("Find by name or path");
   await find.fill(original);
   await find.press("Enter");
+  await page
+    .locator(".project-choice")
+    .screenshot({ path: "out/project-choice.png" });
+  await page.getByRole("button", { name: "This window" }).click();
   await url.waitFor();
   assert.equal(await url.inputValue(), draft);
   await page.reload();
@@ -63,7 +68,30 @@ try {
   assert.equal(await url.inputValue(), draft);
   await projects.click();
   await action("Identity");
+  await page.getByRole("switch", { name: "Remember my choice" }).click();
+  await page.getByRole("button", { name: "This window" }).click();
   await page.locator(".lab-trigger", { hasText: "Identity" }).waitFor();
+  await page.reload();
+  await projects.click();
+  await action(original);
+  assert.equal(await url.inputValue(), draft);
+  await page.getByTitle("Settings").click();
+  await page.getByRole("button", { name: "Layout", exact: true }).click();
+  const options = page.getByRole("group", { name: "Open recent projects" });
+  assert.equal(
+    await options.getByText("Same window").getAttribute("aria-pressed"),
+    "true",
+  );
+  await options.getByText("New window").click();
+  await page.keyboard.press("Escape");
+  await projects.click();
+  const next = page.context().waitForEvent("page", { timeout: 5000 });
+  await action("Identity");
+  await (
+    await next
+  )
+    .locator(".lab-trigger", { hasText: "Identity" })
+    .waitFor({ timeout: 5000 });
 } finally {
   await browser.close();
   server.httpServer.close();
