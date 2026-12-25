@@ -36,7 +36,7 @@ export function useRename(
   );
 }
 
-function InlineRename({
+export function InlineRename({
   name,
   label,
   finish,

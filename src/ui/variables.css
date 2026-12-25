@@ -1,8 +1,6 @@
 .env-picker,
-.env-name,
 .variables-dialog h2,
 .inherited,
-.delete-env,
 .scopes > div {
   display: flex;
   align-items: center;
@@ -62,8 +60,6 @@
   font-size: 16px;
 }
 .variables-dialog h2 svg,
-.active-env,
-.app button.use-env,
 .app .inherited button {
   color: var(--accent);
 }
@@ -71,7 +67,7 @@
   display: grid;
   grid-template-columns: 192px minmax(0, 1fr);
   border-block: 1px solid var(--border);
-  height: min(410px, 65dvh);
+  height: min(510px, 68dvh);
   min-height: 0;
 }
 .scopes,
@@ -123,7 +119,6 @@
   font-size: 12px;
   flex: none;
 }
-.env-name input,
 .variable-table input {
   height: 36px;
   width: 100%;
@@ -133,7 +128,6 @@
   color: var(--text);
   outline: none;
 }
-.env-name input,
 .variable-table {
   background: var(--panel);
   border: 1px solid var(--border);
@@ -160,20 +154,17 @@
 .variable-table input:first-of-type {
   border-right: 1px solid var(--border);
 }
-.variable-table input:focus,
-.env-name input:focus {
+.variable-table input:focus {
   box-shadow: inset 0 0 0 1px var(--accent);
 }
 .variable-table input.masked:not(:placeholder-shown) {
   -webkit-text-security: disc;
 }
-.inherited,
-.delete-env {
+.inherited {
   justify-content: space-between;
   font-size: 12px;
 }
-.variables-content [role="alert"],
-.delete-env button:last-child {
+.variables-content [role="alert"] {
   color: #eb5166;
 }
 .variables-dialog .dialog-actions {
@@ -280,4 +271,109 @@
 }
 .app .variable-row[data-dragging] .variable-grip {
   cursor: grabbing;
+}
+.scopes > .editing-name {
+  height: 34px;
+  padding-inline: 10px;
+  flex: none;
+  font-size: 12.5px;
+}
+.variables-content .environment-color h4 {
+  margin: 0 0 10px;
+}
+.environment-color {
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 12px;
+}
+.swatches {
+  display: flex;
+  gap: clamp(7px, 1vw, 12px);
+  align-items: center;
+  padding: 2px;
+  flex-wrap: wrap;
+}
+.app .swatches button {
+  width: clamp(22px, 3vw, 26px);
+  height: auto;
+  aspect-ratio: 1;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  color: var(--muted);
+  transition: transform 140ms ease;
+}
+.app .swatches button:hover {
+  transform: scale(1.09);
+}
+.app .swatches button[aria-pressed="true"] {
+  outline: 1.5px solid var(--text);
+  outline-offset: 3px;
+}
+.app .swatches .rainbow {
+  background: conic-gradient(
+    #fa728c,
+    #ffcc62,
+    #46db95,
+    #51beff,
+    #a08aff,
+    #fa728c
+  );
+}
+.rainbow i {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid var(--panel);
+}
+.custom-color {
+  margin-top: 16px;
+}
+.custom-color .react-colorful {
+  width: 100%;
+  height: 148px;
+}
+.custom-color .react-colorful__saturation {
+  border-radius: 8px 8px 0 0;
+  border-bottom: 0;
+}
+.custom-color .react-colorful__hue {
+  height: 18px;
+  border-radius: 0 0 8px 8px;
+}
+.custom-color .react-colorful__pointer {
+  width: 18px;
+  height: 18px;
+  box-shadow: 0 1px 5px #0006;
+}
+.custom-color label {
+  margin-top: 12px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  background: var(--panel);
+  border-radius: 7px;
+}
+.custom-color label:focus-within {
+  border-color: var(--accent);
+}
+.custom-color label i {
+  width: 14px;
+  height: 14px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+}
+.custom-color input {
+  height: 32px;
+  outline: none;
+  font: 12px monospace;
+  min-width: 0;
+  flex: 1;
+}
+@media (max-width: 620px) {
+  .scopes > .editing-name {
+    width: 145px;
+  }
 }

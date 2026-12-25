@@ -30,7 +30,9 @@ Para compilar el binario local sin instalador, ejecuta `npm run tauri build -- -
 
 ## Variables y entornos
 
-Si el proyecto aún no tiene entornos, pulsa el selector de entorno para abrir el gestor directamente. Si ya hay entornos, selecciona Manage variables en el menú de entorno o busca `Manage variables` con Ctrl+K. En Project crea las variables comunes. En Environments usa + para crear un entorno, por ejemplo Development. Pulsa Override para sustituir un valor heredado o añade una variable exclusiva del entorno. Set active selecciona el entorno al aplicar los cambios. También puedes cambiarlo desde la cabecera. No environment deja solo los valores del proyecto.
+Si el proyecto aún no tiene entornos, pulsa el selector de entorno para abrir el gestor directamente. Si ya hay entornos, selecciona Manage Environments en el menú de entorno o busca `Manage Environments` con Ctrl+K. En Project crea las variables comunes. En Environments usa + para crear un entorno, por ejemplo Development. Pulsa Override para sustituir un valor heredado o añade una variable exclusiva del entorno. Pulsa Apply y selecciona el entorno en la cabecera. No environment deja solo los valores del proyecto.
+
+En el gestor, haz clic derecho en el entorno para renombrarlo o eliminarlo. Los cambios se guardan con Apply y se descartan con Cancel. Puedes elegir un color predefinido o pulsar el círculo multicolor para ajustar el tono, la saturación y el brillo o introducir un valor hexadecimal. El color del entorno activo aparece en la cabecera. Pulsa el círculo con el signo menos para quitarlo.
 
 Arrastra el tirador izquierdo de cada variable para cambiar el orden y pulsa Apply para guardarlo. Las variables heredadas se ordenan desde Project.
 

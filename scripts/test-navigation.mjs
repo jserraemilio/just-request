@@ -39,7 +39,7 @@ try {
   assert.equal(await tabs.locator(".current span").innerText(), "List users");
   assert.equal(await page.getByPlaceholder("Filter requests").inputValue(), "");
   await button("Environment: No environment").click();
-  await page.getByRole("dialog", { name: "Variables" }).waitFor();
+  await page.getByRole("dialog", { name: "Manage Environments" }).waitFor();
   assert.equal(await page.locator(".env-menu").count(), 0);
   async function reorder(name) {
     const grip = button("Move variable " + name);
@@ -56,20 +56,23 @@ try {
   await reorder("baseUrl");
   await button("New environment").click();
   await page.getByLabel("Environment name").fill("Local");
+  await page.getByLabel("Environment name").press("Enter");
   for (const [index, name] of ["first", "second"].entries()) {
     const input = page.getByLabel("Variable name " + (index + 1));
     await input.pressSequentially(name);
     await page.getByLabel("Variable value " + (index + 1)).fill("test" + index);
   }
   await reorder("first");
-  await button("Set active").click();
+
   await page
     .locator(".variables-dialog")
     .screenshot({ path: "out/reorder-variables.png" });
   await button("Apply").click();
+  await button("Environment: No environment").click();
+  await page.getByRole("menuitem", { name: "Local", exact: true }).click();
   await page.reload();
   await button("Environment: Local").click();
-  await menu("Manage variables").click();
+  await menu("Manage Environments").click();
   assert.equal(await page.getByLabel("Variable name 1").inputValue(), "second");
   assert.equal(await page.getByLabel("Variable value 1").inputValue(), "test1");
   await button("Project").click();

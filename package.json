@@ -16,7 +16,8 @@
     "test:navigation": "node scripts/test-navigation.mjs",
     "test:prototypes": "node scripts/test-prototypes.mjs",
     "test:design": "node scripts/test-design.mjs",
-    "build:pages": "tsc && vite build --mode pages --base /just-request/ --outDir dist-pages"
+    "build:pages": "tsc && vite build --mode pages --base /just-request/ --outDir dist-pages",
+    "test:environments": "node scripts/test-environments.mjs"
   },
   "keywords": [],
   "author": "",
@@ -36,6 +37,7 @@
     "lucide-react": "^1.95.0",
     "monaco-editor": "^0.52.2",
     "react": "^19.3.1",
+    "react-colorful": "^5.9.0",
     "react-dom": "^19.3.1",
     "sonner": "^2.0.8",
     "tailwind-merge": "^3.7.3",

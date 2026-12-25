@@ -12,6 +12,7 @@ export const bindingsSchema = z.object({
       z.object({
         id: z.string().min(1),
         name: z.string().trim().min(1),
+        color: z.string().regex(/^#[0-9a-f]{6}$/i).nullable().optional(),
         variables: rows,
       }),
     )

@@ -106,11 +106,11 @@ try {
     await actions("Collapse all folders");
     await actions("Reveal active request");
     await page.locator(".tree .item[aria-current]").waitFor();
-    assert.equal(await button("Manage variables").count(), 0);
+    assert.equal(await button("Manage Environments").count(), 0);
     for (const [name, expected, next] of [
       ["Local", "rgb(65, 205, 160)", "Staging"],
       ["Staging", "rgb(238, 172, 72)", "Production"],
-      ["Production", "rgb(250, 114, 140)", "Manage variables"],
+      ["Production", "rgb(250, 114, 140)", "Manage Environments"],
     ]) {
       const trigger = button("Environment: " + name);
       const color = () =>

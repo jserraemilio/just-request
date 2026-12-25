@@ -23,6 +23,7 @@ import { editorDefaults, indentation } from "./ui/EditorSettings";
 import { Preferences, type Prefs } from "./ui/Preferences";
 import { Toaster, toast } from "sonner";
 import "./ui/shell.css";
+import { environmentColor } from "./ui/EnvironmentColor";
 import { EnvironmentPicker, VariablesDialog } from "./ui/Variables";
 import { overlays } from "./ui/overlays";
 import { UrlInput } from "./ui/UrlInput";
@@ -791,7 +792,7 @@ function App({
         }
       : {}),
     ...(reopen ? { "Reopen closed tab": reopen } : {}),
-    "Manage variables": () => manageVariables(true),
+    "Manage Environments": () => manageVariables(true),
     "New project": () => (lab ? lab.launch("new") : manage("New project")),
     "Rename project": () => rename({ kind: "project", id: project.id }),
     "New folder": () => manage("New folder"),
@@ -873,6 +874,11 @@ function App({
         <Toaster theme={light ? "light" : "dark"} />
       </div>
     );
+  const tint =
+    !lab &&
+    environmentColor(
+      project.bindings?.environments.find((e) => e.id === environment),
+    );
   const strip = (
     <RequestTabs
       reveal={revealRequest}
@@ -914,7 +920,16 @@ function App({
       <RenameContext.Provider
         value={{ target: renaming, finish: finishRename }}
       >
-        <header data-tauri-drag-region={titlebar ? "deep" : undefined}>
+        <header
+          data-tauri-drag-region={titlebar ? "deep" : undefined}
+          style={
+            tint
+              ? {
+                  backgroundImage: `linear-gradient(90deg, ${tint}22, transparent 62%)`,
+                }
+              : undefined
+          }
+        >
           {lab && (
             <ChevronsRight
               className="app-logo"

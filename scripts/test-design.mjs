@@ -69,17 +69,22 @@ try {
   const address = page.getByPlaceholder("Enter request URL");
   const current = page.locator('aside .tree [aria-current="true"]');
   await page.locator(".env-picker [aria-haspopup]").click();
-  await page.getByRole("dialog", { name: "Variables" }).waitFor();
+  await page.getByRole("dialog", { name: "Manage Environments" }).waitFor();
   await button("Show values").click();
   await button("New environment").click();
   await page.getByLabel("Environment name").fill("Development");
-  await button("Set active").click();
+  await page.getByLabel("Environment name").press("Enter");
+
   await button("Override").click();
   await page.getByLabel("Variable value 1").fill("https://dev.example.org");
   await page.getByLabel("Variable name 2").fill("userId");
   await page.getByLabel("Variable value 2").fill("42");
   await capture("variables");
   await button("Apply").click();
+  await button("Environment: No environment").click();
+  await page
+    .getByRole("menuitem", { name: "Development", exact: true })
+    .click();
   await address.fill("{{ba");
   await page.getByRole("option", { name: /baseUrl/ }).waitFor();
   await address.press("Enter");

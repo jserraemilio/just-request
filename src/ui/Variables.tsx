@@ -3,14 +3,14 @@ import { useState } from "react";
 import { Menu } from "@base-ui/react/menu";
 import { Dialog } from "@base-ui/react/dialog";
 import {
-  Braces,
+  Box,
   Check,
   ChevronDown,
   Plus,
   Trash2,
   X,
   Layers,
-  CircleDot,
+  Pencil,
 } from "lucide-react";
 import { type Bindings, type Variable, variableName } from "../variables";
 import {
@@ -21,18 +21,12 @@ import {
 import { Button } from "./button";
 import "./variables.css";
 
-function envColor(env: { id: string; name: string }) {
-  if (!env.id) return "var(--muted)";
-  switch (env.name.trim().toLowerCase()) {
-    case "staging":
-    case "stage":
-      return "#eeac48";
-    case "production":
-    case "prod":
-      return "#fa728c";
-    default:
-      return "#41cda0";
-  }
+import { ContextMenu } from "@base-ui/react/context-menu";
+import { EnvironmentColor, environmentColor } from "./EnvironmentColor";
+import { InlineRename } from "./InlineRename";
+
+function envColor(env: { id: string; name: string; color?: string | null }) {
+  return (env.id && environmentColor(env)) || "var(--muted)";
 }
 export function EnvironmentPicker({
   bindings,
@@ -58,13 +52,15 @@ export function EnvironmentPicker({
     <div className="env-picker">
       {shortcut && (
         <button
-          aria-label="Manage variables"
+          aria-label="Manage Environments"
           title={
-            dirty ? "Manage variables (unsaved changes)" : "Manage variables"
+            dirty
+              ? "Manage Environments (unsaved changes)"
+              : "Manage Environments"
           }
           onClick={manage}
         >
-          <Braces />
+          <Box />
           {dirty && <i />}
         </button>
       )}
@@ -72,7 +68,7 @@ export function EnvironmentPicker({
         <button
           aria-haspopup="dialog"
           aria-label="Environment: No environment"
-          title="Manage variables"
+          title="Manage Environments"
           onClick={manage}
         >
           <i data-active="false" />
@@ -106,8 +102,8 @@ export function EnvironmentPicker({
                 ))}
                 <Menu.Separator />
                 <Menu.Item onClick={manage}>
-                  <Braces />
-                  Manage variables
+                  <Box />
+                  Manage Environments
                 </Menu.Item>
               </Menu.Popup>
             </Menu.Positioner>
@@ -139,13 +135,15 @@ export function VariablesDialog({
     () =>
       bindings?.environments.map((env) => ({
         ...env,
+        color: environmentColor(env),
         variables: env.variables.map(draftVariable),
       })) ?? [],
   );
   const [selected, select] = useState(active);
-  const [current, activate] = useState(active);
+  const [editing, edit] = useState("");
+  const current = envs.some((e) => e.id === active) ? active : "";
   const [reveal, toggle] = useState(false);
-  const [deleting, confirmDelete] = useState(false);
+
   const [error, warn] = useState("");
   const env = envs.find((e) => e.id === selected);
   const rows = env?.variables ?? shared;
@@ -153,7 +151,9 @@ export function VariablesDialog({
     ? shared.filter((v) => v.name && !rows.some((r) => r.name === v.name))
     : [];
   function patch(data: Partial<(typeof envs)[number]>) {
-    setEnvs(envs.map((e) => (e === env ? { ...e, ...data } : e)));
+    setEnvs((list) =>
+      list.map((e) => (e.id === selected ? { ...e, ...data } : e)),
+    );
   }
   function update(variables: DraftVariable[]) {
     warn("");
@@ -162,12 +162,13 @@ export function VariablesDialog({
   }
   function choose(id: string) {
     select(id);
-    confirmDelete(false);
+
     warn("");
   }
   function add() {
     const id = crypto.randomUUID();
-    setEnvs([...envs, { id, name: "", variables: [] }]);
+    setEnvs((list) => [...list, { id, name: "", color: null, variables: [] }]);
+    edit(id);
     choose(id);
   }
   function submit() {
@@ -219,8 +220,8 @@ export function VariablesDialog({
         <Dialog.Backdrop className="backdrop" />
         <Dialog.Popup className="app-dialog variables-dialog">
           <Dialog.Title>
-            <Braces />
-            Variables
+            <Box />
+            Manage Environments
           </Dialog.Title>
           <Dialog.Close className="dialog-close" aria-label="Close">
             <X />
@@ -241,16 +242,74 @@ export function VariablesDialog({
                   <Plus />
                 </button>
               </div>
-              {envs.map((e) => (
-                <button
-                  key={e.id}
-                  aria-pressed={e.id === selected}
-                  onClick={() => choose(e.id)}
-                >
-                  <CircleDot className={current === e.id ? "active-env" : ""} />
-                  <span className="truncate">{e.name || "Untitled"}</span>
-                </button>
-              ))}
+              {envs.map((e) =>
+                editing === e.id ? (
+                  <span key={e.id} className="editing-name">
+                    <InlineRename
+                      name={e.name}
+                      label="Environment"
+                      finish={(name) => {
+                        edit("");
+                        if (name)
+                          setEnvs((list) =>
+                            list.map((item) =>
+                              item.id === e.id ? { ...item, name } : item,
+                            ),
+                          );
+                        else if (!e.name) {
+                          setEnvs((list) =>
+                            list.filter((item) => item.id !== e.id),
+                          );
+                          choose("");
+                        }
+                        warn("");
+                      }}
+                    />
+                  </span>
+                ) : (
+                  <ContextMenu.Root key={e.id}>
+                    <ContextMenu.Trigger
+                      render={<button />}
+                      aria-pressed={e.id === selected}
+                      onClick={() => choose(e.id)}
+                    >
+                      <i
+                        className="env-dot"
+                        style={{ background: envColor(e) }}
+                      />
+                      <span className="truncate">{e.name}</span>
+                      {current === e.id && (
+                        <Check className="ml-auto" aria-label="Active" />
+                      )}
+                    </ContextMenu.Trigger>
+                    <ContextMenu.Portal container={overlays}>
+                      <ContextMenu.Positioner className="z-50">
+                        <ContextMenu.Popup
+                          className="action-menu"
+                          finalFocus={false}
+                        >
+                          <ContextMenu.Item onClick={() => edit(e.id)}>
+                            <Pencil />
+                            Rename
+                          </ContextMenu.Item>
+                          <ContextMenu.Item
+                            className="destructive"
+                            onClick={() => {
+                              setEnvs((list) =>
+                                list.filter((item) => item.id !== e.id),
+                              );
+                              if (selected === e.id) choose("");
+                            }}
+                          >
+                            <Trash2 />
+                            Delete
+                          </ContextMenu.Item>
+                        </ContextMenu.Popup>
+                      </ContextMenu.Positioner>
+                    </ContextMenu.Portal>
+                  </ContextMenu.Root>
+                ),
+              )}
               {!envs.length && (
                 <button onClick={add}>
                   <Plus />
@@ -258,64 +317,15 @@ export function VariablesDialog({
                 </button>
               )}
             </div>
-            <div className="variables-content">
-              {env ? (
-                <div className="env-name">
-                  <input
-                    key={env.id}
-                    aria-label="Environment name"
-                    placeholder="Environment name"
-                    autoFocus={!env.name}
-                    value={env.name}
-                    onChange={(e) => {
-                      warn("");
-                      patch({ name: e.target.value });
-                    }}
-                  />
-                  <button
-                    className="use-env"
-                    title={
-                      current === env.id
-                        ? "Deactivate environment"
-                        : "Set active environment"
-                    }
-                    onClick={() => activate(current === env.id ? "" : env.id)}
-                  >
-                    {current === env.id ? (
-                      <>
-                        <Check />
-                        Active
-                      </>
-                    ) : (
-                      "Set active"
-                    )}
-                  </button>
-                  <button
-                    aria-label="Delete environment"
-                    title="Delete environment"
-                    onClick={() => confirmDelete(!deleting)}
-                  >
-                    <Trash2 />
-                  </button>
-                </div>
-              ) : (
-                <h3>Project variables</h3>
+            <div className="variables-content" key={selected}>
+              {env && (
+                <EnvironmentColor
+                  key={env.id}
+                  color={env.color}
+                  change={(color) => patch({ color })}
+                />
               )}
-              {deleting && env && (
-                <div className="delete-env">
-                  Delete this environment?
-                  <button onClick={() => confirmDelete(false)}>Cancel</button>
-                  <button
-                    onClick={() => {
-                      setEnvs(envs.filter((e) => e !== env));
-                      if (env.id === current) activate("");
-                      choose("");
-                    }}
-                  >
-                    Delete
-                  </button>
-                </div>
-              )}
+              <h3>{env ? "Variables" : "Project variables"}</h3>
               <Dialog.Description>
                 {env
                   ? "Values here override project variables with the same name."
