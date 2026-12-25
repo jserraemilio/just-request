@@ -31,7 +31,10 @@ try {
     await input.press("Enter");
   }
   await button("Environment: No environment").click();
+  assert.equal(await dialog.locator(".scopes button").count(), 2);
+  assert.equal(await button("New environment").innerText(), "New environment");
   await add("Local");
+  assert.equal(await button("New environment").count(), 1);
   const center = await button("No color").evaluate((el) => {
     const a = el.getBoundingClientRect(),
       b = el.querySelector("svg").getBoundingClientRect();
@@ -79,7 +82,12 @@ try {
     await page.getByLabel("Variable value 1").inputValue(),
     "original",
   );
+  assert.equal(await dialog.locator(".environment-color").count(), 0);
+  await button("Change color for Sandbox").click();
   assert.equal(await button("Green").getAttribute("aria-pressed"), "true");
+  await button("Blue").click();
+  await page.keyboard.press("Escape");
+  await page.locator(".color-popup").waitFor({ state: "hidden" });
   await page.getByLabel("Variable value 1").fill("independent");
   const handle = button("Move environment Sandbox");
   const a = await handle.boundingBox();
@@ -126,9 +134,26 @@ try {
   await button("Development").waitFor();
   await button("Staging").click({ button: "right" });
   await menu("Delete").click();
+  const confirm = page.getByRole("alertdialog");
+  await confirm.getByText("Staging").waitFor();
+  await confirm.screenshot({ path: "out/delete-environment.png" });
+  await button("Cancel").click();
+  await button("Staging").click({ button: "right" });
+  await menu("Delete").click();
+  await button("Delete").click();
   await button("Staging").waitFor({ state: "hidden" });
-  await button("Production Active").click();
+  await button("Production Active").click({ button: "right" });
+  await menu("Change color").click();
+  await button("Custom color").click();
+  await page.locator(".color-popup").waitFor();
+  await page.waitForTimeout(300);
+  await dialog.screenshot({ path: "out/sidebar-color.png" });
   await button("No color").click();
+  await page.keyboard.press("Escape");
+  assert.equal(
+    await button("Development").getAttribute("aria-pressed"),
+    "true",
+  );
   await page
     .locator(".variables-dialog")
     .getByRole("button", { name: "Close", exact: true })
@@ -138,11 +163,33 @@ try {
   await menu("Manage Environments").click();
   await button("Production Active").click({ button: "right" });
   await menu("Delete").click();
+  await confirm.waitFor();
+  await page.keyboard.press("Escape");
+  await button("Production Active").click({ button: "right" });
+  await menu("Delete").click();
+  await button("Delete").click();
   await page
     .locator(".variables-dialog")
     .getByRole("button", { name: "Close", exact: true })
     .click();
   await button("Environment: No environment").waitFor();
+  await button("Environment: No environment").click();
+  await menu("Manage Environments").click();
+  await page.setViewportSize({ width: 390, height: 700 });
+  await button("Change color for Sandbox").click();
+  await button("Custom color").click();
+  const popup = await page.locator(".color-popup").boundingBox();
+  assert.ok(popup.x >= 0 && popup.x + popup.width <= 390);
+  await page.keyboard.press("Escape");
+  await page.setViewportSize({ width: 1280, height: 800 });
+  for (const name of ["Sandbox", "Development"]) {
+    await button(name).click({ button: "right" });
+    await menu("Delete").click();
+    await button("Delete").click();
+  }
+  await button("New environment").waitFor();
+  assert.equal(await dialog.locator(".scopes button").count(), 2);
+  await dialog.screenshot({ path: "out/empty-environments.png" });
 } catch (error) {
   await page.screenshot({ path: "out/color-error.png" });
   throw error;

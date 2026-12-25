@@ -1,6 +1,7 @@
 import { overlays } from "./overlays";
 import { useState, useLayoutEffect, useRef } from "react";
 import { Menu } from "@base-ui/react/menu";
+import { AlertDialog } from "@base-ui/react/alert-dialog";
 import { Dialog } from "@base-ui/react/dialog";
 import { Box, Check, ChevronDown, Plus, X, Layers } from "lucide-react";
 import { type Bindings, type Variable, variableName } from "../variables";
@@ -130,6 +131,8 @@ export function VariablesDialog({
       })) ?? [],
   );
   const [selected, select] = useState(active);
+  const [creating, setCreating] = useState("");
+  const [deleting, setDeleting] = useState<DraftEnvironment | null>(null);
   const [editing, edit] = useState("");
   const current = envs.some((e) => e.id === active) ? active : "";
   const [reveal, toggle] = useState(false);
@@ -149,6 +152,7 @@ export function VariablesDialog({
     else setShared(variables);
   }
   function choose(id: string) {
+    setCreating("");
     select(id);
   }
   function uniqueName(base: string) {
@@ -162,6 +166,7 @@ export function VariablesDialog({
     setEnvs((list) => [...list, { id, name: "", color: null, variables: [] }]);
     edit(id);
     choose(id);
+    setCreating(id);
   }
   function remove(item: DraftEnvironment) {
     setEnvs((list) => list.filter((e) => e.id !== item.id));
@@ -264,13 +269,15 @@ export function VariablesDialog({
               </button>
               <div className="scope-heading">
                 Environments
-                <button
-                  title="New environment"
-                  aria-label="New environment"
-                  onClick={add}
-                >
-                  <Plus />
-                </button>
+                {envs.length > 0 && (
+                  <button
+                    title="New environment"
+                    aria-label="New environment"
+                    onClick={add}
+                  >
+                    <Plus />
+                  </button>
+                )}
               </div>
               <EnvironmentList
                 suggestedName={editing ? uniqueName("New environment") : ""}
@@ -283,17 +290,23 @@ export function VariablesDialog({
                 edit={edit}
                 finish={finish}
                 duplicate={duplicate}
-                remove={remove}
+                remove={setDeleting}
+                openColor={() => setCreating("")}
+                changeColor={(id, color) =>
+                  setEnvs((list) =>
+                    list.map((e) => (e.id === id ? { ...e, color } : e)),
+                  )
+                }
               />
               {!envs.length && (
                 <button onClick={add}>
                   <Plus />
-                  Add environment
+                  New environment
                 </button>
               )}
             </div>
             <div className="variables-content" key={selected}>
-              {env && (
+              {env && creating === env.id && (
                 <EnvironmentColor
                   key={env.id}
                   color={env.color}
@@ -336,6 +349,37 @@ export function VariablesDialog({
               )}
             </div>
           </div>
+          {deleting && (
+            <AlertDialog.Root
+              open
+              onOpenChange={(open) => {
+                if (!open) setDeleting(null);
+              }}
+            >
+              <AlertDialog.Portal container={overlays}>
+                <AlertDialog.Backdrop
+                  forceRender
+                  className="backdrop env-confirm-backdrop"
+                />
+                <AlertDialog.Popup className="app-dialog danger env-confirm">
+                  <AlertDialog.Title>Delete environment?</AlertDialog.Title>
+                  <AlertDialog.Description>
+                    This will permanently delete <b>{deleting.name}</b> and its
+                    variables.
+                  </AlertDialog.Description>
+                  <div className="dialog-actions">
+                    <AlertDialog.Close>Cancel</AlertDialog.Close>
+                    <AlertDialog.Close
+                      className="primary"
+                      onClick={() => remove(deleting)}
+                    >
+                      Delete
+                    </AlertDialog.Close>
+                  </div>
+                </AlertDialog.Popup>
+              </AlertDialog.Portal>
+            </AlertDialog.Root>
+          )}
         </Dialog.Popup>
       </Dialog.Portal>
     </Dialog.Root>

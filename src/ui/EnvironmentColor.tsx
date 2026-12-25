@@ -34,7 +34,9 @@ export function environmentColor(env?: {
 export function EnvironmentColor({
   color,
   change,
+  label = "Color",
 }: {
+  label?: string;
   color: string | null;
   change: (value: string | null) => void;
 }) {
@@ -48,7 +50,7 @@ export function EnvironmentColor({
   }
   return (
     <section className="environment-color" aria-label="Environment color">
-      <h4>Color</h4>
+      <h4 className="truncate">{label}</h4>
       <div className="swatches">
         <button
           aria-label="No color"

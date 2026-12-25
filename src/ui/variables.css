@@ -392,7 +392,7 @@
   background: var(--raised);
   box-shadow: inset 0 0 0 1px var(--accent);
 }
-.app .scope-row > button:first-child,
+.app .scope-row .scope-name,
 .scope-row > .editing-name {
   flex: 1;
   min-width: 0;
@@ -430,4 +430,81 @@
     flex: none;
     max-width: 180px;
   }
+}
+.scope-actions {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  flex: 1;
+  height: 100%;
+}
+.app .scope-row .scope-name {
+  padding-left: 0;
+}
+.app .scope-row .color-trigger {
+  width: 27px;
+  height: 28px;
+  flex: none;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  background: transparent;
+}
+.color-trigger .env-dot {
+  width: 9px;
+  height: 9px;
+  transition: box-shadow 120ms;
+}
+.color-trigger:is(:hover, :focus-visible, [data-popup-open]) .env-dot {
+  box-shadow:
+    0 0 0 2px var(--panel),
+    0 0 0 3px var(--muted);
+}
+.app-dialog.color-popup {
+  position: relative;
+  inset: auto;
+  translate: none;
+  width: min(330px, calc(100vw - 24px));
+  max-height: var(--available-height);
+  overflow: auto;
+  padding: 14px 16px 16px;
+  border-radius: 12px;
+}
+.color-popup .environment-color {
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+.color-popup h4 {
+  font-size: 12px;
+  font-weight: 550;
+  margin-bottom: 10px;
+}
+.color-popup .swatches {
+  gap: 4px;
+  justify-content: space-between;
+  flex-wrap: nowrap;
+}
+.app .color-popup .swatches button {
+  width: min(24px, 7vw);
+}
+.color-popup .custom-color .react-colorful {
+  height: 130px;
+}
+.env-confirm-backdrop {
+  z-index: 60;
+  backdrop-filter: blur(1px);
+}
+.app-dialog.env-confirm {
+  z-index: 61;
+  top: 50%;
+  width: min(345px, 92vw);
+  padding: 20px;
+}
+.app-dialog.env-confirm h2:not(.sr-only) {
+  font-size: 16px;
+  margin-bottom: 6px;
+}
+.env-confirm .dialog-actions {
+  margin-top: 18px;
 }

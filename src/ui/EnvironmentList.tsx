@@ -1,3 +1,6 @@
+import { useState } from "react";
+import { Popover } from "@base-ui/react/popover";
+import { EnvironmentColor } from "./EnvironmentColor";
 import { ContextMenu } from "@base-ui/react/context-menu";
 import {
   DndContext,
@@ -21,7 +24,14 @@ import {
   restrictToParentElement,
 } from "@dnd-kit/modifiers";
 import { CSS } from "@dnd-kit/utilities";
-import { Check, Copy, GripVertical, Pencil, Trash2 } from "lucide-react";
+import {
+  Check,
+  Copy,
+  GripVertical,
+  Palette,
+  Pencil,
+  Trash2,
+} from "lucide-react";
 import { InlineRename } from "./InlineRename";
 import { overlays } from "./overlays";
 import type { DraftVariable } from "./VariableTable";
@@ -41,6 +51,8 @@ type Actions = {
   edit: (id: string) => void;
   finish: (env: DraftEnvironment, name?: string) => void;
   duplicate: (env: DraftEnvironment) => void;
+  openColor: () => void;
+  changeColor: (id: string, color: string | null) => void;
   remove: (env: DraftEnvironment) => void;
 };
 function Row({
@@ -54,9 +66,16 @@ function Row({
   finish,
   duplicate,
   remove,
+  openColor,
+  changeColor,
   canMove,
 }: Actions & { env: DraftEnvironment; canMove: boolean }) {
   const { id, name, color } = env;
+  const [colorOpen, setColorOpen] = useState(false);
+  function showColor(open: boolean) {
+    if (open) openColor();
+    setColorOpen(open);
+  }
   const {
     attributes,
     listeners,
@@ -85,17 +104,48 @@ function Row({
         </span>
       ) : (
         <ContextMenu.Root>
-          <ContextMenu.Trigger
-            render={<button />}
-            aria-pressed={id === selected}
-            onClick={() => choose(id)}
-          >
-            <i
-              className="env-dot"
-              style={{ background: color ?? "var(--muted)" }}
-            />
-            <span className="truncate">{name}</span>
-            {active === id && <Check className="ml-auto" aria-label="Active" />}
+          <ContextMenu.Trigger className="scope-actions">
+            <Popover.Root open={colorOpen} onOpenChange={showColor}>
+              <Popover.Trigger
+                className="color-trigger"
+                aria-label={"Change color for " + name}
+              >
+                <i
+                  className="env-dot"
+                  style={{ background: color ?? "var(--muted)" }}
+                />
+              </Popover.Trigger>
+              <Popover.Portal container={overlays}>
+                <Popover.Positioner
+                  className="z-50"
+                  side="bottom"
+                  align="start"
+                  sideOffset={4}
+                  collisionPadding={10}
+                >
+                  <Popover.Popup
+                    className="app-dialog color-popup"
+                    aria-label={"Change color for " + name}
+                  >
+                    <EnvironmentColor
+                      color={color}
+                      change={(next) => changeColor(id, next)}
+                      label={name}
+                    />
+                  </Popover.Popup>
+                </Popover.Positioner>
+              </Popover.Portal>
+            </Popover.Root>
+            <button
+              className="scope-name"
+              aria-pressed={id === selected}
+              onClick={() => choose(id)}
+            >
+              <span className="truncate">{name}</span>
+              {active === id && (
+                <Check className="ml-auto" aria-label="Active" />
+              )}
+            </button>
           </ContextMenu.Trigger>
           <ContextMenu.Portal container={overlays}>
             <ContextMenu.Positioner className="z-50">
@@ -103,6 +153,10 @@ function Row({
                 <ContextMenu.Item onClick={() => edit(id)}>
                   <Pencil />
                   Rename
+                </ContextMenu.Item>
+                <ContextMenu.Item onClick={() => showColor(true)}>
+                  <Palette />
+                  Change color
                 </ContextMenu.Item>
                 <ContextMenu.Item onClick={() => duplicate(env)}>
                   <Copy />
