@@ -165,7 +165,8 @@ label:focus-within,
 .groupRow,
 .item {
   width: 100%;
-  height: 34px;
+  height: 28px;
+  padding-block: 0;
 }
 .groupRow {
   margin-top: 4px;

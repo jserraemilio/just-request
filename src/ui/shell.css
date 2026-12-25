@@ -378,7 +378,7 @@ aside > .resize-handle {
 }
 .app.compact .item,
 .app.compact .groupRow {
-  height: 28px;
+  height: 24px;
 }
 .app.compact .line,
 .app.compact nav {
