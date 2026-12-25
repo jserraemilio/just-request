@@ -11,7 +11,7 @@
   }
 }
 .app .project-list {
-  width: min(310px, 94vw);
+  width: min(270px, 94vw);
   max-height: var(--available-height);
   overflow: auto;
 }
@@ -27,7 +27,7 @@
   text-align: left;
 }
 .app .recent-row > :last-child {
-  width: 32px;
+  width: 26px;
   justify-content: center;
   padding: 0;
   color: var(--muted);
@@ -40,51 +40,80 @@
   text-align: left;
   unicode-bidi: plaintext;
 }
-.app .recent-row > * {
-  min-height: 31px;
+.app .project-list,
+.app .project-context {
+  padding: 4px;
+}
+.app .project-list [role="menuitem"],
+.app .project-context [role="menuitem"] {
+  min-height: 26px;
   height: auto;
-  padding: 6px 9px;
+  padding: 4px 8px;
+  gap: 7px;
+  line-height: 16px;
   font-size: 12px;
 }
-.app .recent-dialog {
-  width: min(480px, 95vw);
+.app .project-list [role="separator"] {
+  margin: 3px 4px;
 }
-.app .recent-dialog label {
+.app .project-list .recent-row > :last-child,
+.app .project-list .recent-heading [role="menuitem"] {
+  width: 26px;
+  flex: none;
+  justify-content: center;
+  padding: 0;
+}
+.recent-heading {
   display: flex;
   align-items: center;
-  margin: 15px 0 8px;
-  gap: 8px;
-  padding: 8px;
-  background: var(--bg);
-  border: 1px solid var(--border);
-  border-radius: 7px;
+  justify-content: space-between;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 550;
+  padding-left: 8px;
+  gap: 4px;
+  margin-bottom: 2px;
 }
-.app .recent-dialog label:focus-within {
-  border-color: var(--accent);
-}
-.recent-dialog input {
-  flex: 1;
+.app .recent-heading input {
+  padding: 3px 6px;
   min-width: 0;
+  flex: 1;
+  background: var(--bg);
+  border: 1px solid var(--accent);
+  border-radius: 5px;
+  color: var(--text);
+  font-weight: 400;
+  font-size: 12px;
 }
 .recent-results {
   overflow: auto;
-  max-height: 50vh;
+  max-height: min(42vh, 300px);
 }
-.app .project-choice p {
-  overflow-wrap: anywhere;
-  margin: 12px 0;
-}
-.app .project-choice .setting-row {
-  justify-content: space-between;
+.recent-results p {
+  color: var(--muted);
+  padding: 9px;
   font-size: 12px;
 }
-.app .project-choice .dialog-actions button {
-  padding-inline: 10px;
+.app .project-start {
+  margin: auto;
+  width: min(375px, 90%);
+  display: grid;
+  gap: 5px;
 }
-.app .window-choice button {
-  white-space: normal;
-  line-height: 1.15;
-  height: auto;
-  min-height: 36px;
-  padding: 4px;
+.app .project-start h2 {
+  font-size: 19px;
+  margin: 0 6px 12px;
+  font-weight: 550;
+}
+.app .project-start h3 {
+  color: var(--muted);
+  font-size: 12px;
+  margin: 16px 6px 3px;
+}
+.app .project-start button {
+  justify-content: start;
+  padding: 7px;
+}
+.app .project-start button svg {
+  color: var(--accent);
 }

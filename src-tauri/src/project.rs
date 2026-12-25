@@ -72,6 +72,7 @@ pub async fn save_session(
     app: tauri::AppHandle,
     dir: tauri::State<'_, Directory>,
     window: tauri::Window,
+    staging: Option<bool>,
     data: Value,
 ) -> Result<(), String> {
     let path = data["path"].as_str().ok_or("Missing project path")?;
@@ -80,10 +81,12 @@ pub async fn save_session(
     }
     let slot = data["slot"].as_str().ok_or("Missing session ID")?;
     let target = session_file(&app, Some(slot))?;
-    dir.windows
-        .lock()
-        .unwrap()
-        .insert(window.label().to_string(), slot.to_string());
+    if staging != Some(true) {
+        dir.windows
+            .lock()
+            .unwrap()
+            .insert(window.label().to_string(), slot.to_string());
+    }
     let mut file =
         tempfile::NamedTempFile::new_in(target.parent().unwrap()).map_err(|e| e.to_string())?;
     let bytes = serde_json::to_vec(&data).map_err(|e| e.to_string())?;
@@ -131,7 +134,7 @@ pub async fn restore_session(
     Ok(data)
 }
 
-fn valid_slot(slot: &str) -> bool {
+pub fn valid_slot(slot: &str) -> bool {
     slot.len() == 36 && slot.bytes().all(|b| b.is_ascii_hexdigit() || b == b'-')
 }
 
@@ -164,10 +167,10 @@ pub async fn open_project_window(
     dir: tauri::State<'_, Directory>,
     slot: String,
 ) -> Result<(), String> {
-    if !valid_slot(&slot) {
+    if slot != "blank" && !valid_slot(&slot) {
         return Err("Invalid project session".into());
     }
-    if focus_project(app.clone(), dir.clone(), slot.clone()).await? {
+    if slot != "blank" && focus_project(app.clone(), dir.clone(), slot.clone()).await? {
         return Ok(());
     }
     static NEXT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
@@ -182,4 +185,31 @@ pub async fn open_project_window(
         .map_err(|e| e.to_string())?;
     dir.windows.lock().unwrap().insert(config.label, slot);
     Ok(())
+}
+
+#[tauri::command]
+pub async fn update_tasks(entries: Vec<(String, String)>) -> Result<(), String> {
+    #[cfg(windows)]
+    return std::thread::spawn(move || crate::jump::update(entries))
+        .join()
+        .map_err(|_| "Jump List worker failed")?
+        .map_err(|e| e.to_string());
+    #[cfg(not(windows))]
+    {
+        let _ = entries;
+        Ok(())
+    }
+}
+
+#[cfg(windows)]
+pub fn launch(args: impl Iterator<Item = String>) -> Option<String> {
+    args.skip(1).find_map(|arg| {
+        if arg == "--new-window" {
+            Some("blank".into())
+        } else {
+            arg.strip_prefix("--project=")
+                .filter(|id| valid_slot(id))
+                .map(String::from)
+        }
+    })
 }

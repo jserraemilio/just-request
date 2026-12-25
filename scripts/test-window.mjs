@@ -24,7 +24,9 @@ try {
     window.calls = [];
     let maximized = false;
     window.__TAURI_INTERNALS__ = {
-      metadata: { currentWindow: { label: "main" } },
+      metadata: {
+        currentWindow: { label: sessionStorage.windowLabel ?? "main" },
+      },
       transformCallback: () => 1,
       async invoke(cmd) {
         window.calls.push(cmd);
@@ -64,6 +66,17 @@ try {
       (x) => "plugin:window|" + x,
     ),
   );
+  await page.evaluate(() => {
+    sessionStorage.windowLabel = "project-blank-startup";
+    localStorage.clear();
+  });
+  await page.reload();
+  await page.getByText("Get started").waitFor();
+  await page.screenshot({ path: "out/start.png" });
+  await page.getByRole("button", { name: "New project" }).click();
+  await page.getByLabel("Project name").fill("Fresh project");
+  await page.getByRole("button", { name: "Create project" }).click();
+  await page.locator(".lab-trigger", { hasText: "Fresh project" }).waitFor();
 } finally {
   await browser.close();
   server.httpServer.close();

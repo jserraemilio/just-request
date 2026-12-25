@@ -87,7 +87,8 @@ import {
   sameRequest,
   type Session,
 } from "./session";
-import { useRecovery, recover, writeLocal } from "./recovery";
+import { updateTasks } from "./projects";
+import { useRecovery, recover, writeLocal, launchSession } from "./recovery";
 function App({
   lab,
   initial,
@@ -99,15 +100,24 @@ function App({
   initial: Session | null;
   titlebar: boolean;
 }) {
+  const [blank, setBlank] = useState(
+    () => desktop && getCurrentWindow().label.startsWith("project-blank-"),
+  );
+  useEffect(() => {
+    if (blank) updateTasks();
+  }, [blank]);
   const [design, chooseDesign] = useState(lab?.initial ?? "");
   const { project, active, path, saved, answers, session } = useProject();
   const { requests: items, folders } = project;
   useEffect(() => {
-    if (!lab) document.title = project.name + " · Just Request";
+    if (!lab)
+      document.title = blank
+        ? "Just Request"
+        : project.name + " · Just Request";
     else
       document.title =
         project.name + " · Just Request · Prototype " + design.toUpperCase();
-  }, [lab, project.name, design]);
+  }, [lab, project.name, design, blank]);
   const baseline = useMemo(() => savedIndex(saved), [saved]);
   const dirty = useMemo(
     () =>
@@ -200,7 +210,7 @@ function App({
     panels,
     expanded,
   };
-  const flush = useRecovery(recovery, !lab);
+  const flush = useRecovery(recovery, !lab && !blank);
   const { pane = "Params", view = "Body" } = panels[active] ?? {};
   function updatePanel(id: string, patch: { pane?: string; view?: string }) {
     setPanels((current) => ({
@@ -340,7 +350,21 @@ function App({
     if (text === "Copied" || text === "Project saved") toast.success(text);
     else toast.error(text);
   }
-  async function switchProject(item: RecentProject, separate = false) {
+  const newWindow = !blank && prefs.projectWindow === "new";
+  async function launchProject(next: Project, root = "", dirty = false) {
+    const first = next.requests[0];
+    await launchSession({
+      project: next,
+      path: root,
+      saved: dirty ? null : next,
+      tabs: startSession(first?.id),
+      panels: {},
+      expanded: first
+        ? folderTrail(next.folders, first.folderId).map((f) => f.id)
+        : [],
+    });
+  }
+  async function switchProject(item: RecentProject, separate = newWindow) {
     if (saving.current) return;
     saving.current = true;
     try {
@@ -358,6 +382,7 @@ function App({
     }
   }
   function load(next: Project, root = "", dirty = false, previous?: Session) {
+    setBlank(false);
     setSlot(previous?.slot ?? crypto.randomUUID());
     pending.forEach((controller) => controller.abort());
     setPending(new Map());
@@ -387,7 +412,8 @@ function App({
     try {
       if (modal === "New project") {
         if (!(await flush())) return;
-        load(newProject(value), "", true);
+        if (newWindow) await launchProject(newProject(value), "", true);
+        else load(newProject(value), "", true);
       } else if (modal === "Rename project") {
         edit({ name: value });
       } else if (modal === "New folder" || modal === "New subfolder") {
@@ -563,7 +589,10 @@ function App({
           return true;
         }
         const imported = await uploadProject();
-        if (imported && (await flush())) load(imported);
+        if (imported && (await flush())) {
+          if (newWindow) await launchProject(imported);
+          else load(imported);
+        }
         return;
       }
       let root = path;
@@ -576,6 +605,12 @@ function App({
           if (item && (await invoke("focus_project", { slot: item.slot })))
             return;
           const previous = item ? await recover(item.slot) : null;
+          if (newWindow) {
+            if (previous?.path === data.path && item)
+              await openSeparate(item.slot);
+            else await launchProject(data.project, data.path);
+            return;
+          }
           if (previous?.path === data.path)
             load(previous.project, data.path, false, previous);
           else load(data.project, data.path);
@@ -613,7 +648,7 @@ function App({
         e.key.toLowerCase() === "s"
       )
         e.preventDefault();
-      if (modal || closing || managing) return;
+      if (modal || closing || managing || blank) return;
       if (e.key === "Escape") {
         setSettings(false);
         setMobileMenu(false);
@@ -736,6 +771,58 @@ function App({
     },
     "About Just Request": () => open("About"),
   };
+  if (blank)
+    return (
+      <div
+        className={"app studio " + (light ? "light" : "")}
+        style={{ "--chosen": accent } as React.CSSProperties}
+      >
+        <header data-tauri-drag-region={titlebar ? "deep" : undefined}>
+          <div className="lab-brand signature">
+            <ChevronsRight className="app-logo" />
+            <span>Just Request</span>
+          </div>
+          <div className="flex-1" />
+          {titlebar && <WindowControls />}
+        </header>
+        <div className="project-start">
+          <h2>Get started</h2>
+          <button onClick={commands["New project"]}>
+            <PanelsTopLeft />
+            New project
+          </button>
+          <button onClick={commands["Open project"]}>
+            <Folder />
+            Open project…
+          </button>
+          {recentProjects().length > 0 && <h3>Recent projects</h3>}
+          {recentProjects()
+            .slice(0, 5)
+            .map((item) => (
+              <button
+                key={item.slot}
+                title={item.path}
+                onClick={() => switchProject(item)}
+              >
+                <span className="truncate">{item.name}</span>
+              </button>
+            ))}
+        </div>
+        <div id="overlays" ref={overlays} />
+        <RequestDialog
+          modal={modal}
+          close={() => open("")}
+          commands={commands}
+          items={[]}
+          select={select}
+          project={project}
+          submit={submit}
+          r={undefined}
+          folder={undefined}
+        />
+        <Toaster theme={light ? "light" : "dark"} />
+      </div>
+    );
   const strip = (
     <RequestTabs
       visible={visible}
@@ -793,8 +880,6 @@ function App({
               slot={slot}
               name={project.name}
               commands={commands}
-              preference={prefs.projectWindow}
-              rememberChoice={(projectWindow) => patch({ projectWindow })}
               select={switchProject}
             />
             <div className="lab-brand signature" data-layout="d">
@@ -1081,7 +1166,11 @@ async function boot() {
         : undefined;
   let initial: Session | null = null;
   try {
-    if (!lab) initial = await recover();
+    if (
+      !lab &&
+      !(desktop && getCurrentWindow().label.startsWith("project-blank-"))
+    )
+      initial = await recover();
     if (initial)
       set({
         project: initial.project,

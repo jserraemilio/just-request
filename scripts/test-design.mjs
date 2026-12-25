@@ -783,7 +783,7 @@ try {
   await page.getByText("Request renamed").waitFor();
   await capture("nested");
   const exported = page.waitForEvent("download");
-  await button("Project actions").click();
+  await button("Project actions").click({ button: "right" });
   await page.getByRole("menuitem", { name: "Save project" }).click();
   const file = await exported;
   await file.saveAs("out/design/fixture.json");

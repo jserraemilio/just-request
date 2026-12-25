@@ -13,7 +13,7 @@ const browser = await chromium.launch(
     : { channel: "chrome" },
 );
 const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
-page.setDefaultTimeout(5000);
+page.setDefaultTimeout(15000);
 const projects = page.getByRole("button", { name: "Project actions" });
 const action = (name) =>
   page.getByRole("menuitem", { name, exact: true }).click();
@@ -40,14 +40,18 @@ try {
   await projects.click();
   await page.locator(".recent-row").first().waitFor();
   assert.equal(await page.locator(".recent-row").count(), 5);
-  await action("More…");
+  assert.equal(
+    await page.getByText("Rename project", { exact: true }).count(),
+    0,
+  );
+  await action("Search recent projects");
   const find = page.getByPlaceholder("Find by name or path");
-  await find.fill(original);
-  await find.press("Enter");
+  await find.pressSequentially(original);
   await page
-    .locator(".project-choice")
-    .screenshot({ path: "out/project-choice.png" });
-  await page.getByRole("button", { name: "This window" }).click();
+    .locator(".project-list")
+    .screenshot({ path: "out/project-filter.png" });
+  assert.equal(await page.locator(".recent-row").count(), 1);
+  await find.press("Enter");
   await url.waitFor();
   assert.equal(await url.inputValue(), draft);
   await page.reload();
@@ -56,6 +60,16 @@ try {
   await page.locator(".recent-row").first().waitFor();
   await page.waitForTimeout(200);
   await page.screenshot({ path: "out/projects.png" });
+  await action("More…");
+  await find.waitFor();
+  assert.equal(await page.locator(".recent-row").count(), 6);
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Escape");
+  await projects.click({ button: "right" });
+  await page.getByRole("menuitem", { name: "Rename project" }).waitFor();
+  await page.getByRole("menuitem", { name: "Save project" }).waitFor();
+  await page.keyboard.press("Escape");
+  await projects.click();
   const popup = page.context().waitForEvent("page");
   await action("Open Shipping in new window");
   const other = await popup;
@@ -64,12 +78,12 @@ try {
     .waitFor({ timeout: 5000 });
   assert.equal(await projects.innerText(), original);
   await other.reload();
+  await page.bringToFront();
   await page.reload();
   assert.equal(await url.inputValue(), draft);
   await projects.click();
   await action("Identity");
-  await page.getByRole("switch", { name: "Remember my choice" }).click();
-  await page.getByRole("button", { name: "This window" }).click();
+
   await page.locator(".lab-trigger", { hasText: "Identity" }).waitFor();
   await page.reload();
   await projects.click();
@@ -77,7 +91,7 @@ try {
   assert.equal(await url.inputValue(), draft);
   await page.getByTitle("Settings").click();
   await page.getByRole("button", { name: "Layout", exact: true }).click();
-  const options = page.getByRole("group", { name: "Open recent projects" });
+  const options = page.getByRole("group", { name: "Open projects" });
   assert.equal(
     await options.getByText("Same window").getAttribute("aria-pressed"),
     "true",

@@ -39,7 +39,8 @@ export function remember({ slot, project, path }: Session) {
     JSON.stringify({ name, path, slot, time: Date.now() }),
   );
   lastSlot = slot;
-  if (!isTauri()) {
+  if (isTauri()) updateTasks();
+  else {
     sessionStorage.setItem("just-request.active", slot);
     if (location.hash.startsWith("#project="))
       history.replaceState(null, "", "#project=" + slot);
@@ -49,4 +50,13 @@ export function remember({ slot, project, path }: Session) {
 export async function openSeparate(slot: string) {
   if (isTauri()) await invoke("open_project_window", { slot });
   else window.open("#project=" + slot, "_blank", "noopener");
+}
+
+export function updateTasks() {
+  const entries = recentProjects()
+    .slice(0, 5)
+    .map((p) => [p.slot, p.name]);
+  void invoke("update_tasks", { entries }).catch((error) =>
+    console.warn("Could not update taskbar", error),
+  );
 }

@@ -13,3 +13,7 @@ tempfile="3"
 
 [features]
 custom-protocol=["tauri/custom-protocol"]
+
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.62", features = ["Win32_UI_Shell_PropertiesSystem", "Win32_UI_Shell_Common", "Win32_System_Com_StructuredStorage", "Win32_System_Variant", "Win32_Storage_EnhancedStorage", "Win32_UI_WindowsAndMessaging"] }
+tauri-plugin-single-instance = "2"

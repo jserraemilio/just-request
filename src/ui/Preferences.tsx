@@ -24,7 +24,7 @@ import {
 import { useState, useRef, useEffect } from "react";
 
 export type Prefs = Partial<EditorPrefs> & {
-  projectWindow?: "ask" | "same" | "new";
+  projectWindow?: "same" | "new";
   light?: boolean;
   theme?: string;
   accent?: string;
@@ -224,19 +224,21 @@ export function Preferences({
                 checked={!prefs.hidden}
                 change={(on) => patch({ hidden: !on })}
               />
-              <h3>Open recent projects</h3>
+              <h3>Open projects</h3>
               <div
                 className="segments window-choice"
                 role="group"
-                aria-label="Open recent projects"
+                aria-label="Open projects"
               >
-                {(["ask", "same", "new"] as const).map((value, i) => (
+                {(["same", "new"] as const).map((value, i) => (
                   <button
                     key={value}
-                    aria-pressed={(prefs.projectWindow ?? "ask") === value}
+                    aria-pressed={
+                      (prefs.projectWindow === "new" ? "new" : "same") === value
+                    }
                     onClick={() => patch({ projectWindow: value })}
                   >
-                    {["Ask each time", "Same window", "New window"][i]}
+                    {["Same window", "New window"][i]}
                   </button>
                 ))}
               </div>

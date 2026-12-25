@@ -3,7 +3,7 @@ import { useLayoutEffect, useRef } from "react";
 import { toast } from "sonner";
 import { restore, snapshot, type Session } from "./session";
 
-import { remember, recentProjects } from "./projects";
+import { remember, recentProjects, openSeparate } from "./projects";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 const key = "just-request.session.v1";
 const desktop = isTauri();
@@ -123,4 +123,12 @@ export function useRecovery(state: Session, enabled = true) {
     state.panels,
   ]);
   return () => flush.current();
+}
+
+export async function launchSession(session: Session) {
+  const slot = crypto.randomUUID();
+  const data = snapshot({ ...session, slot });
+  if (desktop) await invoke("save_session", { data, staging: true });
+  else localStorage.setItem(key + "." + slot, JSON.stringify(data));
+  await openSeparate(slot);
 }
