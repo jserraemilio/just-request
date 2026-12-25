@@ -4,6 +4,7 @@ import { newProject, readProject } from "./project";
 import {
   defineVariable,
   completion,
+  variableTarget,
   resolveRequest,
   valuesFor,
 } from "./variables";
@@ -114,4 +115,27 @@ it("updates only the selected source without duplicating variables", () => {
   expect(valuesFor(bindings, "dev").get("host")?.value).toBe(
     "http://localhost:3000",
   );
+});
+
+it("offers manual variables at the caret, over selections and inside template pairs", () => {
+  expect(variableTarget("a/b", 2, { start: 2, end: 2 })).toEqual({
+    start: 2,
+    end: 2,
+    query: "",
+  });
+  expect(variableTarget("hello", 1, { start: 1, end: 4 })).toEqual({
+    start: 1,
+    end: 4,
+    query: "",
+  });
+  expect(variableTarget("{{ho}}/", 4, { start: 4, end: 4 })).toEqual({
+    start: 0,
+    end: 6,
+    query: "ho",
+  });
+  expect(variableTarget("x/Ho", 4, { start: 2, end: 4 })).toEqual({
+    start: 2,
+    end: 4,
+    query: "ho",
+  });
 });

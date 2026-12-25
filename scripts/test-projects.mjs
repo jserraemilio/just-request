@@ -67,7 +67,7 @@ try {
   await page.keyboard.press("Escape");
   await projects.click({ button: "right" });
   await page.getByRole("menuitem", { name: "Rename project" }).waitFor();
-  await page.getByRole("menuitem", { name: "Save project" }).waitFor();
+  await page.getByRole("menuitem", { name: "Save all" }).waitFor();
   await page.keyboard.press("Escape");
   await projects.click();
   const popup = page.context().waitForEvent("page");

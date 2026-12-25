@@ -70,6 +70,8 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { Tools } from "./ui/SidebarTools";
 import { ProjectMenu } from "./ui/ProjectMenu";
 import { recentProjects, openSeparate, type RecentProject } from "./projects";
+import { RenameContext, type RenameTarget } from "./ui/InlineRename";
+import { appendRootFolder } from "./tree";
 import { Sidebar } from "./ui/Sidebar";
 import { RequestPanel } from "./ui/RequestPanel";
 import { preloadEditor } from "./ui/LazyEditor";
@@ -158,7 +160,34 @@ function App({
   const [target, setTarget] = useState<string | null>(null);
   const dialogRequest = items.find((item) => item.id === target);
   const folder = folders.find((f) => f.id === target);
+  const [renaming, setRenaming] = useState<RenameTarget | null>(null);
+  function rename(target: RenameTarget) {
+    setSettings(false);
+    setRenaming(target);
+  }
+  function finishRename(name?: string) {
+    if (renaming && name) {
+      const { kind, id } = renaming;
+      if (kind === "project") edit({ name });
+      else if (kind === "folder") {
+        const current = folders.find((f) => f.id === id);
+        if (current)
+          edit({ folders: putFolder(folders, { ...current, name }) });
+      } else {
+        const current = items.find((item) => item.id === id);
+        if (current) {
+          change({ name }, current);
+          toast.success("Request renamed");
+        }
+      }
+    }
+    setRenaming(null);
+  }
   function manage(action: string, id: string | null = null) {
+    if (action === "Rename folder" && id) {
+      rename({ kind: "folder", id });
+      return;
+    }
     setTarget(id);
     open(action);
   }
@@ -414,37 +443,33 @@ function App({
         if (!(await flush())) return;
         if (newWindow) await launchProject(newProject(value), "", true);
         else load(newProject(value), "", true);
-      } else if (modal === "Rename project") {
-        edit({ name: value });
       } else if (modal === "New folder" || modal === "New subfolder") {
         const id = crypto.randomUUID();
         const next = putFolder(folders, { id, name: value, parentId: target });
-        edit({ folders: next });
+        edit(
+          target === null ? appendRootFolder(project, next) : { folders: next },
+        );
         search("");
         reveal(id, next);
+        if (target === null)
+          requestAnimationFrame(() =>
+            document
+              .querySelector('[data-folder-id="' + id + '"]')
+              ?.scrollIntoView({ block: "nearest" }),
+          );
         toast.success("Folder created");
       } else if (folder && modal === "Delete folder") {
         edit({ folders: removeFolder(folders, items, folder.id) });
         toast.success("Folder deleted");
-      } else if (
-        folder &&
-        (modal === "Move folder" || modal === "Rename folder")
-      ) {
-        const next = putFolder(
-          folders,
-          modal === "Move folder"
-            ? {
-                ...folder,
-                parentId: value || null,
-                position:
-                  folder.parentId === (value || null)
-                    ? folder.position
-                    : undefined,
-              }
-            : { ...folder, name: value },
-        );
+      } else if (folder && modal === "Move folder") {
+        const next = putFolder(folders, {
+          ...folder,
+          parentId: value || null,
+          position:
+            folder.parentId === (value || null) ? folder.position : undefined,
+        });
         edit({ folders: next });
-        if (modal === "Move folder") reveal(folder.id, next);
+        reveal(folder.id, next);
       } else if (dialogRequest && modal === "Delete request") {
         pending.get(dialogRequest.id)?.abort();
         const next = items.filter((x) => x !== dialogRequest);
@@ -455,9 +480,6 @@ function App({
           else set({ active: "" });
         }
         toast.success("Request deleted");
-      } else if (dialogRequest && modal === "Rename request") {
-        change({ name: value }, dialogRequest);
-        toast.success("Request renamed");
       } else if (dialogRequest && modal === "Move request") {
         change(
           {
@@ -507,7 +529,13 @@ function App({
     edit({ requests: [...items, x] });
     select(x);
     search("");
-    requestAnimationFrame(focusUrl);
+    requestAnimationFrame(() => {
+      if (folderId === null)
+        document
+          .querySelector('[data-request-id="' + x.id + '"]')
+          ?.scrollIntoView({ block: "nearest" });
+      focusUrl();
+    });
   }
   const [pending, setPending] = useState(
     () => new Map<string, AbortController>(),
@@ -649,6 +677,11 @@ function App({
       )
         e.preventDefault();
       if (modal || closing || managing || blank) return;
+      if (renaming) {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s")
+          e.preventDefault();
+        return;
+      }
       if (e.key === "Escape") {
         setSettings(false);
         setMobileMenu(false);
@@ -687,7 +720,7 @@ function App({
       const actions: Record<string, () => void> = {
         k: () => open("Commands"),
         ...(previous ? { Tab: () => select(previous) } : {}),
-        s: () => projectFile("request"),
+        s: () => projectFile(e.shiftKey ? "all" : "request"),
         Enter: run,
         b: toggleSidebar,
         ...(answer &&
@@ -708,7 +741,8 @@ function App({
 
   function requestCommands(item: Req, background = false) {
     return {
-      "Rename request": () => manage("Rename request", item.id),
+      "Rename request": () =>
+        rename({ kind: background ? "request" : "tab", id: item.id }),
       "Move request": () => manage("Move request", item.id),
       "Delete request": () => manage("Delete request", item.id),
       "Send request": () => sendRequest(item),
@@ -743,7 +777,7 @@ function App({
     ...(reopen ? { "Reopen closed tab": reopen } : {}),
     "Manage variables": () => manageVariables(true),
     "New project": () => (lab ? lab.launch("new") : manage("New project")),
-    "Rename project": () => manage("Rename project"),
+    "Rename project": () => rename({ kind: "project", id: project.id }),
     "New folder": () => manage("New folder"),
     ...(r ? requestCommands(r) : {}),
     "Open project": () =>
@@ -752,7 +786,7 @@ function App({
             document.querySelector<HTMLButtonElement>(".lab-trigger")?.click(),
           )
         : projectFile(),
-    "Save project": () => projectFile("all"),
+    "Save all": () => projectFile("all"),
     ...(r ? { "Save request": () => projectFile("request") } : {}),
     "Toggle sidebar": toggleSidebar,
     "Switch layout": () => layout(!side),
@@ -836,7 +870,7 @@ function App({
       close={closeTab}
       reopen={reopen}
       add={() => add()}
-      rename={commands["Rename request"]}
+      rename={(id) => rename({ kind: "tab", id })}
     />
   );
   return (
@@ -860,249 +894,259 @@ function App({
         } as React.CSSProperties
       }
     >
-      <header data-tauri-drag-region={titlebar ? "deep" : undefined}>
-        {lab && (
-          <ChevronsRight
-            className="app-logo"
-            role="img"
-            aria-label="Just Request"
-          />
-        )}
-        {lab ? (
-          <lab.Selector
-            name={project.name}
-            commands={commands}
-            variant={design}
-          />
-        ) : (
-          <>
-            <ProjectMenu
-              slot={slot}
+      <RenameContext.Provider
+        value={{ target: renaming, finish: finishRename }}
+      >
+        <header data-tauri-drag-region={titlebar ? "deep" : undefined}>
+          {lab && (
+            <ChevronsRight
+              className="app-logo"
+              role="img"
+              aria-label="Just Request"
+            />
+          )}
+          {lab ? (
+            <lab.Selector
               name={project.name}
               commands={commands}
-              select={switchProject}
+              variant={design}
             />
-            <div className="lab-brand signature" data-layout="d">
-              <ChevronsRight className="app-logo" />
-              <span>Just Request</span>
-            </div>
-          </>
-        )}
-        <div className="flex-1" />
-        <EnvironmentPicker
-          shortcut={!!lab && !("initialEnvironment" in lab)}
-          bindings={project.bindings}
-          id={environment}
-          select={setEnvironment}
-          manage={() => manageVariables(true)}
-          dirty={bindingsChanged}
-        />
-        <button title="Switch layout" onClick={commands["Switch layout"]}>
-          {split ? <Rows2 /> : <Columns2 />}
-        </button>
-        <button title="Toggle sidebar" onClick={toggleSidebar}>
-          {prefs.sidebar === "right" ? <PanelRight /> : <PanelLeft />}
-        </button>
-        <button title="Settings" aria-pressed={settings} onClick={openSettings}>
-          <Settings />
-        </button>
-        {titlebar && <WindowControls />}
-      </header>
-      <VariablesContext.Provider value={values}>
-        <div className="shell flex flex-1 min-h-0">
-          {mobileMenu && (
-            <button
-              className="scrim"
-              aria-label="Close navigation"
-              onClick={() => setMobileMenu(false)}
-            />
-          )}
-          {(!hidden || mobileMenu) && (
-            <Sidebar
-              toolbar={
-                <Toolbar
-                  variant={design}
-                  commands={commands}
-                  filter={filter}
-                  search={search}
-                  collapse={() => expand([])}
-                  expandAll={() => expand(folders.map((f) => f.id))}
-                  revealActive={r ? () => reveal(r.folderId) : undefined}
-                />
-              }
-              footer={
-                lab && <lab.Switcher variant={design} choose={chooseDesign} />
-              }
-              side={prefs.sidebar}
-              width={prefs.sidebarWidth}
-              onResize={(sidebarWidth) => patch({ sidebarWidth })}
-              key={session}
-              project={project}
-              active={active}
-              commit={(change, destination) => {
-                edit(change);
-                if (destination) reveal(destination);
-              }}
-              manage={manage}
-              requestCommands={(item) => requestCommands(item, true)}
-              commands={commands}
-              filter={filter}
-              search={search}
-              expanded={expanded}
-              expand={expand}
-              add={add}
-              select={select}
-            />
-          )}
-          <main inert={settings && workbench}>
-            {!r && items.length ? (
-              <div className="empty-response empty-tabs">
-                <PanelsTopLeft />
-                <b>No open tabs</b>
-                <span>
-                  Choose a request from the sidebar
-                  {!lab && (
-                    <>
-                      {" "}
-                      or press <kbd>Ctrl K</kbd>
-                    </>
-                  )}
-                  .
-                </span>
-                {reopen && (
-                  <button className="primary" onClick={reopen}>
-                    <RotateCcw />
-                    Reopen closed tab
-                  </button>
-                )}
-                <button onClick={() => add()}>New request</button>
-                <button onClick={commands["Save project"]}>
-                  <Save />
-                  Save project{changed ? " •" : ""}
-                </button>
+          ) : (
+            <>
+              <ProjectMenu
+                slot={slot}
+                name={project.name}
+                commands={commands}
+                select={switchProject}
+              />
+              <div className="lab-brand signature" data-layout="d">
+                <ChevronsRight className="app-logo" />
+                <span>Just Request</span>
               </div>
-            ) : !r ? (
-              <div className="empty-response">
-                <Folder />
-                <b>{project.name}</b>
-                <button className="primary" onClick={() => add()}>
-                  New request
-                </button>
-                <button onClick={commands["New folder"]}>
-                  {folders.length ? "New folder" : "Create first folder"}
-                </button>
-                <button onClick={commands["Save project"]}>Save project</button>
-              </div>
-            ) : (
-              <>
-                {strip}
-                <RequestPanes
-                  split={split}
-                  compact={prefs.compact}
-                  preferred={prefs[paneKey]}
-                  onResize={(size) => patch({ [paneKey]: size })}
-                >
-                  <RequestPanel
-                    r={r}
-                    active={active}
-                    pane={pane}
-                    tab={tab}
-                    change={change}
-                    editor={editor}
-                  >
-                    <div className="address">
-                      <div>
-                        <MethodSelect
-                          value={r.method}
-                          onChange={(method) => change({ method })}
-                        />
-                        <UrlInput
-                          key={active}
-                          environment={project.bindings?.environments.find(
-                            (e) => e.id === environment,
-                          )}
-                          saveVariable={(scope, variable) =>
-                            set((state) => {
-                              if (state.session !== session) return state;
-                              const project = state.project;
-                              return {
-                                project: {
-                                  ...project,
-                                  bindings: defineVariable(
-                                    project.bindings,
-                                    scope,
-                                    variable,
-                                  ),
-                                },
-                              };
-                            })
-                          }
-                          value={r.url}
-                          run={run}
-                          update={(url) =>
-                            change({
-                              url,
-                              params: parse(
-                                url,
-                                r.params,
-                                baseline.get(r.id)?.params,
-                              ),
-                            })
-                          }
-                        />
-                      </div>
-                      <Button
-                        className={sending ? "send cancel" : "send primary"}
-                        size="icon"
-                        title={
-                          sending
-                            ? "Cancel request"
-                            : "Send request (Ctrl+Enter)"
-                        }
-                        aria-label={sending ? "Cancel request" : "Send request"}
-                        onClick={sending ? () => sending.abort() : run}
-                      >
-                        {sending ? <X /> : <SendHorizontal />}
-                      </Button>
-                    </div>
-                  </RequestPanel>
-                  <ResponsePanel
-                    answer={answer}
-                    active={active}
-                    view={view}
-                    show={show}
-                    editor={editor}
-                    raw={raw}
-                    toggle={toggle}
-                    soft={(v) => patch({ wrap: v })}
-                    find={find}
-                    notify={notify}
-                    formatted={formatted}
-                  />
-                </RequestPanes>
-              </>
+            </>
+          )}
+          <div className="flex-1" />
+          <EnvironmentPicker
+            shortcut={!!lab && !("initialEnvironment" in lab)}
+            bindings={project.bindings}
+            id={environment}
+            select={setEnvironment}
+            manage={() => manageVariables(true)}
+            dirty={bindingsChanged}
+          />
+          <button title="Switch layout" onClick={commands["Switch layout"]}>
+            {split ? <Rows2 /> : <Columns2 />}
+          </button>
+          <button title="Toggle sidebar" onClick={toggleSidebar}>
+            {prefs.sidebar === "right" ? <PanelRight /> : <PanelLeft />}
+          </button>
+          <button
+            title="Settings"
+            aria-pressed={settings}
+            onClick={openSettings}
+          >
+            <Settings />
+          </button>
+          {titlebar && <WindowControls />}
+        </header>
+        <VariablesContext.Provider value={values}>
+          <div className="shell flex flex-1 min-h-0">
+            {mobileMenu && (
+              <button
+                className="scrim"
+                aria-label="Close navigation"
+                onClick={() => setMobileMenu(false)}
+              />
             )}
-          </main>
-          {settings && (
-            <Preferences
-              key={startPage}
-              initial={startPage}
-              page={workbench}
-              prefs={prefs}
-              editor={editor}
-              patch={patch}
-              accent={accent}
-              split={side}
-              layout={layout}
-              close={() => setSettings(false)}
-              reset={() => {
-                patch({}, true);
-                toast.success("Defaults restored");
-              }}
-            />
-          )}
-        </div>
-      </VariablesContext.Provider>
+            {(!hidden || mobileMenu) && (
+              <Sidebar
+                toolbar={
+                  <Toolbar
+                    variant={design}
+                    commands={commands}
+                    filter={filter}
+                    search={search}
+                    collapse={() => expand([])}
+                    expandAll={() => expand(folders.map((f) => f.id))}
+                    revealActive={r ? () => reveal(r.folderId) : undefined}
+                  />
+                }
+                footer={
+                  lab && <lab.Switcher variant={design} choose={chooseDesign} />
+                }
+                side={prefs.sidebar}
+                width={prefs.sidebarWidth}
+                onResize={(sidebarWidth) => patch({ sidebarWidth })}
+                key={session}
+                project={project}
+                active={active}
+                commit={(change, destination) => {
+                  edit(change);
+                  if (destination) reveal(destination);
+                }}
+                manage={manage}
+                requestCommands={(item) => requestCommands(item, true)}
+                commands={commands}
+                filter={filter}
+                search={search}
+                expanded={expanded}
+                expand={expand}
+                add={add}
+                select={select}
+              />
+            )}
+            <main inert={settings && workbench}>
+              {!r && items.length ? (
+                <div className="empty-response empty-tabs">
+                  <PanelsTopLeft />
+                  <b>No open tabs</b>
+                  <span>
+                    Choose a request from the sidebar
+                    {!lab && (
+                      <>
+                        {" "}
+                        or press <kbd>Ctrl K</kbd>
+                      </>
+                    )}
+                    .
+                  </span>
+                  {reopen && (
+                    <button className="primary" onClick={reopen}>
+                      <RotateCcw />
+                      Reopen closed tab
+                    </button>
+                  )}
+                  <button onClick={() => add()}>New request</button>
+                  <button onClick={commands["Save all"]}>
+                    <Save />
+                    Save all{changed ? " •" : ""}
+                  </button>
+                </div>
+              ) : !r ? (
+                <div className="empty-response">
+                  <Folder />
+                  <b>{project.name}</b>
+                  <button className="primary" onClick={() => add()}>
+                    New request
+                  </button>
+                  <button onClick={commands["New folder"]}>
+                    {folders.length ? "New folder" : "Create first folder"}
+                  </button>
+                  <button onClick={commands["Save all"]}>Save all</button>
+                </div>
+              ) : (
+                <>
+                  {strip}
+                  <RequestPanes
+                    split={split}
+                    compact={prefs.compact}
+                    preferred={prefs[paneKey]}
+                    onResize={(size) => patch({ [paneKey]: size })}
+                  >
+                    <RequestPanel
+                      r={r}
+                      active={active}
+                      pane={pane}
+                      tab={tab}
+                      change={change}
+                      editor={editor}
+                    >
+                      <div className="address">
+                        <div>
+                          <MethodSelect
+                            value={r.method}
+                            onChange={(method) => change({ method })}
+                          />
+                          <UrlInput
+                            key={active}
+                            environment={project.bindings?.environments.find(
+                              (e) => e.id === environment,
+                            )}
+                            saveVariable={(scope, variable) =>
+                              set((state) => {
+                                if (state.session !== session) return state;
+                                const project = state.project;
+                                return {
+                                  project: {
+                                    ...project,
+                                    bindings: defineVariable(
+                                      project.bindings,
+                                      scope,
+                                      variable,
+                                    ),
+                                  },
+                                };
+                              })
+                            }
+                            value={r.url}
+                            run={run}
+                            update={(url) =>
+                              change({
+                                url,
+                                params: parse(
+                                  url,
+                                  r.params,
+                                  baseline.get(r.id)?.params,
+                                ),
+                              })
+                            }
+                          />
+                        </div>
+                        <Button
+                          className={sending ? "send cancel" : "send primary"}
+                          size="icon"
+                          title={
+                            sending
+                              ? "Cancel request"
+                              : "Send request (Ctrl+Enter)"
+                          }
+                          aria-label={
+                            sending ? "Cancel request" : "Send request"
+                          }
+                          onClick={sending ? () => sending.abort() : run}
+                        >
+                          {sending ? <X /> : <SendHorizontal />}
+                        </Button>
+                      </div>
+                    </RequestPanel>
+                    <ResponsePanel
+                      answer={answer}
+                      active={active}
+                      view={view}
+                      show={show}
+                      editor={editor}
+                      raw={raw}
+                      toggle={toggle}
+                      soft={(v) => patch({ wrap: v })}
+                      find={find}
+                      notify={notify}
+                      formatted={formatted}
+                    />
+                  </RequestPanes>
+                </>
+              )}
+            </main>
+            {settings && (
+              <Preferences
+                key={startPage}
+                initial={startPage}
+                page={workbench}
+                prefs={prefs}
+                editor={editor}
+                patch={patch}
+                accent={accent}
+                split={side}
+                layout={layout}
+                close={() => setSettings(false)}
+                reset={() => {
+                  patch({}, true);
+                  toast.success("Defaults restored");
+                }}
+              />
+            )}
+          </div>
+        </VariablesContext.Provider>
+      </RenameContext.Provider>
       {managing && (
         <VariablesDialog
           bindings={project.bindings}

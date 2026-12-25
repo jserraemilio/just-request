@@ -1,6 +1,11 @@
 import { expect, it } from "vitest";
 import { example, readProject } from "./project";
-import { treeLevels, moveTreeItem, type TreeItem } from "./tree";
+import {
+  appendRootFolder,
+  treeLevels,
+  moveTreeItem,
+  type TreeItem,
+} from "./tree";
 const folder = (id: string): TreeItem => ({
   kind: "folder",
   depth: 0,
@@ -153,4 +158,23 @@ it("persists mixed siblings, root requests and complete branches across JSON rou
   expect(treeLevels(final).get("Categories")![0].value.name).toBe(
     "List categories",
   );
+});
+
+it("appends a root folder after unpositioned requests and preserves mixed order", () => {
+  const project = {
+    ...example,
+    requests: example.requests.map((r) => ({ ...r, folderId: null })),
+  };
+  const before = treeLevels(project)
+    .get(null)!
+    .map((r) => r.value.id);
+  const change = appendRootFolder(project, [
+    ...project.folders,
+    { id: "new", name: "New", parentId: null },
+  ]);
+  expect(
+    treeLevels({ ...project, ...change })
+      .get(null)
+      ?.map((r) => r.value.id),
+  ).toEqual([...before, "new"]);
 });

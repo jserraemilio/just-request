@@ -99,10 +99,10 @@ export function Sidebar({
   search: (value: string) => void;
   expanded: string[];
   expand: (ids: string[]) => void;
-  add: (id: string) => void;
+  add: (id: string | null) => void;
   select: (r: Req) => void;
   requestCommands: (item: Req) => Record<string, () => void>;
-  manage: (action: string, id: string) => void;
+  manage: (action: string, id: string | null) => void;
 }) {
   function folderActions(id: string): Action[] {
     return [
@@ -114,11 +114,16 @@ export function Sidebar({
     ];
   }
   const [context, setContext] = useState<{
-    kind: "request" | "folder";
+    kind: "request" | "folder" | "root";
     id: string;
   } | null>(null);
   function contextActions(): Action[] {
     if (!context) return [];
+    if (context.kind === "root")
+      return [
+        ["New request", FilePlus2, () => add(null)],
+        ["New folder", FolderPlus, () => manage("New folder", null)],
+      ];
     if (context.kind === "folder") return folderActions(context.id);
     const item = project.requests.find((r) => r.id === context.id);
     if (!item) return [];
@@ -256,7 +261,7 @@ export function Sidebar({
             setContext({ kind: "request", id: row.dataset.requestId });
           else if (row?.dataset.folderId)
             setContext({ kind: "folder", id: row.dataset.folderId });
-          else details.cancel();
+          else setContext({ kind: "root", id: "" });
         }}
       >
         <ContextMenu.Trigger className="tree overflow-auto flex-1">

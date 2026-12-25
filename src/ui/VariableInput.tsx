@@ -8,7 +8,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { Braces } from "lucide-react";
-import { completion, type Values } from "../variables";
+import { variableTarget, type Values } from "../variables";
 
 export const VariablesContext = createContext<Values>(new Map());
 type Props = Omit<ComponentProps<"input">, "onChange" | "value"> & {
@@ -26,10 +26,16 @@ export function VariableInput({
 }: Props) {
   const values = useContext(VariablesContext);
   const ref = useRef<HTMLInputElement>(null);
-  const [cursor, move] = useState(-1);
+  const [cursor, setCursor] = useState(-1);
+  const [manual, setManual] = useState<{ start: number; end: number }>();
+  function move(pos: number) {
+    setCursor(pos);
+    setManual(undefined);
+  }
   const [index, highlight] = useState(0);
   const id = useId();
-  const target = enabled && cursor >= 0 ? completion(value, cursor) : null;
+  const target =
+    enabled && cursor >= 0 ? variableTarget(value, cursor, manual) : null;
   const options = target
     ? [...values].filter(([key]) => key.toLowerCase().includes(target.query))
     : [];
@@ -39,7 +45,7 @@ export function VariableInput({
   const selected = options.length ? index % options.length : 0;
   function insert(name: string) {
     if (!target) return;
-    const before = value.slice(0, target.start) + name + "}}";
+    const before = value.slice(0, target.start) + "{{" + name + "}}";
     update(before + value.slice(target.end));
     move(-1);
     requestAnimationFrame(() =>
@@ -58,7 +64,9 @@ export function VariableInput({
         aria-controls={options.length ? id : undefined}
         aria-activedescendant={options.length ? id + selected : undefined}
         onChange={(e) => {
-          move(e.target.selectionStart ?? -1);
+          const caret = e.target.selectionStart ?? -1;
+          setCursor(caret);
+          if (manual) setManual({ ...manual, end: caret });
           highlight(0);
           update(e.target.value);
         }}
@@ -70,6 +78,20 @@ export function VariableInput({
         }}
         onBlur={() => move(-1)}
         onKeyDown={(e) => {
+          if (
+            enabled &&
+            (e.ctrlKey || e.metaKey) &&
+            e.code === "Space" &&
+            !e.nativeEvent.isComposing
+          ) {
+            e.preventDefault();
+            onKeyDown?.(e);
+            const start = e.currentTarget.selectionStart ?? value.length;
+            setManual({ start, end: e.currentTarget.selectionEnd ?? start });
+            setCursor(start);
+            highlight(0);
+            return;
+          }
           if (options.length && !e.ctrlKey && !e.metaKey) {
             if (
               ["ArrowDown", "ArrowUp", "Enter", "Escape", "Tab"].includes(e.key)

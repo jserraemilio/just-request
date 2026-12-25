@@ -88,6 +88,30 @@ export function completion(text: string, cursor: number) {
   };
 }
 
+// A manual completion can start at any caret or replace a selection. Inside a
+// template reuse both delimiters, including the closing braces added by Monaco.
+export function variableTarget(
+  text: string,
+  cursor: number,
+  manual?: { start: number; end: number },
+) {
+  const match = completion(text, cursor);
+  if (match)
+    return {
+      ...match,
+      start: match.start - 2,
+      end: Math.max(match.end, manual?.end ?? 0),
+    };
+  if (!manual || cursor < manual.start) return null;
+  const query = text.slice(manual.start, cursor);
+  if (!/^[\w.-]*$/.test(query)) return null;
+  return {
+    start: manual.start,
+    end: Math.max(cursor, manual.end),
+    query: query.toLowerCase(),
+  };
+}
+
 export function defineVariable(
   bindings: Bindings | undefined,
   scope: string,

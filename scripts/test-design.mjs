@@ -254,7 +254,7 @@ try {
   await contextAction("GET Get user", "Rename request", "context-request");
   assert.equal(await page.getByLabel("Request name").inputValue(), "Get user");
   await page.getByLabel("Request name").fill("Single user");
-  await button("Save changes").click();
+  await page.keyboard.press("Enter");
   await contextAction("GET Single user", "Duplicate request");
   await contextAction("GET Single user copy", "Move request");
   await page.getByLabel("Destination folder").click();
@@ -268,7 +268,7 @@ try {
   await contextAction("Carts", "Rename folder", "context-folder");
   assert.equal(await page.getByLabel("Folder name").inputValue(), "Carts");
   await page.getByLabel("Folder name").fill("Shopping");
-  await button("Save changes").click();
+  await page.keyboard.press("Enter");
   assert.equal(
     await sidebarRow("Shopping").getAttribute("aria-expanded"),
     "false",
@@ -779,12 +779,12 @@ try {
   await capture("actions");
   await page.getByRole("menuitem", { name: "Rename request" }).click();
   await page.getByLabel("Request name").fill("List transactions");
-  await button("Save changes").click();
+  await page.keyboard.press("Enter");
   await page.getByText("Request renamed").waitFor();
   await capture("nested");
   const exported = page.waitForEvent("download");
   await button("Project actions").click({ button: "right" });
-  await page.getByRole("menuitem", { name: "Save project" }).click();
+  await page.getByRole("menuitem", { name: "Save all" }).click();
   const file = await exported;
   await file.saveAs("out/design/fixture.json");
   await button("Project actions").click();

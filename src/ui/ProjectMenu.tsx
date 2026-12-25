@@ -1,3 +1,4 @@
+import { useRename } from "./InlineRename";
 import { useState } from "react";
 import { Menu } from "@base-ui/react/menu";
 import { ContextMenu } from "@base-ui/react/context-menu";
@@ -32,6 +33,14 @@ export function ProjectMenu({
   const [filtering, filter] = useState(false);
   const [query, search] = useState("");
   const [open, setOpen] = useState(false);
+  const input = useRename("project", "", name);
+  if (input)
+    return (
+      <div className="lab-trigger lab-b editing-name">
+        <i style={{ background: "var(--accent)" }} />
+        {input}
+      </div>
+    );
   const matches = filtering
     ? items.filter((p) =>
         (p.name + " " + p.path)
@@ -165,9 +174,12 @@ export function ProjectMenu({
               <Pencil />
               Rename project
             </ContextMenu.Item>
-            <ContextMenu.Item onClick={commands["Save project"]}>
+            <ContextMenu.Item onClick={commands["Save all"]}>
               <Save />
-              Save project
+              Save all{" "}
+              <kbd aria-hidden="true" className="ml-auto">
+                Ctrl ⇧ S
+              </kbd>
             </ContextMenu.Item>
           </ContextMenu.Popup>
         </ContextMenu.Positioner>

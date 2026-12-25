@@ -1,3 +1,4 @@
+import { useRename } from "./InlineRename";
 import { overlays } from "./overlays";
 import { ContextMenu } from "@base-ui/react/context-menu";
 import type { CloseScope } from "../recent";
@@ -7,6 +8,7 @@ import {
   Plus,
   Pin,
   PinOff,
+  Pencil,
   X,
   ListX,
   ArrowLeftToLine,
@@ -57,6 +59,7 @@ function SortableTab({
   close: () => void;
   rename: () => void;
 }) {
+  const input = useRename("tab", item.id, item.name);
   const {
     setNodeRef,
     setActivatorNodeRef,
@@ -87,20 +90,27 @@ function SortableTab({
         if (e.button === 1) close();
       }}
     >
-      <button
-        {...attributes}
-        {...listeners}
-        ref={setActivatorNodeRef}
-        aria-description={dirty ? "Unsaved changes" : undefined}
-        title={title}
-        aria-pressed={selected}
-        onClick={activate}
-        onDoubleClick={rename}
-      >
-        {pinned && <Pin className="pin-icon" aria-label="Pinned" />}
-        <b className={item.method}>{item.method}</b>
-        <span className="truncate">{item.name}</span>
-      </button>
+      {input ? (
+        <div className="editing-name">
+          <b className={item.method}>{item.method}</b>
+          {input}
+        </div>
+      ) : (
+        <button
+          {...attributes}
+          {...listeners}
+          ref={setActivatorNodeRef}
+          aria-description={dirty ? "Unsaved changes" : undefined}
+          title={title}
+          aria-pressed={selected}
+          onClick={activate}
+          onDoubleClick={rename}
+        >
+          {pinned && <Pin className="pin-icon" aria-label="Pinned" />}
+          <b className={item.method}>{item.method}</b>
+          <span className="truncate">{item.name}</span>
+        </button>
+      )}
       <button
         aria-label={"Close " + item.name}
         title="Close tab"
@@ -122,7 +132,7 @@ type StripProps = {
   select: (r: Req) => void;
   close: (id: string, scope: CloseScope) => void;
   add: () => void;
-  rename: () => void;
+  rename: (id: string) => void;
 };
 
 export function RequestTabs({
@@ -195,6 +205,10 @@ export function RequestTabs({
       <ContextMenu.Portal container={overlays}>
         <ContextMenu.Positioner className="z-50" sideOffset={3}>
           <ContextMenu.Popup className="action-menu tab-menu">
+            <ContextMenu.Item onClick={() => target && props.rename(target)}>
+              <Pencil />
+              Rename request
+            </ContextMenu.Item>
             <ContextMenu.Item onClick={() => target && pin(target)}>
               {isPinned ? <PinOff /> : <Pin />}
               {isPinned ? "Unpin tab" : "Pin tab"}
@@ -349,7 +363,7 @@ function TabStrip({
                   }
                   activate={() => select(x)}
                   close={() => close(x.id, "one")}
-                  rename={rename}
+                  rename={() => rename(x.id)}
                 />
               ))}
             </SortableContext>

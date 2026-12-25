@@ -1,3 +1,4 @@
+import { useRename } from "../ui/InlineRename";
 import { Menu } from "@base-ui/react/menu";
 import {
   ArrowUpRight,
@@ -88,6 +89,14 @@ export function Selector({
   commands: Actions;
 }) {
   const [query, filter] = useState("");
+  const input = useRename("project", "", name);
+  if (input)
+    return (
+      <div className="lab-trigger lab-b editing-name">
+        <i style={{ background: "var(--accent)" }} />
+        {input}
+      </div>
+    );
   const other = presets.filter(
     (p) => p !== current && p.name.toLowerCase().includes(query.toLowerCase()),
   );

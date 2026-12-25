@@ -252,6 +252,8 @@ export function Preferences({
                 "Send request": "Enter",
                 "Find in response": "F",
                 "Save request": "S",
+                "Save all": "Shift S",
+                "Suggest variables": "Space",
                 "Toggle sidebar": "B",
                 "New tab (desktop)": "T",
                 "Close tab (desktop)": "W",

@@ -1243,6 +1243,8 @@ aside > .resize-handle {
   margin: 0 2px 8px;
 }
 .tree {
+  /* Keep a root context-menu target below the final row in long projects. */
+  padding-bottom: 28px;
   scrollbar-gutter: stable;
 }
 .folder-row {

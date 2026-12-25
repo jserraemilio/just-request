@@ -2,7 +2,6 @@ import { overlays } from "./overlays";
 import { Dialog } from "@base-ui/react/dialog";
 import {
   FolderPlus,
-  Pencil,
   FolderInput,
   Trash2,
   ChevronsRight,
@@ -36,18 +35,13 @@ type Props = {
 
 function Form({ modal, folder, r, project, submit }: Props) {
   const move = modal.startsWith("Move"),
-    danger = modal.startsWith("Delete"),
-    rename = modal.startsWith("Rename");
+    danger = modal.startsWith("Delete");
   const isFolder = modal.endsWith("folder"),
     isProject = modal.endsWith("project");
   const item = isProject ? project : isFolder ? folder : r;
   const label = isProject ? "Project" : isFolder ? "Folder" : "Request";
   const [value, setValue] = useState(
-    rename
-      ? (item?.name ?? "")
-      : move
-        ? ((isFolder ? folder?.parentId : r?.folderId) ?? "")
-        : "",
+    move ? ((isFolder ? folder?.parentId : r?.folderId) ?? "") : "",
   );
   const nonempty =
     isFolder &&
@@ -143,11 +137,9 @@ function Form({ modal, folder, r, project, submit }: Props) {
           >
             {danger || move
               ? modal
-              : rename
-                ? "Save changes"
-                : isProject
-                  ? "Create project"
-                  : "Create folder"}
+              : isProject
+                ? "Create project"
+                : "Create folder"}
           </Button>
         )}
       </div>
@@ -161,15 +153,13 @@ export function RequestDialog(props: Props) {
     about = modal === "About";
   const Icon = danger
     ? Trash2
-    : modal.startsWith("Rename")
-      ? Pencil
-      : modal.startsWith("Move")
-        ? FolderInput
-        : about
-          ? ChevronsRight
-          : modal === "New project"
-            ? Layers
-            : FolderPlus;
+    : modal.startsWith("Move")
+      ? FolderInput
+      : about
+        ? ChevronsRight
+        : modal === "New project"
+          ? Layers
+          : FolderPlus;
   return (
     <Dialog.Root
       open={!!modal}

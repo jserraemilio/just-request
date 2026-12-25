@@ -1,7 +1,7 @@
 import type { EditorOptions } from "./EditorSettings";
 import "monaco-editor/esm/vs/editor/contrib/suggest/browser/suggestController";
 import { VariablesContext } from "./VariableInput";
-import { completion } from "../variables";
+import { variableTarget } from "../variables";
 import { useContext, useEffect, useRef } from "react";
 import * as monaco from "monaco-editor/esm/vs/editor/editor.api";
 import "monaco-editor/esm/vs/editor/contrib/find/browser/findController";
@@ -135,21 +135,33 @@ export default function Editor({
       lineDecorationsWidth: 12,
       contextmenu: false,
     }));
+    // Distinguish Ctrl+Space from automatic JSON suggestions, which Monaco
+    // also reports as CompletionTriggerKind.Invoke.
+    const host = el.current!;
+    let explicit = false;
+    function trackTrigger(event: KeyboardEvent) {
+      explicit = (event.ctrlKey || event.metaKey) && event.code === "Space";
+    }
+    if (change) host.addEventListener("keydown", trackTrigger, true);
     const provider = change
       ? monaco.languages.registerCompletionItemProvider("json", {
           triggerCharacters: ["{"],
           provideCompletionItems(model, pos) {
             if (model !== e.getModel()) return;
-            const match = completion(
+            const cursor = pos.column - 1;
+            const match = variableTarget(
               model.getLineContent(pos.lineNumber),
-              pos.column - 1,
+              cursor,
+              explicit ? { start: cursor, end: cursor } : undefined,
             );
+            explicit = false;
             if (!match) return;
             return {
               suggestions: [...current.current].map(([name, v]) => ({
                 label: name,
                 detail: v.source,
-                insertText: name + "}}",
+                insertText: "{{" + name + "}}",
+                filterText: "{{" + name,
                 kind: monaco.languages.CompletionItemKind.Variable,
                 range: new monaco.Range(
                   pos.lineNumber,
@@ -191,6 +203,7 @@ export default function Editor({
     if (!change && !preview) window.addEventListener("find-response", find);
     return () => {
       window.removeEventListener("find-response", find);
+      host.removeEventListener("keydown", trackTrigger, true);
       provider?.dispose();
       e.dispose();
     };

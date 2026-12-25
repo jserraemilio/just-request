@@ -1,3 +1,4 @@
+import { useRename } from "./InlineRename";
 import { sidebarMethod } from "./sidebarMethod";
 import { ChevronRight, Folder as FolderIcon } from "lucide-react";
 import {
@@ -221,6 +222,7 @@ export function RequestNode({
   contextTarget: boolean;
   select: (r: Req) => void;
 }) {
+  const input = useRename("request", r.id, r.name);
   const row = useTreeRow(
     {
       kind: "request",
@@ -239,17 +241,24 @@ export function RequestNode({
       data-request-id={r.id}
       className="request-node"
     >
-      <button
-        {...row.handle}
-        aria-label={r.method + " " + r.name}
-        title={r.name + " · " + r.method + " " + r.url}
-        aria-current={selected ? "true" : undefined}
-        className="item"
-        onClick={() => select(r)}
-      >
-        <b className={r.method}>{sidebarMethod(r.method)}</b>
-        <span className="truncate">{r.name}</span>
-      </button>
+      {input ? (
+        <div className="item editing-name">
+          <b className={r.method}>{sidebarMethod(r.method)}</b>
+          {input}
+        </div>
+      ) : (
+        <button
+          {...row.handle}
+          aria-label={r.method + " " + r.name}
+          title={r.name + " · " + r.method + " " + r.url}
+          aria-current={selected ? "true" : undefined}
+          className="item"
+          onClick={() => select(r)}
+        >
+          <b className={r.method}>{sidebarMethod(r.method)}</b>
+          <span className="truncate">{r.name}</span>
+        </button>
+      )}
     </div>
   );
 }
@@ -274,6 +283,7 @@ export function FolderNode({
   contextTarget: boolean;
   toggle: () => void;
 }) {
+  const input = useRename("folder", folder.id, folder.name);
   const row = useTreeRow({ kind: "folder", ...folder, depth }, disabled);
   const open = useRef(toggle);
   open.current = toggle;
@@ -296,18 +306,26 @@ export function FolderNode({
         data-folder-id={folder.id}
         className="folder-row"
       >
-        <button
-          {...row.handle}
-          className="groupRow"
-          title={folder.name}
-          aria-expanded={shown}
-          aria-current={selected ? "true" : undefined}
-          onClick={toggle}
-        >
-          <ChevronRight style={{ transform: shown ? "rotate(90deg)" : "" }} />
-          <FolderIcon />
-          <span className="truncate">{folder.name}</span>
-        </button>
+        {input ? (
+          <div className="groupRow editing-name">
+            <ChevronRight style={{ transform: shown ? "rotate(90deg)" : "" }} />
+            <FolderIcon />
+            {input}
+          </div>
+        ) : (
+          <button
+            {...row.handle}
+            className="groupRow"
+            title={folder.name}
+            aria-expanded={shown}
+            aria-current={selected ? "true" : undefined}
+            onClick={toggle}
+          >
+            <ChevronRight style={{ transform: shown ? "rotate(90deg)" : "" }} />
+            <FolderIcon />
+            <span className="truncate">{folder.name}</span>
+          </button>
+        )}
         {actions}
       </div>
       {shown && <div className="tree-children">{children}</div>}
