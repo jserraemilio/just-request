@@ -1690,3 +1690,15 @@ aside > .resize-handle {
     padding-inline: 3px;
   }
 }
+.app .notice[data-sonner-toast] [data-button][data-action] {
+  margin-left:auto;
+  color:var(--accent);
+  background:var(--tint);
+  font-weight:550;
+  padding:0 10px;
+  height:27px;
+  border-radius:6px;
+}
+.app .notice[data-sonner-toast] [data-button][data-action]:hover {
+  background:color-mix(in srgb,var(--accent) 23%,transparent);
+}

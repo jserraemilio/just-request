@@ -100,11 +100,13 @@ function VariableRow({
 
 export function VariableTable({
   rows,
+  remove,
   update,
   reveal,
   toggle,
 }: {
   rows: DraftVariable[];
+  remove: (row: DraftVariable) => void;
   update: (rows: DraftVariable[]) => void;
   reveal: boolean;
   toggle: (show: boolean) => void;
@@ -157,11 +159,7 @@ export function VariableTable({
                 changed[index] = next;
                 update(changed);
               }}
-              remove={
-                row === empty
-                  ? undefined
-                  : () => update(rows.filter((v) => v !== row))
-              }
+              remove={row === empty ? undefined : () => remove(row)}
             />
           ))}
         </SortableContext>

@@ -28,6 +28,10 @@ Para compilar el binario local sin instalador, ejecuta `npm run tauri build -- -
 - En la demo web, Ctrl+S descarga el proyecto en JSON. Para recuperarlo usa Open project.
 - En escritorio, Ctrl+S guarda el proyecto en `just-request.json` mediante reemplazo atómico. Abre esa misma carpeta para recuperarlo. Para importar una descarga web, ponla con ese nombre en una carpeta vacía. El nuevo formato no admite los antiguos archivos de colecciones.
 
+## Deshacer eliminaciones
+
+Al borrar un entorno, una variable del gestor o una petición, pulsa Undo en el aviso durante los siguientes 8 segundos. Se conservan en memoria hasta tres eliminaciones recientes y se descartan al cambiar de proyecto. Si ya existe un entorno o variable con el mismo nombre, se recupera con un sufijo para conservar ambos. Una petición recuperada conserva sus cambios pendientes y su pestaña si estaba abierta. La respuesta se libera al borrar la petición.
+
 ## Variables y entornos
 
 Si el proyecto aún no tiene entornos, pulsa el selector de entorno para abrir el gestor directamente. Si ya hay entornos, selecciona Manage Environments en el menú de entorno o busca `Manage Environments` con Ctrl+K. El gestor se abre en el entorno activo o en Global Variables si no hay ninguno seleccionado. En Global Variables crea las variables comunes. Usa New environment para crear el primer entorno y el botón + para añadir más. También puedes elegir New environment con clic derecho en el espacio vacío de la barra lateral del gestor. Al crear uno puedes elegir su color encima de las variables. Pulsa Override para sustituir un valor heredado o añade una variable exclusiva del entorno. Selecciona el entorno en la cabecera. No environment deja solo los valores del proyecto.

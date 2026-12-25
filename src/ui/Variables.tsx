@@ -1,6 +1,12 @@
 import { overlays } from "./overlays";
 import { useState, useLayoutEffect, useRef } from "react";
-import { toast } from "sonner";
+import { useImperativeHandle, type Ref } from "react";
+import {
+  positionOf,
+  restoreEnvironment,
+  restoreVariable,
+  type BindingDeletion,
+} from "../deletion";
 import { ContextMenu } from "@base-ui/react/context-menu";
 import { Menu } from "@base-ui/react/menu";
 import { AlertDialog } from "@base-ui/react/alert-dialog";
@@ -111,12 +117,16 @@ function serialize(rows: DraftVariable[]): Variable[] {
   return rows.map(({ name, value }) => ({ name, value }));
 }
 export function VariablesDialog({
+  restoreRef,
+  deleted,
   bindings,
   active,
   close,
   apply,
 }: {
   bindings?: Bindings;
+  restoreRef: Ref<(d: BindingDeletion) => boolean>;
+  deleted: (d: BindingDeletion) => void;
   active: string;
   close: () => void;
   apply: (data: Bindings, id: string) => void;
@@ -155,6 +165,44 @@ export function VariablesDialog({
   function update(variables: DraftVariable[]) {
     if (env) patch({ variables });
     else setShared(variables);
+  }
+  // Merge into the live editor without replacing unrelated, partially typed rows.
+  useImperativeHandle(restoreRef, () => (d) => {
+    if (d.kind === "environment") {
+      const restored = {
+        ...d.item,
+        color: environmentColor(d.item),
+        variables: d.item.variables.map(draftVariable),
+      };
+      setEnvs((list) => restoreEnvironment(list, restored, d.position));
+      return true;
+    }
+    const item = draftVariable(d.item);
+    if (!d.scope) setShared((list) => restoreVariable(list, item, d.position));
+    else {
+      if (!envs.some((e) => e.id === d.scope)) return false;
+      setEnvs((list) =>
+        list.map((e) =>
+          e.id === d.scope
+            ? {
+                ...e,
+                variables: restoreVariable(e.variables, item, d.position),
+              }
+            : e,
+        ),
+      );
+    }
+    return true;
+  });
+  function removeVariable(row: DraftVariable) {
+    update(rows.filter((v) => v !== row));
+    if (variableName.test(row.name))
+      deleted({
+        kind: "variable",
+        scope: selected,
+        item: { name: row.name, value: row.value },
+        position: positionOf(rows, row, (v) => v.name),
+      });
   }
   function choose(id: string) {
     setCreating("");
@@ -247,8 +295,16 @@ export function VariablesDialog({
   return (
     <Dialog.Root
       open
-      onOpenChange={(v) => {
+      onOpenChange={(v, details) => {
         if (v) return;
+        const target = details.event.target;
+        if (
+          target instanceof Element &&
+          target.closest("[data-sonner-toast]")
+        ) {
+          details.cancel();
+          return;
+        }
         if (invalid) {
           choose(invalid.id);
           return;
@@ -362,6 +418,7 @@ export function VariablesDialog({
                 key={selected}
                 rows={rows}
                 update={update}
+                remove={removeVariable}
                 reveal={reveal}
                 toggle={toggle}
               />
@@ -402,8 +459,7 @@ export function VariablesDialog({
                 <AlertDialog.Popup className="app-dialog danger env-confirm">
                   <AlertDialog.Title>Delete environment?</AlertDialog.Title>
                   <AlertDialog.Description>
-                    This will permanently delete <b>{deleting.name}</b> and its
-                    variables.
+                    This will delete <b>{deleting.name}</b> and its variables.
                   </AlertDialog.Description>
                   <div className="dialog-actions">
                     <AlertDialog.Close>Cancel</AlertDialog.Close>
@@ -411,7 +467,21 @@ export function VariablesDialog({
                       className="primary"
                       onClick={() => {
                         remove(deleting);
-                        toast.success(`Environment “${deleting.name}” deleted`);
+                        deleted({
+                          kind: "environment",
+                          item: {
+                            ...deleting,
+                            variables: invalidScopes.some(
+                              (s) => s.id === deleting.id,
+                            )
+                              ? (bindings?.environments.find(
+                                  (e) => e.id === deleting.id,
+                                )?.variables ?? [])
+                              : serialize(deleting.variables),
+                          },
+                          active: deleting.id === current,
+                          position: positionOf(envs, deleting, (e) => e.id),
+                        });
                       }}
                     >
                       Delete

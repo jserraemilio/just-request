@@ -24,6 +24,13 @@ import { Preferences, type Prefs } from "./ui/Preferences";
 import { Toaster, toast } from "sonner";
 import "./ui/shell.css";
 import { environmentColor } from "./ui/EnvironmentColor";
+import {
+  positionOf,
+  reinsert,
+  restoreBindings,
+  type BindingDeletion,
+} from "./deletion";
+import { useDeletionUndo } from "./ui/useDeletionUndo";
 import { EnvironmentPicker, VariablesDialog } from "./ui/Variables";
 import { overlays } from "./ui/overlays";
 import { UrlInput } from "./ui/UrlInput";
@@ -258,6 +265,47 @@ function App({
     expanded,
   };
   const { flush, stageBindings } = useRecovery(recovery, !lab && !blank);
+  const restoreEditor = useRef<((d: BindingDeletion) => boolean) | null>(null);
+  const deleted = useDeletionUndo(session, (d) => {
+    if (d.kind === "request") {
+      const item =
+        d.item.folderId && !folders.some((f) => f.id === d.item.folderId)
+          ? { ...d.item, folderId: null, position: undefined }
+          : d.item;
+      edit({ requests: reinsert(items, item, d.position, (r) => r.id) });
+      if (d.tab >= 0) {
+        setTabs((t) => {
+          const order = t.order.slice();
+          order.splice(
+            d.pinned ? Math.min(t.pinned, d.tab) : Math.max(t.pinned, d.tab),
+            0,
+            item.id,
+          );
+          const history =
+            d.active || !t.history.length
+              ? [item.id, ...t.history]
+              : [...t.history, item.id];
+          return { ...t, order, history, pinned: t.pinned + Number(d.pinned) };
+        });
+        if (d.active || !active) {
+          set({ active: item.id });
+          reveal(item.folderId);
+        }
+      }
+      return true;
+    }
+    if (restoreEditor.current) {
+      if (!restoreEditor.current(d)) return false;
+    } else {
+      const bindings = project.bindings && restoreBindings(project.bindings, d);
+      if (!bindings) return false;
+      stageBindings(bindings);
+      edit({ bindings });
+    }
+    if (d.kind === "environment" && d.active && !environment)
+      setEnvironment(d.item.id);
+    return true;
+  });
   const { pane = "Params", view = "Body" } = panels[active] ?? {};
   function updatePanel(id: string, patch: { pane?: string; view?: string }) {
     setPanels((current) => ({
@@ -490,13 +538,27 @@ function App({
       } else if (dialogRequest && modal === "Delete request") {
         pending.get(dialogRequest.id)?.abort();
         const next = items.filter((x) => x !== dialogRequest);
-        edit({ requests: next });
+        // Response bodies can be large. Undo restores the request definition only.
+        const nextAnswers = { ...answers };
+        const nextPanels = { ...panels };
+        delete nextAnswers[dialogRequest.id];
+        delete nextPanels[dialogRequest.id];
+        setPanels(nextPanels);
+        set({ project: { ...project, requests: next }, answers: nextAnswers });
         setTabs((t) => dismiss(t, dialogRequest.id));
         if (dialogRequest.id === active) {
           if (next.length) select(previous ?? next[0]);
           else set({ active: "" });
         }
-        toast.success("Request deleted");
+        const tab = tabs.order.indexOf(dialogRequest.id);
+        deleted({
+          kind: "request",
+          item: dialogRequest,
+          position: positionOf(items, dialogRequest, (r) => r.id),
+          tab,
+          pinned: tab >= 0 && tab < tabs.pinned,
+          active: dialogRequest.id === active,
+        });
       } else if (dialogRequest && modal === "Move request") {
         change(
           {
@@ -1182,6 +1244,8 @@ function App({
       </RenameContext.Provider>
       {managing && (
         <VariablesDialog
+          restoreRef={restoreEditor}
+          deleted={deleted}
           bindings={project.bindings}
           active={environment}
           close={() => manageVariables(false)}
