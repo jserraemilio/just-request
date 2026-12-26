@@ -26,22 +26,12 @@
 }
 .app .lab-projects {
   width: min(268px, 94vw);
-  padding: 6px;
 }
 .lab-projects .lab-caption {
   padding: 7px 9px;
   font-size: 11px;
   color: var(--muted);
   font-weight: 550;
-}
-.lab-projects [role="separator"] {
-  height: 1px;
-  background: var(--border);
-  margin: 5px;
-}
-.app .lab-projects svg.lucide {
-  width: 14px;
-  color: var(--muted);
 }
 .lab-projects i {
   margin-inline: 2px;
@@ -163,14 +153,6 @@
 .app .lab-filter button[aria-label="Sidebar actions"] svg {
   width: 17px;
   height: 17px;
-}
-.lab-tree-menu [role="separator"] {
-  border-top: 1px solid var(--border);
-  margin: 4px;
-}
-.app .lab-tree-menu [role="menuitem"] svg {
-  width: 15px;
-  color: var(--muted);
 }
 @media (max-width: 1050px) {
   .app header:has(.lab-brand) .lab-trigger {

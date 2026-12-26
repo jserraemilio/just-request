@@ -970,7 +970,6 @@ function App({
         light ? "light" : "",
         workbench ? "workbench" : "studio",
         prefs.sidebar === "right" ? "sidebar-right" : "",
-        prefs.compact ? "compact" : "",
         mobileMenu ? "navigation-open" : "",
       ].join(" ")}
       style={
@@ -1138,7 +1137,6 @@ function App({
                   {strip}
                   <RequestPanes
                     split={split}
-                    compact={prefs.compact}
                     preferred={prefs[paneKey]}
                     onResize={(size) => patch({ [paneKey]: size })}
                   >

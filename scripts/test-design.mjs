@@ -63,6 +63,20 @@ try {
       ),
   );
   await capture("studio");
+  for (const [selector, height] of Object.entries({
+    ".item": "24px",
+    ".groupRow": "24px",
+    ".request-toolbar": "42px",
+  })) {
+    assert.equal(
+      await page
+        .locator(selector)
+        .first()
+        .evaluate((el) => getComputedStyle(el).height),
+      height,
+      selector,
+    );
+  }
   const strip = page.getByRole("group", { name: "Recent requests" });
   const visit = (name) =>
     page.locator("aside").getByRole("button", { name, exact: true }).click();
@@ -190,6 +204,18 @@ try {
     .locator('.response [data-status-family="4"]')
     .filter({ hasText: "404 Not Found" })
     .waitFor();
+  assert.deepEqual(
+    await page
+      .locator('.response [data-status-family="4"]')
+      .evaluate((el) => [
+        getComputedStyle(el).backgroundColor,
+        getComputedStyle(el).padding,
+      ]),
+    ["rgba(0, 0, 0, 0)", "0px"],
+  );
+  await page
+    .locator(".response-bar")
+    .screenshot({ path: "out/design/status-text.png" });
   await page
     .locator(".response")
     .getByText(/Missing\s+product/)
@@ -253,6 +279,14 @@ try {
     await sidebarRow(name).click({ button: "right" });
     const item = page.getByRole("menuitem", { name: action, exact: true });
     await item.waitFor();
+    assert.deepEqual(
+      await item.evaluate((el) => [
+        getComputedStyle(el).height,
+        getComputedStyle(el).fontSize,
+        getComputedStyle(el.querySelector("svg")).width,
+      ]),
+      ["26px", "12px", "14px"],
+    );
     assert.equal(await current.locator("span").innerText(), "List users");
     assert.equal(await page.locator("aside [data-context-target]").count(), 1);
     if (shot) await capture(shot);
@@ -732,6 +766,10 @@ try {
   await page.keyboard.press("Escape");
   await button("Settings").click();
   await capture("drawer");
+  assert.doesNotMatch(
+    await page.locator(".preferences").innerText(),
+    /Density|Comfortable|Compact/,
+  );
   const originalBody = await body.locator(".view-line").allTextContents();
   await button("Editor").click();
   await page.locator(".editor-preview .view-line").first().waitFor();

@@ -32,7 +32,6 @@ export type Prefs = Partial<EditorPrefs> & {
   hidden?: boolean;
   sidebarWidth?: number;
   sidebar?: "left" | "right";
-  compact?: boolean;
   studioSplit?: boolean;
   workbenchSplit?: boolean;
   studioWidth?: number;
@@ -169,18 +168,6 @@ export function Preferences({
                     onChange={(e) => patch({ accent: e.target.value })}
                   />
                 </label>
-              </div>
-              <h3>Density</h3>
-              <div className="segments">
-                {["Comfortable", "Compact"].map((x, i) => (
-                  <button
-                    key={x}
-                    aria-pressed={!!prefs.compact === !!i}
-                    onClick={() => patch({ compact: !!i })}
-                  >
-                    {x}
-                  </button>
-                ))}
               </div>
             </>
           ) : category === "Layout" ? (

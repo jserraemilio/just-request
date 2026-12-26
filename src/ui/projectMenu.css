@@ -32,22 +32,6 @@
   text-align: left;
   unicode-bidi: plaintext;
 }
-.app .project-list,
-.app .project-context {
-  padding: 4px;
-}
-.app .project-list [role="menuitem"],
-.app .project-context [role="menuitem"] {
-  min-height: 26px;
-  height: auto;
-  padding: 4px 8px;
-  gap: 7px;
-  line-height: 16px;
-  font-size: 12px;
-}
-.app .project-list [role="separator"] {
-  margin: 3px 4px;
-}
 .app .project-list .recent-heading [role="menuitem"] {
   width: 26px;
   flex: none;

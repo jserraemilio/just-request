@@ -165,7 +165,7 @@ label:focus-within,
 .groupRow,
 .item {
   width: 100%;
-  height: 28px;
+  height: 24px;
   padding-block: 0;
 }
 .groupRow {
@@ -268,7 +268,7 @@ aside,
   flex-direction: row;
 }
 nav {
-  height: 44px;
+  height: 32px;
   padding: 0 22px;
   gap: 18px;
   flex-shrink: 0;
@@ -293,7 +293,7 @@ nav .active {
 .line {
   display: grid;
   grid-template-columns: 42px 1fr 1.3fr 1fr 34px;
-  height: 38px;
+  height: 32px;
   border-top: 1px solid var(--border);
   color: var(--muted);
 }
@@ -302,7 +302,6 @@ nav .active {
   border: none;
   font-size: 12px;
   font-weight: 550;
-  height: 33px;
 }
 .line > span:not(.check),
 .line > input {
@@ -427,25 +426,6 @@ nav .active {
   font-size: 13px;
   font-weight: 700;
   margin-left: -6px;
-}
-.method-menu {
-  background: var(--panel);
-  border: 1px solid var(--border);
-  padding: 4px;
-  box-shadow: 0 8px 26px #0003;
-  border-radius: 10px;
-}
-.method-menu [data-slot="select-item"] {
-  padding: 8px 10px;
-  font-size: 12px;
-  font-weight: 650;
-  cursor: pointer;
-}
-.method-menu [data-highlighted] {
-  background: color-mix(in srgb, var(--text) 9%, transparent);
-}
-.method-menu [data-slot="select-item"] svg {
-  color: var(--muted);
 }
 .app .send {
   width: var(--address-height);

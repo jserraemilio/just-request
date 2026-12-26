@@ -34,17 +34,6 @@
 .app .env-picker button[aria-haspopup] svg {
   width: 13px;
 }
-.action-menu.env-menu [role="separator"] {
-  border-top: 1px solid var(--border);
-  margin: 4px;
-}
-.app .action-menu.env-menu [role="menuitem"]:last-child {
-  color: var(--text);
-  margin: 0;
-}
-.app .action-menu.env-menu [role="menuitem"]:last-child[data-highlighted] {
-  background: var(--tint);
-}
 .app-dialog.variables-dialog {
   width: min(760px, 95vw);
   padding: 0;
@@ -211,15 +200,6 @@
   width: min(292px, 94vw);
   max-height: 200px;
   overflow: auto;
-}
-.variable-options [role="option"] {
-  display: flex;
-  align-items: center;
-  padding: 7px 9px;
-  gap: 8px;
-  font-size: 13px;
-  border-radius: 6px;
-  cursor: pointer;
 }
 .variable-options [aria-selected="true"] {
   background: var(--tint);

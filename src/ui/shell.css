@@ -207,7 +207,7 @@ aside > .resize-handle {
   color: var(--accent);
 }
 .app .request-toolbar {
-  height: 48px;
+  height: 42px;
   gap: 8px;
   font-size: 12.5px;
 }
@@ -227,7 +227,6 @@ aside > .resize-handle {
     0 1px 3px #0001;
 }
 .app nav {
-  height: 42px;
   gap: 22px;
 }
 .app nav button {
@@ -253,7 +252,7 @@ aside > .resize-handle {
   line-height: 14px;
 }
 .app .tablebox {
-  margin: 14px;
+  margin: 10px 14px 14px;
   border-radius: 9px;
 }
 .app .line:first-child {
@@ -373,23 +372,6 @@ aside > .resize-handle {
   font-size: 12px;
   min-width: 0;
 }
-.app.workbench .request-toolbar {
-  height: 46px;
-}
-.app.compact .item,
-.app.compact .groupRow {
-  height: 24px;
-}
-.app.compact .line,
-.app.compact nav {
-  height: 32px;
-}
-.app.compact .request-toolbar {
-  height: 42px;
-}
-.app.compact .tablebox {
-  margin-top: 10px;
-}
 /* Overlays */
 .backdrop,
 .scrim {
@@ -400,7 +382,8 @@ aside > .resize-handle {
   backdrop-filter: blur(3px);
 }
 .app-dialog,
-.action-menu {
+.action-menu,
+.method-menu {
   border: 1px solid color-mix(in srgb, var(--text) 13%, var(--panel));
   background: var(--panel);
   box-shadow:
@@ -534,15 +517,6 @@ aside > .resize-handle {
   max-height: 48vh;
   overflow: auto;
 }
-.command-item {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  height: 36px;
-  border-radius: 7px;
-  cursor: pointer;
-  padding: 0 12px;
-}
 .command-item svg {
   color: var(--muted);
 }
@@ -570,25 +544,64 @@ aside > .resize-handle {
 .palette-help kbd:last-child {
   margin-left: 10px;
 }
-.action-menu {
-  border-radius: 11px;
-  padding: 5px;
-  width: 204px;
+/* Shared menu geometry. Longer paths can wrap instead of clipping. */
+.action-menu,
+.method-menu {
+  border-radius: 10px;
+  padding: 4px;
 }
-.action-menu [role="menuitem"] {
+.action-menu {
+  width: 190px;
+}
+.action-menu [role="menuitem"],
+.variable-options [role="option"],
+.method-menu [data-slot="select-item"],
+.command-item {
   display: flex;
   align-items: center;
-  gap: 10px;
-  height: 34px;
-  cursor: pointer;
+  gap: 7px;
+  min-height: 26px;
+  padding: 4px 8px;
+  font-size: 12px;
+  line-height: 16px;
   border-radius: 6px;
-  font-size: 12.5px;
-  padding: 0 9px;
+  cursor: pointer;
   outline: 0;
+}
+.app
+  :is(
+    .action-menu [role="menuitem"],
+    .variable-options,
+    .method-menu,
+    .command-item
+  )
+  svg.lucide {
+  width: 14px;
+  height: 14px;
+}
+.action-menu [role="menuitem"]:not(.destructive) svg,
+.method-menu [data-slot="select-item"] svg {
+  color: var(--muted);
+}
+.action-menu [role="separator"] {
+  height: 1px;
+  margin: 3px 4px;
+  background: var(--border);
+}
+.action-menu [role="menuitem"][data-disabled] {
+  opacity: 0.45;
+  cursor: default;
+}
+.method-menu [data-slot="select-item"] {
+  padding-right: 28px;
+  font-weight: 650;
+}
+.method-menu [data-highlighted] {
+  background: var(--tint);
 }
 .action-menu [role="menuitem"].destructive {
   color: #f06b7b;
-  margin-top: 5px;
+  margin-top: 3px;
 }
 .action-menu [role="menuitem"].destructive[data-highlighted] {
   background: #e3446014;
@@ -952,14 +965,11 @@ aside > .resize-handle {
     display: none;
   }
   .app .tablebox {
-    margin: 8px 10px;
+    margin: 10px 10px 8px;
   }
   .app .request-toolbar,
   .app nav {
     padding: 0 10px;
-  }
-  .app .request-toolbar {
-    height: 42px;
   }
   .app nav {
     gap: 13px;
@@ -1315,9 +1325,6 @@ aside > .resize-handle {
   overflow-wrap: anywhere;
   min-width: 0;
 }
-.app .folder-options [data-slot="select-item"] {
-  padding-right: 32px;
-}
 .request-tabs > div > button:first-child {
   touch-action: none;
   user-select: none;
@@ -1433,26 +1440,14 @@ aside > .resize-handle {
 }
 .tree-menu [role="menuitem"][data-divider] {
   position: relative;
-  margin-top: 9px;
+  margin-top: 7px;
 }
 .tree-menu [data-divider]::before {
   content: "";
   position: absolute;
-  inset: -5px 5px auto;
+  inset: -4px 4px auto;
   height: 1px;
   background: var(--border);
-}
-.tab-menu {
-  width: 224px;
-}
-.tab-menu [role="separator"] {
-  height: 1px;
-  margin: 5px 6px;
-  background: var(--border);
-}
-.tab-menu [data-disabled] {
-  opacity: 0.45;
-  cursor: default;
 }
 .request-tabs > div[data-context-target] {
   outline: 1px solid color-mix(in srgb, var(--muted) 50%, transparent);
@@ -1667,14 +1662,14 @@ aside > .resize-handle {
   }
 }
 .app .notice[data-sonner-toast] [data-button][data-action] {
-  margin-left:auto;
-  color:var(--accent);
-  background:var(--tint);
-  font-weight:550;
-  padding:0 10px;
-  height:27px;
-  border-radius:6px;
+  margin-left: auto;
+  color: var(--accent);
+  background: var(--tint);
+  font-weight: 550;
+  padding: 0 10px;
+  height: 27px;
+  border-radius: 6px;
 }
 .app .notice[data-sonner-toast] [data-button][data-action]:hover {
-  background:color-mix(in srgb,var(--accent) 23%,transparent);
+  background: color-mix(in srgb, var(--accent) 23%, transparent);
 }

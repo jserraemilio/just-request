@@ -4,7 +4,6 @@ import { ResizeHandle } from "./ResizeHandle";
 type Props = {
   children: [ReactNode, ReactNode];
   split: boolean;
-  compact?: boolean;
   preferred?: number;
   onResize: (size?: number) => void;
 };
@@ -12,7 +11,6 @@ type Props = {
 export function RequestPanes({
   children,
   split,
-  compact,
   preferred,
   onResize,
 }: Props) {
@@ -38,11 +36,7 @@ export function RequestPanes({
   const max = extent - Math.min(split ? 300 : 140, Math.floor(extent * 0.48));
   const fallback = split
     ? extent / 2
-    : compact
-      ? Math.max(220, Math.min(320, innerHeight * 0.29 + 44))
-      : innerWidth <= 720
-        ? innerHeight * 0.3 + 32
-        : Math.max(240, Math.min(390, innerHeight * 0.35 + 44));
+    : Math.max(220, Math.min(320, innerHeight * 0.29 + 44));
   const size = Math.min(
     max,
     Math.max(min, Math.round(preview ?? preferred ?? fallback)),

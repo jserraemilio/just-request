@@ -64,9 +64,6 @@
 }
 .response-stats [data-status-family] {
   font-weight: 600;
-  background: color-mix(in srgb, currentColor 10%, transparent);
-  padding: 3px 7px;
-  border-radius: 5px;
   text-overflow: ellipsis;
   overflow: hidden;
   min-width: 5.6ch;
@@ -133,9 +130,6 @@
   }
   .app .response .response-bar button {
     padding-inline: 1px;
-  }
-  .response-stats span:first-child {
-    padding-inline: 4px;
   }
   .response-stats span + span::before {
     margin-inline: 3px;

@@ -83,7 +83,7 @@ Las skills locales `emil-design-eng`, `fix-layout-shift` y `break-ui` proceden d
 
 ## Variantes de diseño
 
-En la demo, añade `?ui=studio` o `?ui=workbench` a la URL. En ambas versiones, abre Ctrl+K y busca `Switch to Workbench` o `Switch to Studio`. Ctrl+, abre los ajustes. El tema, el color y la densidad son comunes a las dos vistas. Cada variante conserva su orientación y proporción de paneles.
+En la demo, añade `?ui=studio` o `?ui=workbench` a la URL. En ambas versiones, abre Ctrl+K y busca `Switch to Workbench` o `Switch to Studio`. Ctrl+, abre los ajustes. Las dos vistas usan la misma densidad compacta y comparten el tema y el color. Cada variante conserva su orientación y proporción de paneles.
 
 - Studio muestra las pestañas en lugar de la ruta cuando hay varias peticiones abiertas. Abre los ajustes en un panel lateral. En ventanas anchas se reserva espacio para que la petición siga accesible.
 - Workbench mantiene las pestañas en una fila separada y muestra los ajustes en una página.
