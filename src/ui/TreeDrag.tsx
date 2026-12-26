@@ -267,7 +267,6 @@ export function FolderNode({
   depth,
   disabled,
   children,
-  actions,
   shown,
   selected,
   contextTarget,
@@ -277,7 +276,6 @@ export function FolderNode({
   depth: number;
   disabled: boolean;
   children: ReactNode;
-  actions: ReactNode;
   shown: boolean;
   selected: boolean;
   contextTarget: boolean;
@@ -326,7 +324,6 @@ export function FolderNode({
             <span className="truncate">{folder.name}</span>
           </button>
         )}
-        {actions}
       </div>
       {shown && <div className="tree-children">{children}</div>}
     </div>

@@ -46,7 +46,18 @@ try {
   );
   await action("Search recent projects");
   const find = page.getByPlaceholder("Find by name or path");
-  await find.pressSequentially(original);
+  await find.waitFor();
+  await page.waitForTimeout(300);
+  const focused = () => find.evaluate((el) => document.activeElement === el);
+  assert.ok(await focused(), "Search should keep focus after the menu settles");
+  await page.keyboard.type("Inve", { delay: 70 });
+  assert.equal(await find.inputValue(), "Inve");
+  await page.locator(".recent-row").first().hover();
+  await page.keyboard.type("ntory", { delay: 60 });
+  assert.equal(await find.inputValue(), "Inventory");
+  assert.ok(await focused());
+  await page.keyboard.press("Control+a");
+  await page.keyboard.type(original);
   await page
     .locator(".project-list")
     .screenshot({ path: "out/project-filter.png" });
@@ -70,18 +81,10 @@ try {
   await page.getByRole("menuitem", { name: "Save all" }).waitFor();
   await page.keyboard.press("Escape");
   await projects.click();
-  const popup = page.context().waitForEvent("page");
-  await action("Open Shipping in new window");
-  const other = await popup;
-  await other
-    .locator(".lab-trigger", { hasText: "Shipping" })
-    .waitFor({ timeout: 5000 });
-  assert.equal(await projects.innerText(), original);
-  await other.reload();
-  await page.bringToFront();
-  await page.reload();
-  assert.equal(await url.inputValue(), draft);
-  await projects.click();
+  assert.equal(
+    await page.getByRole("menuitem", { name: /in new window/i }).count(),
+    0,
+  );
   await action("Identity");
 
   await page.locator(".lab-trigger", { hasText: "Identity" }).waitFor();

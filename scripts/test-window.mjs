@@ -33,6 +33,10 @@ try {
         if (cmd === "save") window.latestSave = args;
         if (cmd === "save_session") window.latestSession = args.data;
 
+        if (cmd === "plugin:window|show")
+          window.shownWithLight = !!document.querySelector(".app.light");
+        if (cmd === "plugin:window|show")
+          window.shownWithHeader = !!document.querySelector("header");
         window.calls.push(cmd);
         if (cmd === "plugin:window|is_decorated") return false;
         if (cmd === "plugin:window|is_maximized") return maximized;
@@ -45,6 +49,8 @@ try {
   });
   await page.reload();
   await page.locator('header[data-tauri-drag-region="deep"]').waitFor();
+  await page.waitForFunction(() => window.shownWithHeader);
+  assert.equal(await page.locator("header .lab-trigger i").count(), 0);
   assert.equal(await page.locator(".window-controls [title]").count(), 0);
   assert.equal((await page.locator("header").boundingBox()).height, 32);
   for (const width of [800, 950, 1100, 1330]) {
@@ -66,7 +72,7 @@ try {
         (cmd) => cmd.startsWith("plugin:window|") && !cmd.includes("is_"),
       ),
     ),
-    ["minimize", "toggle_maximize", "toggle_maximize", "close"].map(
+    ["show", "minimize", "toggle_maximize", "toggle_maximize", "close"].map(
       (x) => "plugin:window|" + x,
     ),
   );
@@ -100,9 +106,13 @@ try {
   await page.evaluate(() => {
     sessionStorage.windowLabel = "project-blank-startup";
     localStorage.clear();
+    localStorage.prefs = JSON.stringify({ theme: "Light" });
   });
   await page.reload();
   await page.getByText("Get started").waitFor();
+  await page.waitForFunction(
+    () => window.shownWithLight && window.shownWithHeader,
+  );
   await page.screenshot({ path: "out/start.png" });
   await page.getByRole("button", { name: "New project" }).click();
   await page.getByLabel("Project name").fill("Fresh project");

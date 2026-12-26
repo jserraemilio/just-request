@@ -508,3 +508,12 @@
 .env-confirm .dialog-actions {
   margin-top: 18px;
 }
+
+.env-menu .env-dot[data-active="false"] {
+  visibility: hidden;
+}
+@media (min-width: 721px) {
+  .env-picker .compact-environment {
+    display: none;
+  }
+}

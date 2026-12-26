@@ -4,6 +4,9 @@ mod http;
 mod jump;
 mod project;
 fn main() {
+    // Set WebView2's clear color before the first controller is created.
+    #[cfg(windows)]
+    std::env::set_var("WEBVIEW2_DEFAULT_BACKGROUND_COLOR", "FF17181D");
     let context = tauri::generate_context!();
     #[cfg(windows)]
     let context = {
@@ -12,7 +15,9 @@ fn main() {
         if let Some(slot) = project::launch(std::env::args()) {
             context.config_mut().app.windows[0].label = format!("project-{slot}-startup");
         }
-        context.config_mut().app.windows[0].decorations = false;
+        let window = &mut context.config_mut().app.windows[0];
+        window.decorations = false;
+        window.visible = false;
         context
     };
     let builder = tauri::Builder::default();

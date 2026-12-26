@@ -70,7 +70,7 @@ export function EnvironmentPicker({
           title="Manage Environments"
           onClick={manage}
         >
-          <i data-active="false" />
+          <Box className="compact-environment" />
           <span className="truncate">No environment</span>
         </button>
       ) : (
@@ -79,10 +79,9 @@ export function EnvironmentPicker({
             aria-label={"Environment: " + active.name}
             title={active.name}
           >
-            <i
-              data-active={!!active.id}
-              style={{ background: envColor(active) }}
-            />
+            {active.id && (
+              <i data-active="true" style={{ background: envColor(active) }} />
+            )}
             <span className="truncate">{active.name}</span>
             <ChevronDown />
           </Menu.Trigger>
@@ -93,6 +92,7 @@ export function EnvironmentPicker({
                   <Menu.Item key={e.id} onClick={() => select(e.id)}>
                     <i
                       className="env-dot"
+                      data-active={!!e.id}
                       style={{ background: envColor(e) }}
                     />
                     <span className="truncate flex-1">{e.name}</span>

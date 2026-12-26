@@ -7,7 +7,6 @@ import { RenameContext } from "./InlineRename";
 import { useContext, useState, type ReactNode } from "react";
 import { ContextMenu } from "@base-ui/react/context-menu";
 import { toast } from "sonner";
-import { Menu } from "@base-ui/react/menu";
 import {
   Copy,
   Link,
@@ -16,7 +15,6 @@ import {
   FolderPlus,
   FolderInput,
   Plus,
-  Ellipsis,
   Pencil,
   Trash2,
   FilePlus2,
@@ -35,39 +33,6 @@ const requestActions = [
 ];
 
 type Action = [string, typeof Plus, () => void];
-function Actions({
-  title,
-  children,
-  actions,
-}: {
-  title: string;
-  children: ReactNode;
-  actions: Action[];
-}) {
-  return (
-    <Menu.Root>
-      <Menu.Trigger aria-label={title} title={title}>
-        {children}
-      </Menu.Trigger>
-      <Menu.Portal container={overlays}>
-        <Menu.Positioner align="start" sideOffset={4} className="z-50">
-          <Menu.Popup className="action-menu project-menu">
-            {actions.map(([label, Icon, run]) => (
-              <Menu.Item
-                className={label.startsWith("Delete") ? "destructive" : ""}
-                key={label}
-                onClick={run}
-              >
-                <Icon />
-                {label}
-              </Menu.Item>
-            ))}
-          </Menu.Popup>
-        </Menu.Positioner>
-      </Menu.Portal>
-    </Menu.Root>
-  );
-}
 export function Sidebar({
   toolbar,
   footer,
@@ -225,30 +190,8 @@ export function Sidebar({
           if (query) search("");
           expand(shown ? expanded.filter((x) => x !== id) : [...expanded, id]);
         }}
-        actions={
-          <>
-            <button title={"New request in " + name} onClick={() => add(id)}>
-              <Plus />
-            </button>
-            <Actions
-              title={"Folder actions for " + name}
-              actions={folderActions(id)}
-            >
-              <Ellipsis />
-            </Actions>
-          </>
-        }
       >
-        {shown && (
-          <>
-            {nested}
-            {!nested.length && (
-              <button className="empty-folder" onClick={() => add(id)}>
-                Add request
-              </button>
-            )}
-          </>
-        )}
+        {nested}
       </FolderNode>
     );
   }

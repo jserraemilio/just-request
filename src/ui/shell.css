@@ -1255,13 +1255,6 @@ aside > .resize-handle {
   margin: 0;
   gap: 7px;
 }
-.folder-row > button:not(:first-child) {
-  padding: 4px;
-  flex: none;
-}
-.app .folder-row > button:not(:first-child) svg {
-  width: 14px;
-}
 .app .tree .item {
   padding-left: calc(30px + var(--indent));
   gap: 5px;
@@ -1306,10 +1299,6 @@ aside > .resize-handle {
   text-align: left;
   width: 30px;
 }
-.app .empty-folder {
-  margin-left: calc(23px + var(--indent));
-  font-size: 12px;
-}
 .app .app-dialog .folder-select {
   width: 100%;
   height: 39px;
@@ -1342,16 +1331,6 @@ aside > .resize-handle {
 }
 .app .request-tabs > div[data-dragging] > button {
   cursor: grabbing;
-}
-@media (hover: hover) and (pointer: fine) {
-  .folder-row:not(
-      :hover,
-      :focus-within,
-      :has([aria-expanded="true"]:last-child)
-    )
-    > button:not(:first-child) {
-    opacity: 0;
-  }
 }
 .tree-node,
 .request-node {
@@ -1443,9 +1422,6 @@ aside > .resize-handle {
 }
 .tree [data-placement="before"]::before {
   transform: translate(-3px, -2.5px);
-}
-.tree:has([data-grab="dragging"]) .folder-row > button:not(:first-child) {
-  opacity: 0;
 }
 .tree:has([data-grab="dragging"]) .groupRow:hover {
   background: transparent;

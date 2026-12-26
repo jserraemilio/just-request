@@ -1,5 +1,5 @@
 import { useRename } from "./InlineRename";
-import { useState } from "react";
+import { useState, useRef, useLayoutEffect } from "react";
 import { Menu } from "@base-ui/react/menu";
 import { ContextMenu } from "@base-ui/react/context-menu";
 import {
@@ -10,7 +10,6 @@ import {
   Pencil,
   Search,
   X,
-  AppWindow,
   Ellipsis,
 } from "lucide-react";
 import { overlays } from "./overlays";
@@ -27,20 +26,24 @@ export function ProjectMenu({
   slot: string;
   name: string;
   commands: Record<string, () => void>;
-  select: (project: RecentProject, separate?: boolean) => void;
+  select: (project: RecentProject) => void;
 }) {
   const [items, setItems] = useState<RecentProject[]>([]);
   const [filtering, filter] = useState(false);
   const [query, search] = useState("");
   const [open, setOpen] = useState(false);
+  const searchInput = useRef<HTMLInputElement>(null);
+  useLayoutEffect(() => {
+    if (!filtering || !open) return;
+    // The menu restores its highlighted item at the end of the opening click.
+    const frame = requestAnimationFrame(() =>
+      searchInput.current?.focus({ preventScroll: true }),
+    );
+    return () => cancelAnimationFrame(frame);
+  }, [filtering, open]);
   const input = useRename("project", "", name);
   if (input)
-    return (
-      <div className="lab-trigger lab-b editing-name">
-        <i style={{ background: "var(--accent)" }} />
-        {input}
-      </div>
-    );
+    return <div className="lab-trigger lab-b editing-name">{input}</div>;
   const matches = filtering
     ? items.filter((p) =>
         (p.name + " " + p.path)
@@ -57,6 +60,7 @@ export function ProjectMenu({
       <ContextMenu.Trigger className="contents">
         <Menu.Root
           open={open}
+          highlightItemOnHover={!filtering}
           onOpenChange={(next) => {
             if (next) {
               setItems(recentProjects().filter((p) => p.slot !== slot));
@@ -71,7 +75,6 @@ export function ProjectMenu({
             title={name}
             className="lab-trigger lab-b"
           >
-            <i style={{ background: "var(--accent)" }} />
             <span className="truncate">{name}</span>
             <ChevronDown />
           </Menu.Trigger>
@@ -92,6 +95,7 @@ export function ProjectMenu({
                     <div className="recent-heading">
                       {filtering ? (
                         <input
+                          ref={searchInput}
                           autoFocus
                           aria-label="Filter recent projects"
                           placeholder="Find by name or path"
@@ -142,13 +146,6 @@ export function ProjectMenu({
                                 <small className="truncate">{p.path}</small>
                               )}
                             </span>
-                          </Menu.Item>
-                          <Menu.Item
-                            aria-label={"Open " + p.name + " in new window"}
-                            title="Open in new window"
-                            onClick={() => select(p, true)}
-                          >
-                            <AppWindow />
                           </Menu.Item>
                         </div>
                       ))}

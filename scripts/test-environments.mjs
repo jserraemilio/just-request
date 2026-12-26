@@ -30,6 +30,10 @@ try {
     await input.fill(name);
     await input.press("Enter");
   }
+  assert.equal(
+    await button("Environment: No environment").locator("i").count(),
+    0,
+  );
   await button("Environment: No environment").click();
   assert.equal(await dialog.locator(".scopes button").count(), 2);
   assert.equal(await button("New environment").innerText(), "New environment");
@@ -61,7 +65,17 @@ try {
     .locator(".variables-dialog")
     .getByRole("button", { name: "Close", exact: true })
     .click();
+  assert.equal(
+    await button("Environment: No environment").locator("i").count(),
+    0,
+  );
   await button("Environment: No environment").click();
+  await menu("Local").waitFor();
+  assert.equal(await menu("No environment").locator("i").isVisible(), false);
+  assert.equal(await menu("Local").locator("i").isVisible(), true);
+  const labelX = async (name) =>
+    (await menu(name).locator("span").boundingBox()).x;
+  assert.equal(await labelX("No environment"), await labelX("Local"));
   await menu("Production").click();
   await page.reload();
   await button("Environment: Production").waitFor();
@@ -191,6 +205,10 @@ try {
     .getByRole("button", { name: "Close", exact: true })
     .click();
   await button("Environment: No environment").waitFor();
+  assert.equal(
+    await button("Environment: No environment").locator("i").count(),
+    0,
+  );
   await button("Environment: No environment").click();
   await menu("Manage Environments").click();
   assert.equal(

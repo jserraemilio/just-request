@@ -778,11 +778,19 @@ try {
   await page.getByLabel("Folder name").press("Enter");
   await page.getByText("Folder created").waitFor();
   await capture("toast");
-  await button("Folder actions for Payments").click();
+  await button("Payments").hover();
+  assert.equal(
+    await button("Payments").locator("..").locator("button").count(),
+    1,
+  );
+  await button("Payments").click({ button: "right" });
   await page.getByRole("menuitem", { name: "New subfolder" }).click();
   await page.getByLabel("Folder name").fill("Refunds");
   await page.getByLabel("Folder name").press("Enter");
-  await button("New request in Refunds").click();
+  await button("Refunds").click({ button: "right" });
+  await page
+    .getByRole("menuitem", { name: "New request", exact: true })
+    .click();
   await current.click({ button: "right" });
   await capture("actions");
   await page.getByRole("menuitem", { name: "Rename request" }).click();

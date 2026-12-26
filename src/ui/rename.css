@@ -37,6 +37,3 @@
 .app .tree .groupRow.editing-name {
   padding-inline: 7px;
 }
-.app .tree .folder-row:has(.editing-name) > button {
-  display: none;
-}

@@ -116,6 +116,10 @@ function App({
   useEffect(() => {
     if (blank) updateTasks();
   }, [blank]);
+  useEffect(() => {
+    // Windows starts hidden. Show the real UI once React has committed the restored theme and layout.
+    if (titlebar) void getCurrentWindow().show();
+  }, [titlebar]);
   const [design, chooseDesign] = useState(lab?.initial ?? "");
   const { project, active, path, saved, answers, session } = useProject();
   const { requests: items, folders } = project;
@@ -473,11 +477,11 @@ function App({
         : [],
     });
   }
-  async function switchProject(item: RecentProject, separate = newWindow) {
+  async function switchProject(item: RecentProject) {
     if (saving.current) return;
     saving.current = true;
     try {
-      if (separate) return await openSeparate(item.slot);
+      if (newWindow) return await openSeparate(item.slot);
       if (!(await flush())) return;
       if (desktop && (await invoke("focus_project", { slot: item.slot })))
         return;
