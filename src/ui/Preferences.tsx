@@ -1,4 +1,3 @@
-import { LogoPicker, type LogoId } from "../prototypes/LogoPreview";
 import {
   EditorSettings,
   ToggleSetting,
@@ -25,7 +24,6 @@ import {
 import { useState, useRef, useEffect } from "react";
 
 export type Prefs = Partial<EditorPrefs> & {
-  demoLogo?: LogoId;
   projectWindow?: "same" | "new";
   light?: boolean;
   theme?: string;
@@ -42,7 +40,6 @@ export type Prefs = Partial<EditorPrefs> & {
   workbenchHeight?: number;
 };
 export function Preferences({
-  previewLogos,
   initial,
   page,
   close,
@@ -54,7 +51,6 @@ export function Preferences({
   layout,
   reset,
 }: {
-  previewLogos: boolean;
   initial: string;
   page: boolean;
   close: () => void;
@@ -173,12 +169,6 @@ export function Preferences({
                   />
                 </label>
               </div>
-              {previewLogos && (
-                <LogoPicker
-                  value={prefs.demoLogo}
-                  change={(demoLogo) => patch({ demoLogo })}
-                />
-              )}
             </>
           ) : category === "Layout" ? (
             <>

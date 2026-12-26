@@ -146,20 +146,16 @@ try {
   await page.locator("header .signature").waitFor();
   await button("Sidebar actions").waitFor();
   await button("Settings").click();
-  const logo = page.locator("header [data-logo]");
-  for (const id of ["01", "06", "01S", "06S", "06S+"]) {
-    await page.locator(".logo-picker").getByText(id, { exact: true }).click();
-    assert.equal(await logo.getAttribute("data-logo"), id);
-    assert.equal((await logo.boundingBox()).width, 18);
-  }
+  const logo = page.locator("header img.app-logo");
+  assert.equal(await page.getByText("Header logo").count(), 0);
+  assert.equal((await logo.boundingBox()).width, 18);
+  const original = await logo.getAttribute("src");
   await page.getByTitle("Mint", { exact: true }).click();
   await button("Light").click();
-  assert.equal(
-    await logo.locator("rect").evaluate((el) => getComputedStyle(el).fill),
-    "rgb(171, 150, 255)",
-  );
+  assert.equal(await logo.getAttribute("src"), original);
   await page.reload();
-  await page.locator('header [data-logo="06S+"]').waitFor();
+  await logo.evaluate((img) => img.decode());
+  assert.equal(await logo.getAttribute("src"), original);
 } finally {
   await browser.close();
   server.httpServer.close();
