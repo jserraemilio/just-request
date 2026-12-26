@@ -147,11 +147,8 @@ try {
   await button("Sidebar actions").waitFor();
   await button("Settings").click();
   const logo = page.locator("header [data-logo]");
-  for (const id of ["01", "06", "01S", "06S"]) {
-    await page
-      .locator(".logo-picker button")
-      .filter({ hasText: new RegExp("^" + id + "$") })
-      .click();
+  for (const id of ["01", "06", "01S", "06S", "06S+"]) {
+    await page.locator(".logo-picker").getByText(id, { exact: true }).click();
     assert.equal(await logo.getAttribute("data-logo"), id);
     assert.equal((await logo.boundingBox()).width, 18);
   }
@@ -162,7 +159,7 @@ try {
     "rgb(171, 150, 255)",
   );
   await page.reload();
-  await page.locator('header [data-logo="06S"]').waitFor();
+  await page.locator('header [data-logo="06S+"]').waitFor();
 } finally {
   await browser.close();
   server.httpServer.close();

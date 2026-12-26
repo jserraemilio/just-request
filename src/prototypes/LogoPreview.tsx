@@ -13,6 +13,12 @@ const marks = [
     false,
   ],
   ["06S", "Impulso soft", "M14 25L21 32 14 39M35 18L49 32 35 46", true],
+  [
+    "06S+",
+    "Impulso soft · closer",
+    "M18 25L25 32 18 39M31 18L45 32 31 46",
+    true,
+  ],
 ] as const;
 export type LogoId = (typeof marks)[number][0];
 
