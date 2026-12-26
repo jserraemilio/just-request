@@ -1673,3 +1673,27 @@ aside > .resize-handle {
 .app .notice[data-sonner-toast] [data-button][data-action]:hover {
   background: color-mix(in srgb, var(--accent) 23%, transparent);
 }
+.logo-picker {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+.app .logo-picker button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  padding: 10px 0 6px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--muted);
+  font-size: 11px;
+}
+.app .logo-picker button:hover {
+  background: var(--raised);
+}
+.app .logo-picker button[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--tint);
+  color: var(--text);
+}

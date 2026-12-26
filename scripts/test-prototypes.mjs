@@ -145,6 +145,24 @@ try {
   await page.goto(url);
   await page.locator("header .signature").waitFor();
   await button("Sidebar actions").waitFor();
+  await button("Settings").click();
+  const logo = page.locator("header [data-logo]");
+  for (const id of ["01", "06", "01S", "06S"]) {
+    await page
+      .locator(".logo-picker button")
+      .filter({ hasText: new RegExp("^" + id + "$") })
+      .click();
+    assert.equal(await logo.getAttribute("data-logo"), id);
+    assert.equal((await logo.boundingBox()).width, 18);
+  }
+  await page.getByTitle("Mint", { exact: true }).click();
+  await button("Light").click();
+  assert.equal(
+    await logo.locator("rect").evaluate((el) => getComputedStyle(el).fill),
+    "rgb(171, 150, 255)",
+  );
+  await page.reload();
+  await page.locator('header [data-logo="06S"]').waitFor();
 } finally {
   await browser.close();
   server.httpServer.close();

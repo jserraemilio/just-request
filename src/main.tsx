@@ -1,3 +1,4 @@
+import { LogoPreview } from "./prototypes/LogoPreview";
 import "@fontsource-variable/inter/index.css";
 import "./style.css";
 import { useRef, useState, useEffect, useMemo } from "react";
@@ -234,6 +235,10 @@ function App({
     [modal, open] = useState(lab?.initialDialog ?? ""),
     [settings, setSettings] = useState(false),
     [raw, toggle] = useState(false);
+  const previewLogos =
+    (import.meta.env.MODE === "pages" || import.meta.env.DEV) &&
+    !desktop &&
+    !lab;
   const [prefs, savePrefs] = useState<Prefs>(() =>
     lab ? { studioSplit: true } : JSON.parse(localStorage.prefs || "{}"),
   );
@@ -897,7 +902,11 @@ function App({
       >
         <header data-tauri-drag-region={titlebar ? "deep" : undefined}>
           <div className="lab-brand signature">
-            <ChevronsRight className="app-logo" />
+            {previewLogos ? (
+              <LogoPreview id={prefs.demoLogo} />
+            ) : (
+              <ChevronsRight className="app-logo" />
+            )}
             <span>Just Request</span>
           </div>
           <div className="flex-1" />
@@ -1018,7 +1027,11 @@ function App({
                 select={switchProject}
               />
               <div className="lab-brand signature" data-layout="d">
-                <ChevronsRight className="app-logo" />
+                {previewLogos ? (
+                  <LogoPreview id={prefs.demoLogo} />
+                ) : (
+                  <ChevronsRight className="app-logo" />
+                )}
                 <span>Just Request</span>
               </div>
             </>
@@ -1226,6 +1239,7 @@ function App({
             {settings && (
               <Preferences
                 key={startPage}
+                previewLogos={previewLogos}
                 initial={startPage}
                 page={workbench}
                 prefs={prefs}
