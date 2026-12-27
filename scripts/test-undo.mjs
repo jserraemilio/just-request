@@ -60,6 +60,18 @@ try {
     );
   const initial = await metrics();
   assert.equal(initial.length, 3);
+  const insets = await page
+    .locator(".url-mirror .template-delimiter")
+    .evaluateAll((nodes) =>
+      nodes.map((node) => node.getBoundingClientRect().width),
+    );
+  assert.equal(insets.length, 6);
+  for (const width of insets) {
+    assert.ok(
+      Math.abs(width - 6) < 0.2,
+      "Expected about 6px per side, got " + width,
+    );
+  }
   for (const char of "{{baseUrl}}") {
     await page.keyboard.type(char);
     assert.deepEqual(await metrics(), initial);

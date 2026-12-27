@@ -4,7 +4,8 @@ from fontTools.fontBuilder import FontBuilder
 from fontTools.pens.ttGlyphPen import TTGlyphPen
 from fontTools.pens.transformPen import TransformPen
 
-width = 280
+# Keep the original 220-unit outline and remove only the side bearings.
+width = 220
 f = FontBuilder(1000, isTTF=True)
 order = ['.notdef', 'braceleft', 'braceright']
 f.setupGlyphOrder(order)
@@ -14,9 +15,9 @@ gly = {'.notdef': TTGlyphPen(None).glyph()}
 # Mirror the same outline around the centre of the advance.
 for name in order[1:]:
     pen = TTGlyphPen(None)
-    scale = (width - 60) / 200
+    scale = width / 200
     left = name == "braceleft"
-    transform = (scale if left else -scale, 0, 0, 1, 30 if left else width - 30, 0)
+    transform = (scale if left else -scale, 0, 0, 1, 0 if left else width, 0)
     p = TransformPen(pen, transform)
     p.moveTo((200, 780))
     p.lineTo((200, 710))
@@ -38,7 +39,7 @@ for name in order[1:]:
     gly[name] = pen.glyph()
 
 f.setupGlyf(gly)
-f.setupHorizontalMetrics({n: (width, 30) for n in order})
+f.setupHorizontalMetrics({n: (width, 0) for n in order})
 f.setupHorizontalHeader(ascent=900, descent=-235)
 f.setupNameTable({'familyName': 'JR Braces', 'styleName': 'Regular'})
 f.setupOS2(sTypoAscender=900, sTypoDescender=-235, usWinAscent=900, usWinDescent=235)

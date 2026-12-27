@@ -1,4 +1,4 @@
-/* Two full-height glyphs with a fixed 0.28em advance. Visible braces and
+/* Two full-height glyphs with a fixed 0.22em advance. Visible braces and
    hidden chip delimiters share the same metrics in the input and mirror. */
 @font-face {
   font-family: "Template braces";
