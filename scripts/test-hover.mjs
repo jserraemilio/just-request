@@ -70,7 +70,14 @@ try {
   await auth.fill("{{accessToken}}");
   await button("Show token").click();
   await hover(token, "");
-  assert.equal(await button("Copy value").count(), 0);
+  const copy = page.locator(".url-popover .value-copy");
+  assert.ok(await copy.isDisabled());
+  const emptyBox = await copy.boundingBox();
+  await field.fill("test");
+  assert.ok(await copy.isEnabled());
+  assert.deepEqual(await copy.boundingBox(), emptyBox);
+  await field.fill("");
+  assert.ok(await copy.isDisabled());
   assert.equal(await field.getAttribute("type"), "password");
   await button("Show secret").click();
   assert.equal(await field.getAttribute("type"), "text");
@@ -78,6 +85,10 @@ try {
   await hover(token, "temporary-token");
   await button("Copy value").click();
   await button("Copied").waitFor();
+  const checked = await copy.boundingBox();
+  await page.mouse.down();
+  assert.deepEqual(await copy.boundingBox(), checked);
+  await page.mouse.up();
   assert.equal(
     await page.evaluate(() => navigator.clipboard.readText()),
     "temporary-token",

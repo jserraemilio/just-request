@@ -169,21 +169,21 @@
   grid-column: 3;
 }
 .app .url-popover .variable-value input {
-  padding-right: 60px;
+  padding-right: 66px;
 }
 .app .url-popover .variable-value:has(.value-eye) input {
-  padding-right: 86px;
+  padding-right: 94px;
 }
 .app .url-popover .variable-value button {
   position: absolute;
-  inset: 0 3px 0 auto;
+  inset: 0 6px 0 auto;
   margin: auto;
 }
 .app .url-popover .variable-value .value-copy {
-  right: 29px;
+  right: 34px;
 }
 .app .url-popover .variable-value .value-eye {
-  right: 55px;
+  right: 62px;
 }
 .app .variable-value .popover-lock[aria-pressed="true"] {
   color: var(--accent);
@@ -198,6 +198,11 @@
 .app .variable-value button svg {
   width: 14px;
   height: 14px;
+}
+.app .variable-value .value-copy:disabled {
+  color: color-mix(in srgb, var(--muted) 40%, transparent);
+  background: transparent;
+  cursor: default;
 }
 .app .variable-value .value-copy[data-copied] {
   color: var(--green);

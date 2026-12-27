@@ -35,6 +35,7 @@ export function VariableValue({
   }) => ReactNode;
 }) {
   const [copies, setCopies] = useState(0);
+  useEffect(() => setCopies(0), [value]);
   useEffect(() => {
     if (!copies) return;
     const timer = window.setTimeout(() => setCopies(0), 1500);
@@ -73,19 +74,18 @@ export function VariableValue({
           {visible ? <EyeOff /> : <Eye />}
         </button>
       )}
-      {value && (
-        <button
-          type="button"
-          className="value-copy"
-          aria-label={copies ? "Copied" : "Copy value"}
-          title="Copy value"
-          data-copied={copies > 0 || undefined}
-          onMouseDown={(e) => e.preventDefault()}
-          onClick={copy}
-        >
-          {copies ? <Check /> : <Copy />}
-        </button>
-      )}
+      <button
+        type="button"
+        disabled={!value}
+        className="value-copy"
+        aria-label={copies ? "Copied" : "Copy value"}
+        title="Copy value"
+        data-copied={copies > 0 || undefined}
+        onMouseDown={(e) => e.preventDefault()}
+        onClick={copy}
+      >
+        {copies ? <Check /> : <Copy />}
+      </button>
       {trailingAction}
       {renderMenu?.({ copy: value ? copy : undefined, toggle, visible })}
     </div>

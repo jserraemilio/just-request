@@ -24,7 +24,7 @@
   transition-timing-function: var(--ease);
 }
 .app
-  button:active:not(:disabled, :focus-visible, .item, .groupRow, nav button) {
+  button:active:not(:disabled, :focus-visible, .item, .groupRow, .value-copy, nav button) {
   scale: 0.97;
 }
 .app header {
