@@ -27,6 +27,7 @@ export function VariableMirror({
         <span key={start}>
           {value.slice(spans[i - 1]?.end ?? 0, start)}
           <mark
+            className="variable-chip"
             data-end={end}
             data-variable={name}
             data-missing={missing(values, name) || undefined}

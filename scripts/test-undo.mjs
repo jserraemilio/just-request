@@ -146,6 +146,35 @@ try {
   assert.notEqual(await url.inputValue(), "https://example.org/{{baseUrl}}");
   await url.press("Control+y");
   assert.equal(await url.inputValue(), "https://example.org/{{baseUrl}}");
+  // Compare rendered dimensions and paint, including missing variables.
+  const chipStyles = async (container) => {
+    await container.locator(".variable-chip").first().waitFor();
+    return container.locator(".variable-chip").evaluateAll((chips) =>
+      chips.map((el) => {
+        const style = getComputedStyle(el);
+        const { width, height } = el.getBoundingClientRect();
+        return [
+          Math.round(width),
+          height,
+          style.fontFamily,
+          style.fontSize,
+          style.fontWeight,
+          style.color,
+          style.backgroundColor,
+          style.borderRadius,
+          style.boxShadow,
+        ];
+      }),
+    );
+  };
+  const names = "{{baseUrl}}{{unknownKey}}";
+  await url.fill("https://example.org/?" + names + "=" + names);
+  await url.blur();
+  const reference = (await chipStyles(page.locator(".address"))).slice(0, 2);
+  assert.equal(reference.length, 2);
+  assert.notEqual(reference[0][5], reference[1][5]);
+  const cells = page.locator("#request-panel .tablebox");
+  assert.deepEqual(await chipStyles(cells), [...reference, ...reference]);
   await url.fill("https://example.org/?test=1");
   const panel = page.locator("#request-panel");
   await check(panel.getByPlaceholder("Value").first(), "before", "click");
@@ -155,6 +184,9 @@ try {
   );
   await panel.getByText("Headers", { exact: false }).first().click();
   await check(panel.getByPlaceholder("Value").first(), "hello", "enter");
+  await panel.getByPlaceholder("Add key").first().fill(names);
+  await panel.getByPlaceholder("Value").first().fill(names);
+  assert.deepEqual(await chipStyles(cells), [...reference, ...reference]);
   await panel.getByText("Auth", { exact: true }).click();
   const auth = panel.getByPlaceholder("Enter token");
   const reveal = panel.getByRole("button", { name: "Show token" });
@@ -172,6 +204,13 @@ try {
     await hide.click();
   }
   await page.setViewportSize({ width: 1280, height: 800 });
+  await auth.fill(names);
+  const control = panel.locator(".token-control");
+  assert.equal(await control.locator(".variable-chip").count(), 0);
+  await reveal.click();
+  assert.deepEqual(await chipStyles(control), reference);
+  await hide.click();
+  assert.equal(await control.locator(".variable-chip").count(), 0);
   await auth.fill("test-literal");
   await auth.blur();
   await reveal.click();
@@ -250,6 +289,18 @@ try {
     () =>
       document.querySelector(".body-editor .view-line")?.textContent ===
       '{"host":"{{baseUrl}}/api/"}',
+  );
+  await page.keyboard.press("Control+a");
+  await page.keyboard.insertText('{"host":"' + names + '","raw":{{baseUrl}}}');
+  await line.filter({ hasText: "unknownKey" }).waitFor();
+  await line.locator(".body-variable").nth(2).waitFor();
+  assert.deepEqual(await chipStyles(line), [...reference, reference[0]]);
+  assert.ok(
+    await line
+      .locator(".body-delimiter")
+      .evaluateAll((nodes) =>
+        nodes.every((el) => el.getBoundingClientRect().width === 0),
+      ),
   );
 } finally {
   await browser.close();

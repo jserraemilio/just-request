@@ -22,7 +22,9 @@ export function paintBodyVariables(
     decorate(
       label,
       label + name.length,
-      !missing(values, name) ? "body-variable" : "body-variable missing",
+      missing(values, name)
+        ? "body-variable variable-chip missing"
+        : "body-variable variable-chip",
     );
     decorate(label + name.length, end, "body-delimiter");
   }
