@@ -87,6 +87,7 @@ try {
   await button("New environment").click();
   await page.getByLabel("Environment name").fill("Dev");
   await page.getByLabel("Environment name").press("Enter");
+  await button("Red").click();
   await close();
   await button("Environment: No environment").click();
   await page.getByRole("menuitem", { name: "Dev", exact: true }).click();
@@ -108,6 +109,40 @@ try {
     "override",
   );
   await close();
+  const popup = page.locator(".url-popover");
+  const openVariable = async () => {
+    const rect = await address.first().boundingBox();
+    await page.mouse.move(rect.x + 7, rect.y + 6);
+    await popup.waitFor();
+  };
+  const dismiss = async () => {
+    await page.keyboard.press("Escape");
+    await popup.waitFor({ state: "detached" });
+    await page.mouse.move(10, 10);
+  };
+  await openVariable();
+  assert.equal(
+    await popup
+      .locator(".url-scopes i")
+      .evaluate((el) => getComputedStyle(el).backgroundColor),
+    "rgb(250, 114, 140)",
+  );
+  await button("Make secret").click();
+  assert.equal(await popupInput.getAttribute("type"), "password");
+  await dismiss();
+  await openVariable();
+  assert.equal(await popupInput.getAttribute("type"), "password");
+  assert.equal(await popupInput.inputValue(), "override");
+  await button("Global").click();
+  assert.equal(await popupInput.inputValue(), "https://dummyjson.com");
+  assert.equal(await popupInput.getAttribute("type"), "text");
+  await popup.getByRole("button", { name: "Dev", exact: true }).click();
+  page.once("dialog", (dialog) => dialog.accept());
+  await button("Make public").click();
+  await dismiss();
+  await openVariable();
+  assert.equal(await popupInput.getAttribute("type"), "text");
+  await dismiss();
   await panel.getByText("Headers", { exact: false }).first().click();
   await panel.getByPlaceholder("Add key").first().fill("{{pageSize}}");
   await panel.getByPlaceholder("Value").first().fill("{{noValue}}");

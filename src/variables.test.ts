@@ -85,7 +85,7 @@ it("defines URL variables in the chosen scope without modifying saved data", () 
     name: "baseUrl",
     value: "https://api.example",
   });
-  expect(valuesFor(project).get("baseUrl")?.source).toBe("Project");
+  expect(valuesFor(project).get("baseUrl")?.source).toBe("Global");
   const next = defineVariable(bindings, "dev", { name: "id", value: "42" });
   expect(valuesFor(next).has("id")).toBe(false);
   expect(valuesFor(next, "dev").get("id")).toEqual({

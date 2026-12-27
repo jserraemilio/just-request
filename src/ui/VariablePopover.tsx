@@ -1,6 +1,5 @@
 import { VariableValue, currentCredentials } from "./VariableValue";
 import {
-  useContext,
   useEffect,
   useRef,
   useState,
@@ -8,9 +7,10 @@ import {
   type RefObject,
 } from "react";
 import { createPortal } from "react-dom";
-import { Braces } from "lucide-react";
+import { Lock, LockOpen } from "lucide-react";
 import { variableName, type Variable, type Bindings } from "../variables";
-import { VariablesContext } from "./VariableInput";
+import { useProject } from "../store";
+import { environmentColor } from "./EnvironmentColor";
 import { overlays } from "./overlays";
 
 export type VariableEditing = {
@@ -59,7 +59,6 @@ export function VariablePopover({
   environment,
   saveVariable,
 }: Props) {
-  const values = useContext(VariablesContext);
   const [anchor, setAnchor] = useState<Anchor | null>(null);
   const current = useRef<Anchor | null>(null);
   const popup = useRef<HTMLDivElement>(null);
@@ -270,7 +269,6 @@ export function VariablePopover({
     };
   }, [anchor]);
   if (!anchor || !overlays.current) return null;
-  const entry = values.get(anchor.name);
   return createPortal(
     <div
       ref={popup}
@@ -287,10 +285,7 @@ export function VariablePopover({
       aria-label={anchor.name}
     >
       <VariableEditor
-        initialValue={entry?.value}
-        secret={
-          entry?.secret ?? (!entry && !!anchor.origin.closest(".token-control"))
-        }
+        fromAuth={!!anchor.origin.closest(".token-control")}
         name={anchor.name}
         environment={environment}
         saveVariable={saveVariable}
@@ -301,75 +296,115 @@ export function VariablePopover({
   );
 }
 function VariableEditor({
-  secret,
-  initialValue,
+  fromAuth,
   name,
   environment,
   saveVariable,
   submit,
 }: Pick<Props, "environment" | "saveVariable"> & {
   name: string;
-  initialValue?: string;
-  secret?: boolean;
+  fromAuth: boolean;
   submit: () => void;
 }) {
   const [credential] = useState(() => currentCredentials().has(name));
   const valid = variableName.test(name);
-  const editing = initialValue !== undefined;
-  const local = environment?.variables.some((v) => v.name === name);
-  const initialScope = editing && !local ? "" : (environment?.id ?? "");
-  const [scope, select] = useState(initialScope);
-  const [value, setValue] = useState(initialValue ?? "");
-  const changed =
-    !!value.trim() && (value !== initialValue || scope !== initialScope);
-  // All dismissal paths, including tab switches, unmount this keyed form.
-  // Read the latest committed edit once, never on a change of focus within it.
-  const draft = useRef({ scope, value, saveVariable, changed });
+  const [global] = useState(() =>
+    useProject
+      .getState()
+      .project.bindings?.variables.find((v) => v.name === name),
+  );
+  const local = environment?.variables.find((v) => v.name === name);
+  const [scope, select] = useState(
+    local || !global ? (environment?.id ?? "") : "",
+  );
+  const color = environmentColor(environment);
+  const original = scope ? local : global;
+  // A new override can inherit the global value. Never seed Global with a local credential.
+  const source = original ?? (scope ? global : undefined);
+  const [edits, setEdits] = useState<Map<string, Variable>>(() => new Map());
+  const variable = edits.get(scope) ??
+    source ?? { name, value: "", secret: fromAuth || credential };
+  const { value } = variable;
+  const secret = !!variable.secret;
+  function edit(patch: Partial<Variable>) {
+    setEdits(new Map(edits).set(scope, { ...variable, ...patch }));
+  }
+  function switchScope(next: string) {
+    if (next === scope) return;
+    // Before the first definition exists, the selector chooses where to save it.
+    if (!local && !global && edits.has(scope))
+      setEdits(new Map([[next, variable]]));
+    select(next);
+  }
+  function toggleSecret() {
+    if (
+      secret &&
+      (value || original?.value) &&
+      !window.confirm("Store this value in plain text in the project?")
+    )
+      return;
+    edit({ secret: !secret });
+  }
+  const draft = useRef({ edits, saveVariable });
   useLayoutEffect(() => {
-    draft.current = { scope, value, saveVariable, changed };
+    draft.current = { edits, saveVariable };
   });
   useLayoutEffect(
     () => () => {
-      const { scope, value, saveVariable, changed } = draft.current;
-      if (changed)
-        saveVariable(scope, {
+      const { edits, saveVariable } = draft.current;
+      for (const [id, next] of edits) {
+        const previous = id ? local : global;
+        const lockChanged = !!previous && !!previous.secret !== !!next.secret;
+        const text = next.value.trim() ? next.value : previous?.value;
+        if (text === undefined || (!lockChanged && text === previous?.value))
+          continue;
+        saveVariable(id, {
           name,
-          value,
-          ...(secret ? { secret: true } : {}),
+          value: text,
+          secret: next.secret || undefined,
         });
+      }
     },
     [name],
   );
+  const lockLabel = secret ? "Make public" : "Make secret";
   return (
     <>
       <div className="url-popover-title">
-        <Braces />
+        <button
+          type="button"
+          className="popover-lock"
+          aria-label={lockLabel}
+          title={lockLabel}
+          aria-pressed={secret}
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={toggleSecret}
+        >
+          {secret ? <Lock /> : <LockOpen />}
+        </button>
         <b className="truncate" title={name}>
           {name || "Missing name"}
         </b>
         {valid && (
           <div className="url-scopes">
-            {local ? (
-              <small className="truncate" title={environment?.name}>
-                {environment?.name}
-              </small>
-            ) : (
-              <button
-                type="button"
-                disabled={!environment}
-                aria-pressed={!scope}
-                onClick={() => select("")}
-              >
-                Project
-              </button>
-            )}
-            {environment && !local && (
+            <button
+              type="button"
+              disabled={!environment}
+              aria-pressed={!scope}
+              onClick={() => switchScope("")}
+            >
+              Global
+            </button>
+            {environment && (
               <button
                 type="button"
                 title={environment.name}
                 aria-pressed={!!scope}
-                onClick={() => select(environment.id)}
+                onClick={() => switchScope(environment.id)}
               >
+                {color && (
+                  <i aria-hidden="true" style={{ backgroundColor: color }} />
+                )}
                 <span className="truncate">{environment.name}</span>
               </button>
             )}
@@ -384,14 +419,14 @@ function VariableEditor({
           }}
         >
           <VariableValue
-            key={scope}
-            secret={!!secret || credential}
+            key={JSON.stringify([scope, secret])}
+            secret={secret || credential}
             aria-label="Variable value"
             placeholder="Enter value"
             value={value}
             autoComplete="off"
             spellCheck={false}
-            onChange={(e) => setValue(e.target.value)}
+            onChange={(e) => edit({ value: e.target.value })}
           />
         </form>
       ) : (

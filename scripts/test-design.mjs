@@ -155,13 +155,13 @@ try {
   assert.equal(await field.inputValue(), "42");
   await address.fill(template + "&region={{region}}");
   await inline.locator("input").fill("eu-west");
-  await inline.getByRole("button", { name: "Project", exact: true }).click();
+  await inline.getByRole("button", { name: "Global", exact: true }).click();
   await inline.locator("input").fill("eu-central");
   await page.locator("header").click({ position: { x: 490, y: 12 } });
   await hoverVariable("region");
   assert.equal(await field.inputValue(), "eu-central");
   assert.equal(
-    await inline.getByText("Project").getAttribute("aria-pressed"),
+    await inline.getByText("Global").getAttribute("aria-pressed"),
     "true",
   );
   await inline.getByRole("button", { name: "Development" }).click();

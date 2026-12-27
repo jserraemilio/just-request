@@ -84,9 +84,21 @@
   font-weight: 600;
   margin-right: auto;
 }
-.url-popover-title > svg {
-  color: var(--accent);
+.app .url-popover-title .popover-lock {
   flex: none;
+  width: 26px;
+  height: 24px;
+  margin-inline: -5px;
+  padding: 0;
+  justify-content: center;
+  color: var(--muted);
+}
+.app .popover-lock[aria-pressed="true"] {
+  color: var(--accent);
+}
+.app .popover-lock svg {
+  width: 14px;
+  height: 14px;
 }
 .url-popover form {
   display: block;
@@ -107,14 +119,17 @@
 }
 .url-scopes {
   flex: none;
-  max-width: 56%;
+  max-width: 58%;
   gap: 3px;
 }
-.url-scopes small {
-  color: var(--muted);
-  font-size: 12px;
+.url-scopes i {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
 }
 .app .url-scopes button {
+  gap: 6px;
   min-width: 0;
   height: 24px;
   font-size: 12px;

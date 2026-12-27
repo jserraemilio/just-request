@@ -41,7 +41,7 @@ export type Values = Map<
 export function valuesFor(bindings?: Bindings, id?: string): Values {
   const values: Values = new Map();
   for (const v of bindings?.variables ?? [])
-    values.set(v.name, { value: v.value, secret: v.secret, source: "Project" });
+    values.set(v.name, { value: v.value, secret: v.secret, source: "Global" });
   const env = bindings?.environments.find((e) => e.id === id);
   if (env)
     for (const v of env.variables)
