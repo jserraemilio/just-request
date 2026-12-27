@@ -127,3 +127,12 @@ Puedes abrir tantas pestañas como necesites. Mantienen su orden y aparecen flec
 Elegimos [D · Columnas fijas](https://jserraemilio.github.io/just-request/variables/?v=lab#D) para poder copiar o revelar valores con un clic sin mover el ratón en horizontal entre filas. Cada acción conserva su posición aunque falte otra. El menú contextual incluye Delete y el aviso permite deshacer el borrado.
 
 Si la tabla resulta demasiado recargada, la alternativa preferida es [A · Tres puntos](https://jserraemilio.github.io/just-request/variables/?v=lab#A). Agrupa las acciones en un único menú por fila a cambio de un segundo clic. Esta decisión solo afecta a la tabla.
+
+## Valores largos en el popover de variables
+
+En el [comparador de valores largos](https://jserraemilio.github.io/just-request/overflow/) elegimos A. El degradado sigue los extremos donde queda texto fuera de la vista. Al editar se estrecha para facilitar la lectura junto al cursor.
+
+Alternativas pendientes de revisión
+
+- **B · Vista completa al pasar el ratón.** Revisar el diseño del tooltip y mantener ocultos los secretos hasta que se revelen explícitamente.
+- **C · Edición multilínea.** En el prototipo, si se revela un secreto y se abre la edición multilínea, el ojo puede dejar el texto visible. Antes de incorporar esta variante, comprobar que al ocultarlo se cierre la edición multilínea, se conserve el valor y solo quede el campo enmascarado. Revisar también el cambio de ámbito, el foco y el cierre del popover.

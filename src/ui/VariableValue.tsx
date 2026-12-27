@@ -1,5 +1,7 @@
 import {
   useEffect,
+  useLayoutEffect,
+  useRef,
   useState,
   type ComponentProps,
   type ReactNode,
@@ -21,6 +23,7 @@ export function VariableValue({
   maskAll = false,
   value,
   trailingAction,
+  fadeOverflow = false,
   renderMenu,
   ...input
 }: ComponentProps<"input"> & {
@@ -28,6 +31,7 @@ export function VariableValue({
   secret: boolean;
   maskAll?: boolean;
   trailingAction?: ReactNode;
+  fadeOverflow?: boolean;
   renderMenu?: (actions: {
     copy?: () => void;
     toggle?: () => void;
@@ -54,13 +58,34 @@ export function VariableValue({
 
   const [visible, setVisible] = useState(false);
   const toggle = secret && !maskAll ? () => setVisible(!visible) : undefined;
+  const field = useRef<HTMLInputElement>(null);
+  const masked = maskAll || (secret && !visible);
+  useLayoutEffect(() => {
+    const input = field.current;
+    if (!fadeOverflow || !input) return;
+    const update = () => {
+      const remaining = input.scrollWidth - input.clientWidth - input.scrollLeft;
+      input.toggleAttribute("data-clip-left", input.scrollLeft > 1);
+      input.toggleAttribute("data-clip-right", remaining > 1);
+    };
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(input);
+    input.addEventListener("scroll", update);
+    return () => {
+      observer.disconnect();
+      input.removeEventListener("scroll", update);
+    };
+  }, [fadeOverflow, masked, value]);
+
   const label = visible ? "Hide secret" : "Show secret";
   return (
     <div className="variable-value">
       <input
         {...input}
+        ref={field}
         value={value}
-        type={maskAll || (secret && !visible) ? "password" : "text"}
+        type={masked ? "password" : "text"}
       />
       {toggle && (
         <button

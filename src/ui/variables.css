@@ -168,11 +168,36 @@
 .variable-row .value-copy {
   grid-column: 3;
 }
-.app .url-popover .variable-value input {
-  padding-right: 66px;
+.app .url-popover .variable-value {
+  --action-space: 66px;
+  --fade-width: 32px;
 }
-.app .url-popover .variable-value:has(.value-eye) input {
-  padding-right: 94px;
+.app .url-popover .variable-value:has(.value-eye) {
+  --action-space: 94px;
+}
+.app .url-popover .variable-value:has(input:focus) {
+  --fade-width: 10px;
+}
+.app .url-popover .variable-value input {
+  padding-right: var(--action-space);
+}
+/* Fade only the clipped text, keeping the focus ring and controls intact. */
+.url-popover .variable-value:has(input[data-clip-left])::before,
+.url-popover .variable-value:has(input[data-clip-right])::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  top: 3px;
+  bottom: 3px;
+  width: var(--fade-width);
+}
+.url-popover .variable-value::before {
+  left: 12px;
+  background: linear-gradient(to right, var(--bg), transparent);
+}
+.url-popover .variable-value::after {
+  right: calc(var(--action-space) + 1px);
+  background: linear-gradient(to left, var(--bg), transparent);
 }
 .app .url-popover .variable-value button {
   position: absolute;

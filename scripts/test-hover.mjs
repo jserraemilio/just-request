@@ -37,7 +37,21 @@ try {
   await hover(cells.first(), "10");
   assert.equal(await field.getAttribute("type"), "text");
   assert.equal(await button("Show secret").count(), 0);
+  const longUrl = "https://example.test/" + "section/".repeat(12);
+  await field.fill(longUrl);
+  const clipped = (side) => field.evaluate(
+    (input, edge) => input.hasAttribute("data-clip-" + edge), side,
+  );
+  await field.press("Home");
+  await page.locator(".url-popover input[data-clip-right]").waitFor();
+  assert.equal(await clipped("left"), false);
+  await field.press("End");
+  await page.locator(".url-popover input[data-clip-left]").waitFor();
+  assert.equal(await clipped("right"), false);
+  assert.equal(await field.inputValue(), longUrl);
   await field.fill("23");
+  assert.equal(await clipped("right"), false);
+  assert.equal(await clipped("left"), false);
   await button("Copy value").click();
   await button("Copied").waitFor();
   assert.equal(await page.evaluate(() => navigator.clipboard.readText()), "23");
