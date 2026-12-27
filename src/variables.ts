@@ -3,7 +3,13 @@ import type { Req } from "./model";
 
 export const variableName = /^[A-Za-z_][A-Za-z0-9_.-]*$/;
 const rows = z
-  .array(z.object({ name: z.string().regex(variableName), value: z.string() }))
+  .array(
+    z.object({
+      name: z.string().regex(variableName),
+      value: z.string(),
+      secret: z.boolean().optional(),
+    }),
+  )
   .refine((list) => new Set(list.map((v) => v.name)).size === list.length);
 export const bindingsSchema = z.object({
   variables: rows,
@@ -28,15 +34,22 @@ export const bindingsSchema = z.object({
 });
 export type Bindings = z.infer<typeof bindingsSchema>;
 export type Variable = Bindings["variables"][number];
-export type Values = Map<string, { value: string; source: string }>;
+export type Values = Map<
+  string,
+  { value: string; source: string; secret?: boolean }
+>;
 export function valuesFor(bindings?: Bindings, id?: string): Values {
   const values: Values = new Map();
   for (const v of bindings?.variables ?? [])
-    values.set(v.name, { value: v.value, source: "Project" });
+    values.set(v.name, { value: v.value, secret: v.secret, source: "Project" });
   const env = bindings?.environments.find((e) => e.id === id);
   if (env)
     for (const v of env.variables)
-      values.set(v.name, { value: v.value, source: env.name });
+      values.set(v.name, {
+        value: v.value,
+        secret: v.secret,
+        source: env.name,
+      });
   return values;
 }
 
@@ -125,7 +138,9 @@ export function defineVariable(
   const data = bindings ?? { variables: [], environments: [] };
   function upsert(rows: Variable[]) {
     const index = rows.findIndex((row) => row.name === variable.name);
-    return index < 0 ? [...rows, variable] : rows.with(index, variable);
+    return index < 0
+      ? [...rows, variable]
+      : rows.with(index, { ...rows[index], ...variable });
   }
   if (!scope) return { ...data, variables: upsert(data.variables) };
   return {

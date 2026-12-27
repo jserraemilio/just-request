@@ -1,3 +1,4 @@
+import { publicProject } from "./webSecrets";
 import { create } from "zustand";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { type Project, example, readProject, newProject } from "./project";
@@ -97,7 +98,9 @@ export async function choose() {
 export function downloadProject(project: Project) {
   const a = document.createElement("a");
   a.href = URL.createObjectURL(
-    new Blob([JSON.stringify(project, null, 2)], { type: "application/json" }),
+    new Blob([JSON.stringify(publicProject(project), null, 2)], {
+      type: "application/json",
+    }),
   );
   a.download = project.name.replace(/[^\p{L}\p{N}_. -]/gu, "_") + ".json";
   a.click();

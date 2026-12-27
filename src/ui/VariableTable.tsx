@@ -19,12 +19,17 @@ import {
   restrictToParentElement,
 } from "@dnd-kit/modifiers";
 import { CSS } from "@dnd-kit/utilities";
-import { Eye, EyeOff, GripVertical, X } from "lucide-react";
+import { isTauri } from "@tauri-apps/api/core";
+import { Lock, LockOpen, Eye, EyeOff, GripVertical, X } from "lucide-react";
 import type { Variable } from "../variables";
 
 export type DraftVariable = Variable & { rowId: string };
-export function draftVariable({ name, value }: Variable): DraftVariable {
-  return { rowId: crypto.randomUUID(), name, value };
+export function draftVariable({
+  name,
+  value,
+  secret,
+}: Variable): DraftVariable {
+  return { rowId: crypto.randomUUID(), name, value, secret };
 }
 const blank = () => draftVariable({ name: "", value: "" });
 
@@ -89,6 +94,30 @@ function VariableRow({
           onChange={(event) => change({ ...row, [field]: event.target.value })}
         />
       ))}
+      <button
+        type="button"
+        className="secret-toggle"
+        aria-pressed={!!row.secret}
+        aria-label={"Secret variable " + (row.name || index + 1)}
+        title={
+          row.secret
+            ? "Make public · saves in plain text"
+            : isTauri()
+              ? "Mark as secret · encrypted locally"
+              : "Mark as secret · memory only in web demo"
+        }
+        onClick={() => {
+          if (
+            row.secret &&
+            row.value &&
+            !window.confirm("Store this value in plain text in the project?")
+          )
+            return;
+          change({ ...row, secret: !row.secret });
+        }}
+      >
+        {row.secret ? <Lock /> : <LockOpen />}
+      </button>
       {remove && (
         <button aria-label={"Remove variable " + row.name} onClick={remove}>
           <X />
@@ -131,11 +160,17 @@ export function VariableTable({
         if (from >= 0 && to >= 0) update(arrayMove(rows, from, to));
       }}
     >
+      {!isTauri() && (empty.secret || rows.some((r) => r.secret)) && (
+        <p>
+          Web demo · Secret values stay in memory and are cleared on reload.
+        </p>
+      )}
       <div className="variable-table">
         <div>
           <div />
           <span>Name</span>
           <span>Value</span>
+          <div />
           <button
             aria-label={reveal ? "Hide values" : "Show values"}
             title={reveal ? "Hide values" : "Show values"}
@@ -154,7 +189,10 @@ export function VariableTable({
               enabled={row !== empty && rows.length > 1}
               change={(next) => {
                 // Preserve the key (and focus) when the trailing input becomes a real row.
-                if (row === empty) setEmpty(blank());
+                if (row === empty) {
+                  if (!next.name && !next.value) return setEmpty(next);
+                  setEmpty(blank());
+                }
                 const changed = rows.slice();
                 changed[index] = next;
                 update(changed);

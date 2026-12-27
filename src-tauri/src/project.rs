@@ -1,12 +1,31 @@
 use serde_json::{json, Value};
-use std::{fs, io::Write, path::PathBuf, sync::Mutex};
+use std::{fs, path::PathBuf, sync::Mutex};
 use tauri::Manager;
 use tauri_plugin_dialog::DialogExt;
 
 #[derive(Default)]
 pub struct Directory {
+    vault: Mutex<Option<vault::Vault>>,
     paths: Mutex<std::collections::HashSet<PathBuf>>,
     windows: Mutex<std::collections::HashMap<String, String>>,
+}
+impl Directory {
+    fn with_vault<T>(
+        &self,
+        app: &tauri::AppHandle,
+        op: impl FnOnce(&vault::Vault) -> Result<T, String>,
+    ) -> Result<T, String> {
+        let mut state = self
+            .vault
+            .lock()
+            .map_err(|_| "Credential store unavailable")?;
+        let root = app
+            .path()
+            .app_local_data_dir()
+            .map_err(|e| e.to_string())?
+            .join("vault");
+        op(state.get_or_insert_with(|| vault::Vault::new(root)))
+    }
 }
 const FILE: &str = "just-request.json";
 #[tauri::command]
@@ -24,7 +43,7 @@ pub async fn choose(
     }
     let (project, exists) = match fs::read(&file) {
         Ok(data) => (
-            serde_json::from_slice::<Value>(&data).map_err(|e| e.to_string())?,
+            dir.with_vault(&app, |v| v.load_project(&file, &data))?,
             true,
         ),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => (Value::Null, false),
@@ -37,6 +56,7 @@ pub async fn choose(
 
 #[tauri::command]
 pub async fn save(
+    app: tauri::AppHandle,
     path: PathBuf,
     project: Value,
     expected: Option<Value>,
@@ -45,24 +65,9 @@ pub async fn save(
     if !dir.paths.lock().unwrap().contains(&path) {
         return Err("Select the project first".into());
     }
-    let target = path.join(FILE);
-    if target.is_symlink() {
-        return Err("Refusing symbolic link".into());
-    }
-    if let Some(expected) = expected {
-        let bytes = fs::read(&target).map_err(|e| e.to_string())?;
-        let disk: Value = serde_json::from_slice(&bytes).map_err(|e| e.to_string())?;
-        if disk != expected {
-            return Err("Project changed outside Just Request".into());
-        }
-    }
-    let mut file = tempfile::NamedTempFile::new_in(&path).map_err(|e| e.to_string())?;
-    serde_json::to_writer_pretty(&mut file, &project).map_err(|e| e.to_string())?;
-    file.flush()
-        .and_then(|_| file.as_file().sync_all())
-        .map_err(|e| e.to_string())?;
-    file.persist(path.join(FILE)).map_err(|e| e.to_string())?;
-    Ok(())
+    dir.with_vault(&app, |v| {
+        v.save_project(&path.join(FILE), project, expected.as_ref())
+    })
 }
 
 fn session_file(app: &tauri::AppHandle, slot: Option<&str>) -> Result<PathBuf, String> {
@@ -95,14 +100,7 @@ pub async fn save_session(
             .unwrap()
             .insert(window.label().to_string(), slot.to_string());
     }
-    let mut file =
-        tempfile::NamedTempFile::new_in(target.parent().unwrap()).map_err(|e| e.to_string())?;
-    let bytes = serde_json::to_vec(&data).map_err(|e| e.to_string())?;
-    file.write_all(&bytes)
-        .and_then(|_| file.as_file().sync_all())
-        .map_err(|e| e.to_string())?;
-    file.persist(target).map_err(|e| e.to_string())?;
-    Ok(())
+    dir.with_vault(&app, |v| v.save_session(&target, &data))
 }
 
 #[tauri::command]
@@ -115,12 +113,12 @@ pub async fn restore_session(
     if file.is_symlink() {
         return Err("Refusing symbolic link".into());
     }
-    let bytes = match fs::read(file) {
+    let bytes = match fs::read(&file) {
         Ok(data) => data,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Value::Null),
         Err(e) => return Err(e.to_string()),
     };
-    let mut data: Value = serde_json::from_slice(&bytes).map_err(|e| e.to_string())?;
+    let mut data = dir.with_vault(&app, |v| v.read_session(&file, &bytes))?;
     if let Some(path) = data["path"].as_str().filter(|s| !s.is_empty()) {
         let root = PathBuf::from(path);
         let target = root.join(FILE);
@@ -128,9 +126,10 @@ pub async fn restore_session(
         let disk = if target.is_symlink() {
             None
         } else {
-            fs::read(&target)
-                .ok()
-                .and_then(|bytes| serde_json::from_slice::<Value>(&bytes).ok())
+            fs::read(&target).ok().and_then(|bytes| {
+                dir.with_vault(&app, |v| v.load_project(&target, &bytes))
+                    .ok()
+            })
         };
         if !target.is_symlink() && disk.as_ref() == Some(&data["saved"]) {
             dir.paths.lock().unwrap().insert(root);

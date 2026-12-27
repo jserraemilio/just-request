@@ -1,3 +1,4 @@
+import { isTauri } from "@tauri-apps/api/core";
 import { Eye, EyeOff } from "lucide-react";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { VariableInput } from "./VariableInput";
@@ -51,7 +52,11 @@ export function BearerToken({
           {visible ? <EyeOff /> : <Eye />}
         </button>
       </div>
-      <small>Stored in plain text in local recovery and saved projects.</small>
+      <small>
+        {isTauri()
+          ? "Encrypted locally in projects and recovery."
+          : "Web demo · Tokens stay in memory and are cleared on reload."}
+      </small>
     </div>
   );
 }

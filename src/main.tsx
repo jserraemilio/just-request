@@ -1332,8 +1332,12 @@ async function boot() {
         active: initial.tabs.history[0] ?? "",
         answers: {},
       });
-  } catch {
-    toast.error("Could not read the previous session.");
+  } catch (error) {
+    toast.error(
+      "Could not read the previous session." +
+        (typeof error === "string" ? " " + error : ""),
+      { duration: Infinity },
+    );
   }
   const titlebar = desktop && !(await getCurrentWindow().isDecorated());
   createRoot(document.getElementById("root")!).render(

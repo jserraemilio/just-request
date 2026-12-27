@@ -114,7 +114,11 @@ export function EnvironmentPicker({
 }
 
 function serialize(rows: DraftVariable[]): Variable[] {
-  return rows.map(({ name, value }) => ({ name, value }));
+  return rows.map(({ name, value, secret }) => ({
+    name,
+    value,
+    ...(secret ? { secret: true } : {}),
+  }));
 }
 export function VariablesDialog({
   restoreRef,
@@ -200,7 +204,7 @@ export function VariablesDialog({
       deleted({
         kind: "variable",
         scope: selected,
-        item: { name: row.name, value: row.value },
+        item: serialize([row])[0],
         position: positionOf(rows, row, (v) => v.name),
       });
   }
@@ -432,7 +436,11 @@ export function VariablesDialog({
                         onClick={() =>
                           update([
                             ...rows,
-                            draftVariable({ name: v.name, value: "" }),
+                            draftVariable({
+                              name: v.name,
+                              value: "",
+                              secret: v.secret,
+                            }),
                           ])
                         }
                       >

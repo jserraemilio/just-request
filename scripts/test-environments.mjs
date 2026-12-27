@@ -73,9 +73,14 @@ try {
   await menu("Local").waitFor();
   assert.equal(await menu("No environment").locator("i").isVisible(), false);
   assert.equal(await menu("Local").locator("i").isVisible(), true);
-  const labelX = async (name) =>
-    (await menu(name).locator("span").boundingBox()).x;
-  assert.equal(await labelX("No environment"), await labelX("Local"));
+  // Measure both labels in one frame during the popup animation.
+  const [noneX, localX] = await page.getByRole("menuitem").evaluateAll((items) =>
+    ["No environment", "Local"].map((name) =>
+      items.find((item) => item.textContent.trim() === name)
+        .querySelector("span").getBoundingClientRect().x,
+    ),
+  );
+  assert.equal(noneX, localX);
   await menu("Production").click();
   await page.reload();
   await button("Environment: Production").waitFor();
@@ -246,6 +251,20 @@ try {
   await input.press("Enter");
   await button("QA").waitFor();
   await button("Red").click();
+  await button("Secret variable 1").click();
+  await page.getByLabel("Variable name 1").fill("secretTest");
+  await page.getByLabel("Variable value 1").fill("private-browser-value");
+  assert.equal(
+    await button("Secret variable secretTest").getAttribute("aria-pressed"),
+    "true",
+  );
+  await dialog.getByRole("button", { name: "Close", exact: true }).click();
+  const storage = await page.evaluate(() => {
+    window.dispatchEvent(new Event("pagehide"));
+    return JSON.stringify(localStorage);
+  });
+  assert.ok(storage.includes("secretTest"));
+  assert.ok(!storage.includes("private-browser-value"));
 } catch (error) {
   await page.screenshot({ path: "out/color-error.png" });
   throw error;

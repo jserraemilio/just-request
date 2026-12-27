@@ -1,3 +1,4 @@
+import { publicSession } from "./webSecrets";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { useLayoutEffect, useRef } from "react";
 import { useProject } from "./store";
@@ -37,7 +38,7 @@ export async function recover(slot?: string) {
 export function writeLocal(session: Session) {
   localStorage.setItem(
     session.slot ? key + "." + session.slot : key,
-    JSON.stringify(snapshot(session)),
+    JSON.stringify(snapshot(publicSession(session))),
   );
   remember(session);
 }
@@ -58,10 +59,12 @@ export function useRecovery(state: Session, enabled = true) {
       const bindings = staged.current;
       const persist = !!bindings && current.project.bindings === bindings;
       if (persist) staged.current = undefined;
-      const failed = () => {
+      const failed = (reason?: unknown) => {
         written = undefined;
         toast.error(
-          "Session recovery failed. Save your project before closing.",
+          typeof reason === "string"
+            ? "Session not saved. " + reason
+            : "Session recovery failed. Save your project before closing.",
           { id: "recovery", duration: Infinity },
         );
         return false;
@@ -86,6 +89,8 @@ export function useRecovery(state: Session, enabled = true) {
                     useProject.setState({ saved: next });
                   saved = next;
                 } catch (error) {
+                  if (current.project.bindings === bindings)
+                    staged.current = bindings;
                   toast.error(
                     "Environments kept in session only. " + String(error),
                     { id: "environment-write", duration: Infinity },
@@ -164,7 +169,10 @@ export function useRecovery(state: Session, enabled = true) {
 
 export async function launchSession(session: Session) {
   const slot = crypto.randomUUID();
-  const data = snapshot({ ...session, slot });
+  const data = snapshot({
+    ...(desktop ? session : publicSession(session)),
+    slot,
+  });
   if (desktop) await invoke("save_session", { data, staging: true });
   else localStorage.setItem(key + "." + slot, JSON.stringify(data));
   await openSeparate(slot);

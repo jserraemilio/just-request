@@ -46,7 +46,7 @@ Pulsa Ctrl+Espacio en la URL, los parámetros, las cabeceras, el token o el edit
 
 En la URL, pasa el ratón sobre una variable para ver y editar su valor. Si se hereda de Project, puedes seleccionar el entorno activo para sobrescribirla solo allí. Al cerrar el panel se aplican los cambios. Dejar el campo vacío conserva el valor anterior. Si aparece en rojo, escribe su valor en el panel y elige el proyecto o el entorno activo. Al terminar de escribir `}}` puedes pulsar Tab para introducir el valor. Al cerrar el panel, incluso con un clic fuera, se crea la variable en el ámbito elegido. Si dejas el campo vacío, no se crea. La petición mantiene el guardado manual.
 
-El gestor guarda los cambios automáticamente. En escritorio, si el proyecto ya tiene carpeta, actualiza el JSON sin guardar peticiones pendientes. En la web y en proyectos sin carpeta, conserva los cambios en la sesión local hasta que guardes el proyecto. El entorno activo solo se recuerda localmente. El botón del ojo oculta los valores en pantalla. El archivo y la recuperación local los contienen en texto plano.
+El gestor guarda los cambios automáticamente. En escritorio, si el proyecto ya tiene carpeta, actualiza el JSON sin guardar peticiones pendientes. En la web y en proyectos sin carpeta, conserva los cambios en la sesión local hasta que guardes el proyecto. El entorno activo solo se recuerda localmente. El botón del ojo oculta los valores en pantalla. El candado controla qué valores se cifran en disco. Puedes activarlo en una fila vacía antes de escribir el valor.
 
 ## Guardado manual y recuperación
 
@@ -54,7 +54,17 @@ Ctrl+S o la acción `Save request` de la paleta guarda la petición activa y la 
 
 Al volver a abrir la app se recuperan el último proyecto, los borradores, las carpetas desplegadas, el orden de pestañas, las fijaciones, la selección y los paneles. Las respuestas HTTP quedan fuera de la sesión. Cada proyecto mantiene su propia sesión al cambiar de ventana o proyecto. En escritorio se escribe una copia de recuperación local en `project-<id>.json` dentro del directorio de datos de la app. En la web se usa el almacenamiento local del navegador, sujeto a su límite de espacio. Las escrituras se agrupan en intervalos de 350 ms y se fuerzan al cerrar.
 
-**Privacidad.** La copia de recuperación también contiene datos sin guardar en texto plano. Evita usar credenciales reales en la demo. La URL, el cuerpo, los headers y los tokens se guardan en texto plano. Usa carpetas privadas fuera del control de versiones. Evita editar el archivo desde dos instancias a la vez.
+## Credenciales y recuperación
+
+En escritorio, el JSON del proyecto conserva referencias en lugar de los tokens de Auth, las cabeceras Authorization y Proxy-Authorization y los valores marcados con el candado. Las variables usadas en esos campos también se protegen en todos los entornos mientras se mantenga la referencia guardada. Activa el candado antes de introducir credenciales, incluso si vas a usarlas en Auth. Así quedan protegidas aunque la petición todavía sea un borrador o elimines la referencia.
+
+La sesión completa, incluidos los cambios sin guardar, se cifra con AES-256-GCM. La clave local se protege con DPAPI para el usuario actual en Windows, Keychain en macOS o Secret Service en Linux. Si el almacén no está disponible, los datos protegidos no se escriben en claro. En Windows, conserva la carpeta de datos `%LOCALAPPDATA%\dev.justrequest.desktop`, incluida `vault`. El JSON por sí solo no permite recuperar las credenciales. Están vinculadas al usuario, a los datos locales y a la ruta del proyecto. Mover la carpeta o restaurar una versión antigua del JSON puede impedir abrirlo.
+
+Cada sesión anterior se cifra al recuperarla. Guarda cada proyecto antiguo con Ctrl+Shift+S para actualizar su archivo, teniendo en cuenta que también guardarás los borradores. Las copias anteriores y el historial de Git pueden conservar valores antiguos. Rota cualquier credencial expuesta.
+
+Los valores literales del cuerpo, URL y otras cabeceras del proyecto siguen siendo legibles. Usa variables secretas para ellos. La protección en disco no impide que un proceso con acceso a tu cuenta lea datos en memoria. Evita editar desde dos instancias a la vez.
+
+En la demo web los secretos se excluyen de la recuperación y las descargas. Se pierden al recargar o cambiar de proyecto. Usa solo datos de prueba.
 
 ## Límites
 

@@ -154,6 +154,7 @@ export function UrlInput({
         >
           <VariableEditor
             initialValue={entry?.value}
+            secret={entry?.secret}
             name={anchor.name}
             environment={environment}
             saveVariable={saveVariable}
@@ -169,6 +170,7 @@ export function UrlInput({
 }
 
 function VariableEditor({
+  secret,
   initialValue,
   name,
   environment,
@@ -177,6 +179,7 @@ function VariableEditor({
 }: Pick<Props, "environment" | "saveVariable"> & {
   name: string;
   initialValue?: string;
+  secret?: boolean;
   submit: () => void;
 }) {
   const valid = variableName.test(name);
@@ -196,7 +199,12 @@ function VariableEditor({
   useLayoutEffect(
     () => () => {
       const { scope, value, saveVariable, changed } = draft.current;
-      if (changed) saveVariable(scope, { name, value });
+      if (changed)
+        saveVariable(scope, {
+          name,
+          value,
+          ...(secret ? { secret: true } : {}),
+        });
     },
     [name],
   );
@@ -244,6 +252,7 @@ function VariableEditor({
           }}
         >
           <input
+            type={secret ? "password" : "text"}
             aria-label="Variable value"
             placeholder="Enter value"
             value={value}
