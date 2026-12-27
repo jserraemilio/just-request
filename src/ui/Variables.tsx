@@ -1,3 +1,4 @@
+import { currentCredentials } from "./VariableValue";
 import { overlays } from "./overlays";
 import { useState, useLayoutEffect, useRef } from "react";
 import { useImperativeHandle, type Ref } from "react";
@@ -154,7 +155,8 @@ export function VariablesDialog({
   const [deleting, setDeleting] = useState<DraftEnvironment | null>(null);
   const [editing, edit] = useState("");
   const current = envs.some((e) => e.id === active) ? active : "";
-  const [reveal, toggle] = useState(false);
+  const [reveal, toggle] = useState(true);
+  const [credentials] = useState(currentCredentials);
 
   const env = envs.find((e) => e.id === selected);
   const rows = env?.variables ?? shared;
@@ -424,6 +426,7 @@ export function VariablesDialog({
                 update={update}
                 remove={removeVariable}
                 reveal={reveal}
+                credentials={credentials}
                 toggle={toggle}
               />
               {inherited.length > 0 && (

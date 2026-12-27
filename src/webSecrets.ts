@@ -7,12 +7,11 @@ const authorization = (key: string, sharing: boolean) =>
   (sharing &&
     /^(cookie|set-cookie|(?:x-)?api-key|x-auth-token)$/i.test(key.trim()));
 
-// Check both sides of a snapshot before deduplicating clean requests.
-// A variable may have been public in the last committed version.
-function sensitive(sharing: boolean, ...projects: (Project | null)[]) {
+export function credentialNames(
+  sharing: boolean,
+  ...projects: (Project | null)[]
+) {
   const names = new Set<string>();
-  const locked = new Set<string>();
-  const protectedValues = new Set<string>();
   const scan = (text: string) => {
     for (const match of text.matchAll(token)) names.add(match[1]);
   };
@@ -23,6 +22,18 @@ function sensitive(sharing: boolean, ...projects: (Project | null)[]) {
       for (const h of r.headers)
         if (authorization(h.key, sharing)) scan(h.value);
     }
+  }
+  return names;
+}
+
+// Check both sides of a snapshot before deduplicating clean requests.
+// A variable may have been public in the last committed version.
+function sensitive(sharing: boolean, ...projects: (Project | null)[]) {
+  const names = credentialNames(sharing, ...projects);
+  const locked = new Set<string>();
+  const protectedValues = new Set<string>();
+  for (const p of projects) {
+    if (!p) continue;
     if (!p.bindings) continue;
     const mark = (vars: Variable[], scope = "") => {
       for (const v of vars) if (v.secret) locked.add(scope + ":" + v.name);

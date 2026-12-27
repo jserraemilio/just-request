@@ -34,6 +34,8 @@ try {
   await url.blur();
   const cells = panel.locator(".field-mirror mark");
   await hover(cells.first(), "10");
+  assert.equal(await field.getAttribute("type"), "text");
+  assert.equal(await button("Show secret").count(), 0);
   await edit("25");
   await hover(cells.last(), "https://dummyjson.com");
   await field.fill("https://test.example");
@@ -52,6 +54,7 @@ try {
   await button("Show token").click();
   const token = panel.locator(".token-control mark");
   await hover(token, "header");
+  assert.equal(await field.getAttribute("type"), "password");
   await field.fill("auth");
   await button("Hide token").click();
   await field.waitFor({ state: "detached" });
@@ -61,9 +64,13 @@ try {
   await button("Show token").click();
   await hover(token, "");
   assert.equal(await field.getAttribute("type"), "password");
+  await button("Show secret").click();
+  assert.equal(await field.getAttribute("type"), "text");
   await edit("temporary-token");
   await hover(token, "temporary-token");
   assert.equal(await field.getAttribute("type"), "password");
+  await button("Show secret").click();
+  assert.equal(await field.getAttribute("type"), "text");
   await button("Hide token").click();
   await panel.getByText("Body", { exact: true }).click();
   const line = panel.locator(".view-line").first();

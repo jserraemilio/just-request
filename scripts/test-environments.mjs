@@ -251,6 +251,9 @@ try {
   await input.press("Enter");
   await button("QA").waitFor();
   await button("Red").click();
+  const secretValue = page.getByLabel("Variable value 1", { exact: true });
+  const normalValue = page.getByLabel("Variable value 2", { exact: true });
+  assert.equal(await secretValue.getAttribute("type"), "text");
   await button("Secret variable 1").click();
   await page.getByLabel("Variable name 1").fill("secretTest");
   await page.getByLabel("Variable value 1").fill("private-browser-value");
@@ -258,6 +261,25 @@ try {
     await button("Secret variable secretTest").getAttribute("aria-pressed"),
     "true",
   );
+  assert.equal(await secretValue.getAttribute("type"), "password");
+  await normalValue.fill("public");
+  await page.getByLabel("Variable name 2").fill("publicTest");
+  await secretValue.hover();
+  await button("Show secret").click();
+  assert.equal(await secretValue.getAttribute("type"), "text");
+  await button("Hide values").click();
+  assert.equal(await secretValue.getAttribute("type"), "password");
+  assert.equal(await normalValue.getAttribute("type"), "password");
+  assert.equal(await button("Show secret").count(), 0);
+  await button("Show values").click();
+  assert.equal(await normalValue.getAttribute("type"), "text");
+  assert.equal(await secretValue.getAttribute("type"), "password");
+  await secretValue.hover();
+  await button("Show secret").click();
+  await button("Global Variables").click();
+  await button("QA").click();
+  assert.equal(await secretValue.getAttribute("type"), "password");
+  assert.equal(await secretValue.inputValue(), "private-browser-value");
   await dialog.getByRole("button", { name: "Close", exact: true }).click();
   const storage = await page.evaluate(() => {
     window.dispatchEvent(new Event("pagehide"));

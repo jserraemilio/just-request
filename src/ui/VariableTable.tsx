@@ -1,3 +1,4 @@
+import { VariableValue } from "./VariableValue";
 import { useState } from "react";
 import {
   DndContext,
@@ -37,6 +38,7 @@ function VariableRow({
   row,
   index,
   reveal,
+  credentials,
   change,
   remove,
   enabled,
@@ -44,10 +46,12 @@ function VariableRow({
   row: DraftVariable;
   index: number;
   reveal: boolean;
+  credentials: Set<string>;
   change: (next: DraftVariable) => void;
   remove?: () => void;
   enabled: boolean;
 }) {
+  const secret = !!row.secret || credentials.has(row.name);
   const {
     attributes,
     listeners,
@@ -83,24 +87,25 @@ function VariableRow({
       ) : (
         <div />
       )}
-      {(["name", "value"] as const).map((field) => (
-        <input
-          key={field}
-          aria-label={"Variable " + field + " " + (index + 1)}
-          placeholder={
-            field === "name"
-              ? "Add variable"
-              : row.secret && row.name
-                ? "Required secret"
-                : "Value"
-          }
-          spellCheck={false}
-          autoComplete="off"
-          className={field === "value" && !reveal ? "masked" : ""}
-          value={row[field]}
-          onChange={(event) => change({ ...row, [field]: event.target.value })}
-        />
-      ))}
+      <input
+        aria-label={"Variable name " + (index + 1)}
+        placeholder="Add variable"
+        spellCheck={false}
+        autoComplete="off"
+        value={row.name}
+        onChange={(event) => change({ ...row, name: event.target.value })}
+      />
+      <VariableValue
+        key={reveal && secret ? "secret" : "normal"}
+        secret={secret}
+        maskAll={!reveal}
+        aria-label={"Variable value " + (index + 1)}
+        placeholder={row.secret && row.name ? "Required secret" : "Value"}
+        spellCheck={false}
+        autoComplete="off"
+        value={row.value}
+        onChange={(event) => change({ ...row, value: event.target.value })}
+      />
       <button
         type="button"
         className="secret-toggle"
@@ -139,12 +144,14 @@ export function VariableTable({
   remove,
   update,
   reveal,
+  credentials,
   toggle,
 }: {
   rows: DraftVariable[];
   remove: (row: DraftVariable) => void;
   update: (rows: DraftVariable[]) => void;
   reveal: boolean;
+  credentials: Set<string>;
   toggle: (show: boolean) => void;
 }) {
   const [empty, setEmpty] = useState(blank);
@@ -193,6 +200,7 @@ export function VariableTable({
               row={row}
               index={index}
               reveal={reveal}
+              credentials={credentials}
               enabled={row !== empty && rows.length > 1}
               change={(next) => {
                 // Preserve the key (and focus) when the trailing input becomes a real row.

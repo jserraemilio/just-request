@@ -1,3 +1,4 @@
+import { VariableValue, currentCredentials } from "./VariableValue";
 import {
   useContext,
   useEffect,
@@ -204,7 +205,7 @@ export function VariablePopover({
     <div
       ref={popup}
       className="action-menu url-popover"
-      key={anchor.name}
+      key={JSON.stringify([environment?.id, anchor.name])}
       style={{
         top: anchor.top,
         left: anchor.left,
@@ -242,6 +243,7 @@ function VariableEditor({
   secret?: boolean;
   submit: () => void;
 }) {
+  const [credential] = useState(() => currentCredentials().has(name));
   const valid = variableName.test(name);
   const editing = initialValue !== undefined;
   const local = environment?.variables.some((v) => v.name === name);
@@ -311,8 +313,9 @@ function VariableEditor({
             submit();
           }}
         >
-          <input
-            type={secret ? "password" : "text"}
+          <VariableValue
+            key={scope}
+            secret={!!secret || credential}
             aria-label="Variable value"
             placeholder="Enter value"
             value={value}

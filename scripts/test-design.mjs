@@ -84,7 +84,7 @@ try {
   const current = page.locator('aside .tree [aria-current="true"]');
   await page.locator(".env-picker [aria-haspopup]").click();
   await page.getByRole("dialog", { name: "Manage Environments" }).waitFor();
-  await button("Show values").click();
+  await button("Hide values").waitFor();
   await button("New environment").click();
   await page.getByLabel("Environment name").fill("Development");
   await page.getByLabel("Environment name").press("Enter");
