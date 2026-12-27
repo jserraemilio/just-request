@@ -1,6 +1,6 @@
 import { ContextMenu } from "@base-ui/react/context-menu";
 import { overlays } from "./overlays";
-import { VariableValue } from "./VariableValue";
+import { VariableInput, VariableValue } from "./VariableValue";
 import { useState } from "react";
 import {
   DndContext,
@@ -107,7 +107,7 @@ function VariableRow({
         ) : (
           <div />
         )}
-        <input
+        <VariableInput
           aria-label={"Variable name " + (index + 1)}
           placeholder="Add variable"
           spellCheck={false}

@@ -408,7 +408,6 @@ function VariableEditor({
           }}
         >
           <VariableValue
-            fadeOverflow
             key={JSON.stringify([scope, secret])}
             secret={secret || credential}
             trailingAction={

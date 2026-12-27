@@ -263,8 +263,29 @@ try {
     "true",
   );
   assert.equal(await secretValue.getAttribute("type"), "password");
-  await normalValue.fill("public");
-  await page.getByLabel("Variable name 2").fill("publicTest");
+  const normalName = page.getByLabel("Variable name 2", { exact: true });
+  for (const [field, short] of [
+    [normalName, "publicTest"],
+    [normalValue, "public"],
+  ]) {
+    await field.fill("longVariable".repeat(12));
+    await field.press("Home");
+    await field
+      .and(page.locator("[data-clip-right]:not([data-clip-left])"))
+      .waitFor();
+    assert.notEqual(
+      await field.evaluate((el) => getComputedStyle(el).maskImage),
+      "none",
+    );
+    await field.press("End");
+    await field
+      .and(page.locator("[data-clip-left]:not([data-clip-right])"))
+      .waitFor();
+    await field.fill(short);
+    await field
+      .and(page.locator(":not([data-clip-left], [data-clip-right])"))
+      .waitFor();
+  }
   await secretValue.hover();
   const rows = dialog.locator(".variable-row");
   const centers = (selector) =>
