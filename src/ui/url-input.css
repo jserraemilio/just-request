@@ -16,7 +16,7 @@
 .url-mirror,
 .url-field > input {
   display: block;
-  font: 13.5px/22px "Template braces", monospace;
+  font: 13.5px/22px monospace;
   letter-spacing: 0;
   padding: 5px 0;
   height: 32px;
@@ -24,6 +24,10 @@
 .url-field > input {
   position: relative;
   width: 100%;
+  color: var(--text);
+  background: transparent;
+}
+.url-mirror + input {
   color: transparent;
   caret-color: var(--text);
   background: transparent;
@@ -137,7 +141,7 @@
   pointer-events: none;
   padding: 0 12px;
   align-content: center;
-  font: 13px "Template braces", monospace;
+  font: 13px monospace;
   letter-spacing: 0;
   color: var(--text);
   border-left: 1px solid transparent;
@@ -147,10 +151,16 @@
 }
 .app .line > .field-mirror + input {
   grid-row: 1;
-  font-family: "Template braces", monospace;
+  font-family: monospace;
+  letter-spacing: 0;
   color: transparent;
   caret-color: var(--text);
   background: transparent;
+}
+
+.app :is(.url-field, .line) > [data-compact-braces],
+.app :is(.url-field, .line) > [data-compact-braces] + input {
+  font-family: "Template braces", monospace;
 }
 
 .body-editor .monaco-editor .body-delimiter {

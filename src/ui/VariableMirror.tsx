@@ -16,8 +16,13 @@ export function VariableMirror({
 }) {
   const spans = variableSpans(value);
   if (column && !spans.length) return null;
+  // Native inputs have one font for the whole line. Only allow narrow
+  // braces when every brace belongs to a hidden delimiter.
+  const compact =
+    spans.length > 0 && value.match(/[{}]/g)?.length === spans.length * 4;
   return (
     <div
+      data-compact-braces={compact || undefined}
       ref={mirror}
       className={column ? "field-mirror" : "url-mirror"}
       style={column ? { gridColumn: column } : undefined}

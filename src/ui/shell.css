@@ -321,20 +321,7 @@ aside > .resize-handle {
   border: 1px solid var(--border);
   border-radius: 8px;
 }
-.masked-token {
-  flex: 1;
-  min-width: 0;
-}
-.masked-token input {
-  width: 100%;
-  height: 32px;
-  background: transparent;
-  font: 13.5px/22px monospace;
-}
-.masked-token input::placeholder {
-  color: var(--muted);
-}
-.masked-token input::-ms-reveal {
+.token-control input::-ms-reveal {
   display: none;
 }
 .token-control button {

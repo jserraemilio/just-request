@@ -29,7 +29,7 @@ export function BearerToken({
     <div className="auth-field">
       <label htmlFor={id}>Bearer token</label>
       <div className="token-control">
-        <div ref={field} className={visible ? "url-field" : "masked-token"}>
+        <div ref={field} className="url-field">
           <VariableInput
             id={id}
             type={visible ? "text" : "password"}

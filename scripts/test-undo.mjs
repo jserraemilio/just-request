@@ -46,6 +46,16 @@ try {
     await field.press("Control+z");
     assert.equal(await field.inputValue(), inserted);
   }
+  // Incomplete braces must use the normal font even after another chip.
+  for (const raw of ["{", "{{as", "{{baseUrl}}/{{as", "a}"]) {
+    await url.fill(raw);
+    const fonts = await url.evaluate((input) =>
+      [input, input.previousElementSibling].map(
+        (el) => getComputedStyle(el).fontFamily,
+      ),
+    );
+    assert.deepEqual(fonts, ["monospace", "monospace"]);
+  }
   // The text layer and native input must agree even after several chips.
   const path = "{{baseUrl}}{{pageSize}}/tail";
   await url.fill(path);
@@ -114,6 +124,17 @@ try {
   const hide = panel.getByRole("button", { name: "Hide token" });
   assert.equal(await auth.getAttribute("type"), "password");
   await reveal.waitFor();
+  for (const width of [1280, 700]) {
+    await page.setViewportSize({ width, height: 800 });
+    const masked = await auth.screenshot();
+    await reveal.click();
+    assert.ok(
+      masked.equals(await auth.screenshot()),
+      "Placeholder moved at " + width,
+    );
+    await hide.click();
+  }
+  await page.setViewportSize({ width: 1280, height: 800 });
   await auth.fill("test-literal");
   await auth.blur();
   await reveal.click();
