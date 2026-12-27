@@ -1,4 +1,9 @@
-import { useEffect, useState, type ComponentProps } from "react";
+import {
+  useEffect,
+  useState,
+  type ComponentProps,
+  type ReactNode,
+} from "react";
 import { toast } from "sonner";
 import { Check, Copy, Eye, EyeOff } from "lucide-react";
 import { useProject } from "../store";
@@ -11,7 +16,22 @@ export function currentCredentials() {
   return credentialNames(false, project, saved);
 }
 
-function CopyValue({ value }: { value: string }) {
+export function VariableValue({
+  secret,
+  maskAll = false,
+  value,
+  renderMenu,
+  ...input
+}: ComponentProps<"input"> & {
+  value: string;
+  secret: boolean;
+  maskAll?: boolean;
+  renderMenu?: (actions: {
+    copy?: () => void;
+    toggle?: () => void;
+    visible: boolean;
+  }) => ReactNode;
+}) {
   const [copies, setCopies] = useState(0);
   useEffect(() => {
     if (!copies) return;
@@ -29,49 +49,42 @@ function CopyValue({ value }: { value: string }) {
     }
   }
 
-  return (
-    <button
-      type="button"
-      className="value-copy"
-      aria-label={copies ? "Copied" : "Copy value"}
-      title="Copy value"
-      data-copied={copies > 0 || undefined}
-      onMouseDown={(e) => e.preventDefault()}
-      onClick={copy}
-    >
-      {copies ? <Check /> : <Copy />}
-    </button>
-  );
-}
-
-export function VariableValue({
-  secret,
-  maskAll = false,
-  ...input
-}: ComponentProps<"input"> & { secret: boolean; maskAll?: boolean }) {
   const [visible, setVisible] = useState(false);
+  const toggle = secret && !maskAll ? () => setVisible(!visible) : undefined;
   const label = visible ? "Hide secret" : "Show secret";
   return (
     <div className="variable-value">
       <input
         {...input}
+        value={value}
         type={maskAll || (secret && !visible) ? "password" : "text"}
       />
-      {secret && !maskAll && (
+      {toggle && (
         <button
           type="button"
           className="value-eye"
           aria-label={label}
           title={label}
           onMouseDown={(e) => e.preventDefault()}
-          onClick={() => setVisible(!visible)}
+          onClick={toggle}
         >
           {visible ? <EyeOff /> : <Eye />}
         </button>
       )}
-      {typeof input.value === "string" && input.value !== "" && (
-        <CopyValue value={input.value} />
+      {value && (
+        <button
+          type="button"
+          className="value-copy"
+          aria-label={copies ? "Copied" : "Copy value"}
+          title="Copy value"
+          data-copied={copies > 0 || undefined}
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={copy}
+        >
+          {copies ? <Check /> : <Copy />}
+        </button>
       )}
+      {renderMenu?.({ copy: value ? copy : undefined, toggle, visible })}
     </div>
   );
 }

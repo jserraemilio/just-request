@@ -121,3 +121,9 @@ Puedes abrir tantas pestañas como necesites. Mantienen su orden y aparecen flec
 ## Demo pública
 
 [Just Request Studio](https://jserraemilio.github.io/just-request/?ui=studio) se actualiza con cada push a `main`. El workflow `Deploy Just Request demo` ejecuta las pruebas, compila con `npm run build:pages`, actualiza la rama `gh-pages` y solicita la publicación a GitHub Pages. Esta variante estática consulta únicamente DummyJSON desde el navegador, sin credenciales. Se aplican las restricciones de CORS y no se envía el cuerpo en GET o HEAD. Cada dominio mantiene sus propios proyectos y preferencias locales. La aplicación de escritorio sigue utilizando reqwest.
+
+## Diseño de Manage Environments
+
+Elegimos [D · Columnas fijas](https://jserraemilio.github.io/just-request/variables/?v=lab#D) para poder copiar o revelar valores con un clic sin mover el ratón en horizontal entre filas. Cada acción conserva su posición aunque falte otra. El menú contextual incluye Delete y el aviso permite deshacer el borrado.
+
+Si la tabla resulta demasiado recargada, la alternativa preferida es [A · Tres puntos](https://jserraemilio.github.io/just-request/variables/?v=lab#A). Agrupa las acciones en un único menú por fila a cambio de un segundo clic. Esta decisión solo afecta a la tabla.

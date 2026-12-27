@@ -1,3 +1,5 @@
+import { ContextMenu } from "@base-ui/react/context-menu";
+import { overlays } from "./overlays";
 import { VariableValue } from "./VariableValue";
 import { useState } from "react";
 import {
@@ -21,7 +23,15 @@ import {
 } from "@dnd-kit/modifiers";
 import { CSS } from "@dnd-kit/utilities";
 import { isTauri } from "@tauri-apps/api/core";
-import { Lock, LockOpen, Eye, EyeOff, GripVertical, X } from "lucide-react";
+import {
+  Lock,
+  LockOpen,
+  Eye,
+  EyeOff,
+  GripVertical,
+  Trash2,
+  Copy,
+} from "lucide-react";
 import type { Variable } from "../variables";
 
 export type DraftVariable = Variable & { rowId: string };
@@ -61,81 +71,119 @@ function VariableRow({
     transition,
     isDragging,
   } = useSortable({ id: row.rowId, disabled: !enabled });
+  function toggleSecret() {
+    if (
+      row.secret &&
+      row.value &&
+      !window.confirm("Store this value in plain text in the project?")
+    )
+      return;
+    change({ ...row, secret: !row.secret });
+  }
   return (
-    <div
-      ref={setNodeRef}
-      className="variable-row"
-      data-dragging={isDragging || undefined}
-      data-required={(!!row.name && row.secret && !row.value) || undefined}
-      style={{
-        transform: CSS.Translate.toString(transform),
-        transition: matchMedia("(prefers-reduced-motion: reduce)").matches
-          ? "none"
-          : transition,
-      }}
-    >
-      {enabled ? (
-        <button
-          ref={setActivatorNodeRef}
-          {...attributes}
-          {...listeners}
-          className="variable-grip"
-          aria-label={"Move variable " + (row.name || index + 1)}
-        >
-          <GripVertical />
-        </button>
-      ) : (
-        <div />
-      )}
-      <input
-        aria-label={"Variable name " + (index + 1)}
-        placeholder="Add variable"
-        spellCheck={false}
-        autoComplete="off"
-        value={row.name}
-        onChange={(event) => change({ ...row, name: event.target.value })}
-      />
-      <VariableValue
-        key={reveal && secret ? "secret" : "normal"}
-        secret={secret}
-        maskAll={!reveal}
-        aria-label={"Variable value " + (index + 1)}
-        placeholder={row.secret && row.name ? "Required secret" : "Value"}
-        spellCheck={false}
-        autoComplete="off"
-        value={row.value}
-        onChange={(event) => change({ ...row, value: event.target.value })}
-      />
-      <button
-        type="button"
-        className="secret-toggle"
-        aria-pressed={!!row.secret}
-        aria-label={"Secret variable " + (row.name || index + 1)}
-        title={
-          row.secret
-            ? "Make public · saves in plain text"
-            : isTauri()
-              ? "Mark as secret · encrypted locally"
-              : "Mark as secret · memory only in web demo"
-        }
-        onClick={() => {
-          if (
-            row.secret &&
-            row.value &&
-            !window.confirm("Store this value in plain text in the project?")
-          )
-            return;
-          change({ ...row, secret: !row.secret });
+    <ContextMenu.Root disabled={!remove}>
+      <ContextMenu.Trigger
+        ref={setNodeRef}
+        className="variable-row"
+        data-dragging={isDragging || undefined}
+        data-required={(!!row.name && row.secret && !row.value) || undefined}
+        style={{
+          transform: CSS.Translate.toString(transform),
+          transition: matchMedia("(prefers-reduced-motion: reduce)").matches
+            ? "none"
+            : transition,
         }}
       >
-        {row.secret ? <Lock /> : <LockOpen />}
-      </button>
-      {remove && (
-        <button aria-label={"Remove variable " + row.name} onClick={remove}>
-          <X />
+        {enabled ? (
+          <button
+            ref={setActivatorNodeRef}
+            {...attributes}
+            {...listeners}
+            className="variable-grip"
+            aria-label={"Move variable " + (row.name || index + 1)}
+          >
+            <GripVertical />
+          </button>
+        ) : (
+          <div />
+        )}
+        <input
+          aria-label={"Variable name " + (index + 1)}
+          placeholder="Add variable"
+          spellCheck={false}
+          autoComplete="off"
+          value={row.name}
+          onChange={(event) => change({ ...row, name: event.target.value })}
+        />
+        <VariableValue
+          key={reveal && secret ? "secret" : "normal"}
+          secret={secret}
+          maskAll={!reveal}
+          renderMenu={
+            remove
+              ? ({ copy, toggle, visible }) => (
+                  <ContextMenu.Portal container={overlays}>
+                    <ContextMenu.Positioner className="z-50">
+                      <ContextMenu.Popup
+                        className="action-menu"
+                        finalFocus={false}
+                      >
+                        {toggle && (
+                          <ContextMenu.Item onClick={toggle}>
+                            {visible ? <EyeOff /> : <Eye />}
+                            {visible ? "Hide" : "Show"}
+                          </ContextMenu.Item>
+                        )}
+                        {copy && (
+                          <ContextMenu.Item onClick={copy}>
+                            <Copy />
+                            Copy
+                          </ContextMenu.Item>
+                        )}
+                        {(toggle || copy) && <ContextMenu.Separator />}
+                        <ContextMenu.Item onClick={toggleSecret}>
+                          {row.secret ? <LockOpen /> : <Lock />}
+                          {row.secret ? "Make public" : "Make secret"}
+                        </ContextMenu.Item>
+                        <ContextMenu.Separator />
+                        <ContextMenu.Item
+                          className="destructive"
+                          onClick={remove}
+                        >
+                          <Trash2 />
+                          Delete
+                        </ContextMenu.Item>
+                      </ContextMenu.Popup>
+                    </ContextMenu.Positioner>
+                  </ContextMenu.Portal>
+                )
+              : undefined
+          }
+          aria-label={"Variable value " + (index + 1)}
+          placeholder={row.secret && row.name ? "Required secret" : "Value"}
+          spellCheck={false}
+          autoComplete="off"
+          value={row.value}
+          onChange={(event) => change({ ...row, value: event.target.value })}
+        />
+        <button
+          type="button"
+          className="secret-toggle"
+          aria-pressed={!!row.secret}
+          aria-label={"Secret variable " + (row.name || index + 1)}
+          title={
+            row.secret
+              ? "Make public · saves in plain text"
+              : isTauri()
+                ? "Mark as secret · encrypted locally"
+                : "Mark as secret · memory only in web demo"
+          }
+          onClick={toggleSecret}
+        >
+          {row.secret ? <Lock /> : <LockOpen />}
         </button>
-      )}
-    </div>
+      </ContextMenu.Trigger>
+    </ContextMenu.Root>
   );
 }
 
@@ -184,7 +232,6 @@ export function VariableTable({
           <div />
           <span>Name</span>
           <span>Value</span>
-          <div />
           <button
             aria-label={reveal ? "Hide values" : "Show values"}
             title={reveal ? "Hide values" : "Show values"}

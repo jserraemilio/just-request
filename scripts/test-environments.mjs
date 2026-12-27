@@ -266,7 +266,27 @@ try {
   await normalValue.fill("public");
   await page.getByLabel("Variable name 2").fill("publicTest");
   await secretValue.hover();
-  const copy = dialog.locator(".variable-row").first().locator(".value-copy");
+  const rows = dialog.locator(".variable-row");
+  const centers = (selector) =>
+    rows.locator(selector).evaluateAll((buttons) =>
+      buttons.map((button) => {
+        const { x, width } = button.getBoundingClientRect();
+        return x + width / 2;
+      }),
+    );
+  const [eyeX] = await centers(".value-eye");
+  const [copyX, normalCopyX] = await centers(".value-copy");
+  const [lockX, normalLockX, blankLockX] = await centers(".secret-toggle");
+  assert.ok(eyeX < copyX && copyX < lockX);
+  assert.equal(copyX, normalCopyX);
+  assert.equal(lockX, normalLockX);
+  assert.equal(lockX, blankLockX);
+  await secretValue.click({ button: "right" });
+  await menu("Show").click();
+  assert.equal(await secretValue.getAttribute("type"), "text");
+  await button("Hide secret").click();
+  await secretValue.hover();
+  const copy = rows.first().locator(".value-copy");
   assert.equal(await copy.evaluate((el) => getComputedStyle(el).opacity), "1");
   await copy.click();
   await dialog.getByRole("button", { name: "Copied" }).waitFor();

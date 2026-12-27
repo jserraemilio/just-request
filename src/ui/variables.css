@@ -125,7 +125,7 @@
 }
 .variable-table > div {
   display: grid;
-  grid-template-columns: 24px minmax(0, 2fr) minmax(0, 3fr) 28px 32px;
+  grid-template-columns: 24px minmax(0, 2fr) minmax(0, 3fr) 32px;
   align-items: center;
 }
 .variable-table > div + div {
@@ -140,7 +140,7 @@
 .variable-table span {
   padding-left: 11px;
 }
-.variable-table > input:first-of-type {
+.variable-row > input:first-of-type {
   border-right: 1px solid var(--border);
 }
 .variable-table input:focus {
@@ -153,19 +153,36 @@
 .variable-value input::-ms-reveal {
   display: none;
 }
-.app .variable-value:has(button) input {
+.variable-row:is(:hover, :focus-within, [data-popup-open]) {
+  background: var(--raised);
+}
+.variable-row .variable-value {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 28px 28px;
+  align-items: center;
+  justify-items: center;
+}
+.variable-row .value-eye {
+  grid-column: 2;
+}
+.variable-row .value-copy {
+  grid-column: 3;
+}
+.app .url-popover .variable-value:has(button) input {
   padding-right: 34px;
 }
-.app .variable-value:has(.value-eye + .value-copy) input {
+.app .url-popover .variable-value:has(.value-eye + .value-copy) input {
   padding-right: 60px;
 }
-.app .variable-value:has(.value-copy) .value-eye {
+.app .url-popover .variable-value:has(.value-copy) .value-eye {
   right: 29px;
 }
-.app .variable-value button {
+.app .url-popover .variable-value button {
   position: absolute;
   inset: 0 3px 0 auto;
   margin: auto;
+}
+.app .variable-value button {
   width: 26px;
   height: 26px;
   padding: 0;

@@ -57,7 +57,8 @@ try {
     await page.getByLabel("Variable value 2").inputValue(),
     "sample2",
   );
-  await button("Remove variable token").click();
+  await page.getByLabel("Variable value 1").click({ button: "right" });
+  await menu("Delete").click();
   await page.getByLabel("Variable value 1").fill("edited");
   await undo("token").click();
   assert.equal(
