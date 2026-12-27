@@ -34,6 +34,7 @@ export function Fields({
             {(["key", "value", "note"] as const).map((k, j) => (
               <VariableInput
                 enabled={j < 2}
+                column={j < 2 ? j + 2 : undefined}
                 className={k === "note" ? "field-note" : undefined}
                 key={k}
                 value={p[k] ?? ""}

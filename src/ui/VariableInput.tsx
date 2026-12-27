@@ -3,18 +3,23 @@ import {
   useContext,
   useState,
   useRef,
+  useLayoutEffect,
+  type RefObject,
   useId,
   type ComponentProps,
 } from "react";
 import { createPortal } from "react-dom";
 import { Braces } from "lucide-react";
-import { variableTarget, type Values } from "../variables";
+import { VariableMirror } from "./VariableMirror";
+import { variableAt, variableTarget, type Values } from "../variables";
 
 export const VariablesContext = createContext<Values>(new Map());
 type Props = Omit<ComponentProps<"input">, "onChange" | "value"> & {
   value: string;
   update: (text: string) => void;
   enabled?: boolean;
+  column?: number;
+  mirror?: RefObject<HTMLDivElement | null>;
 };
 
 export function VariableInput({
@@ -22,10 +27,18 @@ export function VariableInput({
   update,
   onKeyDown,
   enabled = true,
+  column,
+  mirror,
   ...props
 }: Props) {
   const values = useContext(VariablesContext);
   const ref = useRef<HTMLInputElement>(null);
+  const cell = useRef<HTMLDivElement>(null);
+  function syncCell() {
+    if (cell.current && ref.current)
+      cell.current.scrollLeft = ref.current.scrollLeft;
+  }
+  useLayoutEffect(syncCell, [value]);
   const [cursor, setCursor] = useState(-1);
   const [manual, setManual] = useState<{ start: number; end: number }>();
   function move(pos: number) {
@@ -63,7 +76,17 @@ export function VariableInput({
   }
   return (
     <>
+      {(mirror || column) && (
+        <VariableMirror
+          value={value}
+          values={values}
+          mirror={mirror ?? cell}
+          column={column}
+        />
+      )}
       <input
+        onScroll={syncCell}
+        style={column ? { gridColumn: column, gridRow: 1 } : undefined}
         {...props}
         ref={ref}
         value={value}
@@ -91,6 +114,34 @@ export function VariableInput({
         }}
         onBlur={() => move(-1)}
         onKeyDown={(e) => {
+          const field = e.currentTarget;
+          const backward = e.key === "Backspace" || e.key === "ArrowLeft";
+          const arrow = e.key === "ArrowLeft" || e.key === "ArrowRight";
+          if (
+            enabled &&
+            !e.nativeEvent.isComposing &&
+            !e.shiftKey &&
+            !e.ctrlKey &&
+            !e.metaKey &&
+            !e.altKey &&
+            (arrow || e.key === "Backspace" || e.key === "Delete") &&
+            field.selectionStart === field.selectionEnd
+          ) {
+            const span = variableAt(value, field.selectionStart ?? 0, backward);
+            if (span) {
+              move(-1);
+              onKeyDown?.(e);
+              if (arrow) {
+                e.preventDefault();
+                const pos = backward ? span.start : span.end;
+                field.setSelectionRange(pos, pos);
+              } else {
+                // Native Backspace/Delete removes the selection as one undoable edit.
+                field.setSelectionRange(span.start, span.end);
+              }
+              return;
+            }
+          }
           if (
             enabled &&
             (e.ctrlKey || e.metaKey) &&

@@ -31,17 +31,17 @@
   overflow: hidden;
   white-space: pre;
 }
-.url-mirror mark {
+:is(.url-mirror, .field-mirror) mark {
   background: var(--tint);
   color: var(--accent);
   border-radius: 4px;
   padding-block: 2px;
 }
-.url-mirror mark[data-missing] {
+:is(.url-mirror, .field-mirror) mark[data-missing] {
   background: #fa536d19;
   color: #ff8093;
 }
-.light .url-mirror mark[data-missing] {
+.light :is(.url-mirror, .field-mirror) mark[data-missing] {
   color: #bc1938;
 }
 .action-menu.url-popover {
@@ -113,4 +113,55 @@
   .url-mirror {
     font-size: 12px;
   }
+}
+
+.template-delimiter {
+  visibility: hidden;
+}
+:is(.url-mirror, .field-mirror) mark {
+  padding-inline: 0.8ch;
+  margin-inline: -0.8ch;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 28%, transparent);
+}
+.line > .field-mirror {
+  grid-row: 1;
+  min-width: 0;
+  white-space: pre;
+  overflow: hidden;
+  pointer-events: none;
+  padding: 0 12px;
+  align-content: center;
+  font: 13px monospace;
+  letter-spacing: 0;
+  color: var(--text);
+  border-left: 1px solid transparent;
+}
+.app .split .line > .field-mirror {
+  padding-inline: 8px;
+}
+.app .line > .field-mirror + input {
+  grid-row: 1;
+  color: transparent;
+  caret-color: var(--text);
+  background: transparent;
+}
+
+.body-editor .monaco-editor .body-delimiter {
+  display: inline-block;
+  font-size: 0 !important;
+  width: 3px;
+  letter-spacing: 0 !important;
+}
+.body-editor .monaco-editor .body-variable {
+  border-radius: 3px;
+  background: var(--tint);
+  color: var(--accent) !important;
+  box-shadow: 0 0 0 1px color-mix(in srgb, currentColor 32%, transparent);
+}
+.body-editor .monaco-editor .body-variable.missing {
+  color: #ff8093 !important;
+  background: #fa536d19;
+}
+.light .body-editor .monaco-editor .body-variable.missing {
+  color: #bc1938 !important;
 }

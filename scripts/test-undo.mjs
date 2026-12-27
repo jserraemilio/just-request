@@ -40,6 +40,11 @@ try {
     await page.keyboard.type("x");
     await field.press("Control+z");
     assert.equal(await field.inputValue(), inserted);
+    await field.press("End");
+    await field.press("Backspace");
+    assert.equal(await field.inputValue(), original);
+    await field.press("Control+z");
+    assert.equal(await field.inputValue(), inserted);
   }
   await url.fill("host/users");
   await url.evaluate((input) => input.setSelectionRange(0, 4));
@@ -49,6 +54,13 @@ try {
   await url.press("Control+z");
   assert.equal(await url.inputValue(), "host/users");
   await url.press("Control+Shift+z");
+  assert.equal(await url.inputValue(), "{{baseUrl}}/users");
+  assert.equal(await page.locator(".url-mirror mark").innerText(), "baseUrl");
+  await url.press("Home");
+  await url.press("ArrowRight");
+  await url.press("Backspace");
+  assert.equal(await url.inputValue(), "/users");
+  await url.press("Control+z");
   assert.equal(await url.inputValue(), "{{baseUrl}}/users");
   await check(url, "https://example.com/", "click");
   await check(url, "https://example.org/", "braces");
@@ -96,6 +108,30 @@ try {
     .locator(".body-editor .view-line")
     .filter({ hasText: "{{baseUrl}}" })
     .waitFor();
+  const chip = page.locator(".body-editor .view-line .body-variable").first();
+  await chip.waitFor();
+  await page.keyboard.press("End");
+  await page.keyboard.press("ArrowLeft");
+  await page.keyboard.press("ArrowLeft");
+  await page.keyboard.press("Backspace");
+  await chip.waitFor({ state: "detached" });
+  assert.equal(await line.textContent(), '{"host":""}');
+  await page.keyboard.press("Control+z");
+  await chip.waitFor();
+  await page.keyboard.press("End");
+  await page.keyboard.press("ArrowLeft");
+  await page.keyboard.press("ArrowLeft");
+  await page.keyboard.insertText("/api/{{userId}}");
+  await page
+    .locator(".body-editor .body-variable")
+    .filter({ hasText: "userId" })
+    .waitFor();
+  await page.keyboard.press("Backspace");
+  await page.waitForFunction(
+    () =>
+      document.querySelector(".body-editor .view-line")?.textContent ===
+      '{"host":"{{baseUrl}}/api/"}',
+  );
 } finally {
   await browser.close();
   server.httpServer.close();

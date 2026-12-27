@@ -7,12 +7,7 @@ import {
   type MouseEvent,
 } from "react";
 import { Braces } from "lucide-react";
-import {
-  token,
-  variableName,
-  type Variable,
-  type Bindings,
-} from "../variables";
+import { variableName, type Variable, type Bindings } from "../variables";
 import { VariableInput, VariablesContext } from "./VariableInput";
 import "./url-input.css";
 
@@ -38,9 +33,6 @@ export function UrlInput({
   const timer = useRef<number | undefined>(undefined);
   const [anchor, show] = useState<Anchor | null>(null);
   const entry = anchor && values.get(anchor.name);
-  const matches = Array.from(value.matchAll(token));
-  const endOf = (i: number) =>
-    i < 0 ? 0 : matches[i].index + matches[i][0].length;
   const input = () => root.current?.querySelector("input");
   function dismiss() {
     clearTimeout(timer.current);
@@ -70,7 +62,7 @@ export function UrlInput({
   }
   function point(e: MouseEvent<HTMLInputElement>) {
     if (
-      !matches.length ||
+      !value.includes("{{") ||
       e.buttons ||
       root.current?.querySelector(".url-popover:focus-within")
     )
@@ -127,25 +119,8 @@ export function UrlInput({
 
   return (
     <div ref={root} className="url-field" onMouseLeave={leave}>
-      <div className="url-mirror" ref={mirror} aria-hidden="true">
-        {matches.map((match, i) => {
-          const name = match[1];
-          return (
-            <span key={match.index} className="url-segment">
-              {value.slice(endOf(i - 1), match.index)}
-              <mark
-                data-end={endOf(i)}
-                data-variable={name}
-                data-missing={!values.has(name) || undefined}
-              >
-                {match[0]}
-              </mark>
-            </span>
-          );
-        })}
-        {value.slice(endOf(matches.length - 1))}
-      </div>
       <VariableInput
+        mirror={mirror}
         value={value}
         update={update}
         placeholder="Enter request URL"

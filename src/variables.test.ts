@@ -5,6 +5,8 @@ import {
   defineVariable,
   completion,
   variableTarget,
+  variableAt,
+  variableSpans,
   resolveRequest,
   valuesFor,
 } from "./variables";
@@ -138,4 +140,17 @@ it("offers manual variables at the caret, over selections and inside template pa
     end: 4,
     query: "ho",
   });
+});
+
+it("treats only complete single-line names as atomic variable spans", () => {
+  const text = "{{ a }}{{b.c}}/x/{{partial";
+  expect(variableSpans(text)).toEqual([
+    { start: 0, end: 7, label: 3, name: "a" },
+    { start: 7, end: 14, label: 9, name: "b.c" },
+  ]);
+  expect(variableAt(text, 7, true)?.name).toBe("a");
+  expect(variableAt(text, 7, false)?.name).toBe("b.c");
+  expect(variableAt(text, 0, true)).toBeUndefined();
+  expect(variableAt(text, 14, false)).toBeUndefined();
+  expect(variableSpans("{{}} {{ bad name }} {{\na}}")).toEqual([]);
 });

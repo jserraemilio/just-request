@@ -1,3 +1,4 @@
+import { handleBodyVariable, paintBodyVariables } from "./bodyVariables";
 import type { EditorOptions } from "./EditorSettings";
 import "monaco-editor/esm/vs/editor/contrib/suggest/browser/suggestController";
 import { VariablesContext } from "./VariableInput";
@@ -94,6 +95,7 @@ export default function Editor({
     cb = useRef(change);
   cb.current = change;
   const variables = useContext(VariablesContext);
+  const layer = useRef<monaco.editor.IEditorDecorationsCollection | null>(null);
   const current = useRef(variables);
   current.current = variables;
   useEffect(() => {
@@ -140,6 +142,7 @@ export default function Editor({
     const host = el.current!;
     let explicit = false;
     function trackTrigger(event: KeyboardEvent) {
+      handleBodyVariable(e, event);
       explicit = (event.ctrlKey || event.metaKey) && event.code === "Space";
     }
     if (change) host.addEventListener("keydown", trackTrigger, true);
@@ -175,6 +178,7 @@ export default function Editor({
         })
       : undefined;
     if (change) {
+      layer.current = e.createDecorationsCollection();
       e.onDidChangeModelContent(({ changes }) => {
         // Monaco skips pairs if Enter and the next quote land in one frame.
         // Warm only the preceding line, using the optional Monaco 0.52 hook.
@@ -212,6 +216,11 @@ export default function Editor({
     const e = ref.current!;
     if (e.getValue() !== value) e.setValue(value);
   }, [value]);
+  useEffect(() => {
+    const model = ref.current?.getModel();
+    if (layer.current && model)
+      paintBodyVariables(layer.current, value, variables, model);
+  }, [value, variables]);
   useEffect(() => {
     monaco.editor.setTheme(light ? "paper" : "ink");
   }, [light]);

@@ -119,7 +119,7 @@ try {
   await button("Environment: Development").waitFor();
   async function hoverVariable(name) {
     const box = await page
-      .locator('mark[data-variable="' + name + '"]')
+      .locator('.url-mirror mark[data-variable="' + name + '"]')
       .first()
       .boundingBox();
     const input = await address.boundingBox();
@@ -142,7 +142,7 @@ try {
   await page.locator(".env-menu").waitFor({ state: "detached" });
   await hoverVariable("baseUrl");
   assert.equal(await field.inputValue(), "https://dummyjson.com");
-  await page.locator("mark[data-missing]").waitFor();
+  await page.locator(".url-mirror mark[data-missing]").waitFor();
   await button("Environment: No environment").click();
   await page.getByRole("menuitem", { name: "Development" }).click();
   await page.locator(".env-menu").waitFor({ state: "detached" });
@@ -173,7 +173,9 @@ try {
   await address.fill(template + "&empty={{empty}}");
   await inline.locator("input").fill("   ");
   await page.locator("header").click({ position: { x: 490, y: 12 } });
-  await page.locator('mark[data-variable="empty"][data-missing]').waitFor();
+  await page
+    .locator('.url-mirror mark[data-variable="empty"][data-missing]')
+    .waitFor();
   await page.route("**/api/dummyjson", async (route) => {
     const { url } = route.request().postDataJSON();
     if (url.endsWith("/slow")) {

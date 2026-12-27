@@ -12,7 +12,11 @@ export const bindingsSchema = z.object({
       z.object({
         id: z.string().min(1),
         name: z.string().trim().min(1),
-        color: z.string().regex(/^#[0-9a-f]{6}$/i).nullable().optional(),
+        color: z
+          .string()
+          .regex(/^#[0-9a-f]{6}$/i)
+          .nullable()
+          .optional(),
         variables: rows,
       }),
     )
@@ -130,4 +134,22 @@ export function defineVariable(
       e.id === scope ? { ...e, variables: upsert(e.variables) } : e,
     ),
   };
+}
+
+// Offsets always refer to the template, including both pairs of braces.
+export function variableSpans(text: string) {
+  if (!text.includes("{{")) return [];
+  return Array.from(text.matchAll(token)).flatMap((match) => {
+    const name = match[1];
+    if (!variableName.test(name) || /[\r\n]/.test(match[0])) return [];
+    const start = match.index;
+    const label = start + match[0].indexOf(name);
+    return [{ start, label, name, end: start + match[0].length }];
+  });
+}
+
+export function variableAt(text: string, pos: number, backward: boolean) {
+  return variableSpans(text).find(({ start, end }) =>
+    backward ? start < pos && pos <= end : start <= pos && pos < end,
+  );
 }
