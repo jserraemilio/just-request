@@ -47,23 +47,28 @@ try {
     assert.equal(await field.inputValue(), inserted);
   }
   // The text layer and native input must agree even after several chips.
-  const path = "{{baseUrl}}/users/{{pageSize}}/tail";
+  const path = "{{baseUrl}}{{pageSize}}/tail";
   await url.fill(path);
   await page.evaluate(() => document.fonts.ready);
   const position = await page.locator(".url-mirror").evaluate((mirror) => {
-    const chip = mirror.querySelector("mark");
+    const [first, second] = Array.from(mirror.querySelectorAll("mark"), (el) =>
+      el.getBoundingClientRect(),
+    );
     const tail = document.createRange();
     tail.selectNodeContents(mirror.lastChild);
     return {
-      gap:
-        chip.getBoundingClientRect().left - mirror.getBoundingClientRect().left,
+      gaps: [
+        first.left - mirror.getBoundingClientRect().left,
+        second.left - first.right,
+        tail.getBoundingClientRect().left - second.right,
+      ],
       x:
         tail.getBoundingClientRect().left -
         mirror.getBoundingClientRect().left +
         tail.getBoundingClientRect().width / 5,
     };
   });
-  assert.ok(position.gap >= 0 && position.gap <= 4);
+  assert.deepEqual(position.gaps, [0, 0, 0]);
   await url.click({ position: { x: position.x, y: 14 } });
   await page.keyboard.type("X");
   assert.equal(await url.inputValue(), path.replace("/tail", "/Xtail"));

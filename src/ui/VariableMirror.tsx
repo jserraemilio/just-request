@@ -26,19 +26,19 @@ export function VariableMirror({
       {spans.map(({ start, end, name, label }, i) => (
         <span key={start}>
           {value.slice(spans[i - 1]?.end ?? 0, start)}
-          <span className="template-delimiter">
-            {value.slice(start, label)}
-          </span>
           <mark
             data-end={end}
             data-variable={name}
             data-missing={!values.has(name) || undefined}
           >
+            <span className="template-delimiter">
+              {value.slice(start, label)}
+            </span>
             {name}
+            <span className="template-delimiter">
+              {value.slice(label + name.length, end)}
+            </span>
           </mark>
-          <span className="template-delimiter">
-            {value.slice(label + name.length, end)}
-          </span>
         </span>
       ))}
       {value.slice(spans.at(-1)?.end ?? 0)}
