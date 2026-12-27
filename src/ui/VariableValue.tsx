@@ -20,12 +20,14 @@ export function VariableValue({
   secret,
   maskAll = false,
   value,
+  trailingAction,
   renderMenu,
   ...input
 }: ComponentProps<"input"> & {
   value: string;
   secret: boolean;
   maskAll?: boolean;
+  trailingAction?: ReactNode;
   renderMenu?: (actions: {
     copy?: () => void;
     toggle?: () => void;
@@ -84,6 +86,7 @@ export function VariableValue({
           {copies ? <Check /> : <Copy />}
         </button>
       )}
+      {trailingAction}
       {renderMenu?.({ copy: value ? copy : undefined, toggle, visible })}
     </div>
   );

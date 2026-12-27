@@ -127,7 +127,27 @@ try {
       .evaluate((el) => getComputedStyle(el).backgroundColor),
     "rgb(250, 114, 140)",
   );
+  assert.equal(await popup.locator(".url-popover-title svg").count(), 0);
+  const controls = () =>
+    popup.locator(".variable-value button").evaluateAll((buttons) =>
+      buttons.map((button) => {
+        const { x, y, width, height } = button.getBoundingClientRect();
+        return [button.className, x + width / 2, y + height / 2];
+      }),
+    );
+  const [copy, lock] = await controls();
+  assert.equal(copy[0], "value-copy");
+  assert.equal(lock[0], "popover-lock");
+  assert.ok(copy[1] < lock[1]);
   await button("Make secret").click();
+  const [eye, secretCopy, secretLock] = await controls();
+  assert.equal(eye[0], "value-eye");
+  assert.ok(eye[1] < copy[1]);
+  assert.deepEqual(secretCopy, copy);
+  assert.deepEqual(secretLock, lock);
+  const box = await popupInput.boundingBox();
+  assert.ok(eye[1] > box.x && lock[1] < box.x + box.width);
+  assert.equal(lock[2], box.y + box.height / 2);
   assert.equal(await popupInput.getAttribute("type"), "password");
   await dismiss();
   await openVariable();

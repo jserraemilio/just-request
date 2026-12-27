@@ -84,22 +84,6 @@
   font-weight: 600;
   margin-right: auto;
 }
-.app .url-popover-title .popover-lock {
-  flex: none;
-  width: 26px;
-  height: 24px;
-  margin-inline: -5px;
-  padding: 0;
-  justify-content: center;
-  color: var(--muted);
-}
-.app .popover-lock[aria-pressed="true"] {
-  color: var(--accent);
-}
-.app .popover-lock svg {
-  width: 14px;
-  height: 14px;
-}
 .url-popover form {
   display: block;
   margin-top: 9px;

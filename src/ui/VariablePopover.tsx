@@ -371,17 +371,6 @@ function VariableEditor({
   return (
     <>
       <div className="url-popover-title">
-        <button
-          type="button"
-          className="popover-lock"
-          aria-label={lockLabel}
-          title={lockLabel}
-          aria-pressed={secret}
-          onMouseDown={(e) => e.preventDefault()}
-          onClick={toggleSecret}
-        >
-          {secret ? <Lock /> : <LockOpen />}
-        </button>
         <b className="truncate" title={name}>
           {name || "Missing name"}
         </b>
@@ -421,6 +410,19 @@ function VariableEditor({
           <VariableValue
             key={JSON.stringify([scope, secret])}
             secret={secret || credential}
+            trailingAction={
+              <button
+                type="button"
+                className="popover-lock"
+                aria-label={lockLabel}
+                title={lockLabel}
+                aria-pressed={secret}
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={toggleSecret}
+              >
+                {secret ? <Lock /> : <LockOpen />}
+              </button>
+            }
             aria-label="Variable value"
             placeholder="Enter value"
             value={value}

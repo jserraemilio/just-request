@@ -168,19 +168,25 @@
 .variable-row .value-copy {
   grid-column: 3;
 }
-.app .url-popover .variable-value:has(button) input {
-  padding-right: 34px;
-}
-.app .url-popover .variable-value:has(.value-eye + .value-copy) input {
+.app .url-popover .variable-value input {
   padding-right: 60px;
 }
-.app .url-popover .variable-value:has(.value-copy) .value-eye {
-  right: 29px;
+.app .url-popover .variable-value:has(.value-eye) input {
+  padding-right: 86px;
 }
 .app .url-popover .variable-value button {
   position: absolute;
   inset: 0 3px 0 auto;
   margin: auto;
+}
+.app .url-popover .variable-value .value-copy {
+  right: 29px;
+}
+.app .url-popover .variable-value .value-eye {
+  right: 55px;
+}
+.app .variable-value .popover-lock[aria-pressed="true"] {
+  color: var(--accent);
 }
 .app .variable-value button {
   width: 26px;
