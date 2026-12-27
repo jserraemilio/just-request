@@ -26,7 +26,7 @@ export function recentProjects() {
 }
 
 let lastSlot: string | undefined;
-export function remember({ slot, project, path }: Session) {
+export function remember({ slot, project, path }: Session, refresh = true) {
   if (!slot) return;
   const key = prefix + slot;
   const name = project.name;
@@ -39,8 +39,9 @@ export function remember({ slot, project, path }: Session) {
     JSON.stringify({ name, path, slot, time: Date.now() }),
   );
   lastSlot = slot;
-  if (isTauri()) updateTasks();
-  else {
+  if (isTauri()) {
+    if (refresh) updateTasks();
+  } else {
     sessionStorage.setItem("just-request.active", slot);
     if (location.hash.startsWith("#project="))
       history.replaceState(null, "", "#project=" + slot);

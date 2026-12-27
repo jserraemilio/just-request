@@ -53,12 +53,18 @@ export function valuesFor(bindings?: Bindings, id?: string): Values {
   return values;
 }
 
+export function missing(values: Values, name: string) {
+  const entry = values.get(name);
+  return !entry || (!!entry.secret && !entry.value);
+}
 export const token = /\{\{\s*([^{}]*?)\s*\}\}/g;
 // Substitute once. Values are data, never a second template.
 export function resolveRequest(request: Req, values: Values): Req {
   function read(_: string, key: string) {
     const entry = values.get(key);
     if (!entry) throw Error("Unknown variable: {{" + key + "}}");
+    if (entry.secret && !entry.value)
+      throw Error("Fill in secret variable: " + key);
     return entry.value;
   }
   const expand = (text: string) => text.replace(token, read);

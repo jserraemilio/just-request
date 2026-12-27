@@ -1,0 +1,67 @@
+.app-dialog.archive-dialog {
+  max-height: 90vh;
+  overflow: auto;
+  top: 50%;
+}
+.archive-dialog h2,
+.archive-dialog li,
+.archive-dialog .setting-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.archive-dialog .setting-row,
+.archive-dialog li {
+  justify-content: space-between;
+  font-size: 13px;
+  height: auto;
+  min-height: 40px;
+  border-bottom: 1px solid var(--border);
+}
+.archive-dialog fieldset {
+  margin-top: 12px;
+  min-width: 0;
+}
+.archive-dialog fieldset p {
+  font-size: 12px;
+  margin-top: 10px;
+}
+.archive-dialog fieldset [role="alert"] {
+  color: #ee6677;
+}
+.archive-dialog ul {
+  max-height: 180px;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+.archive-dialog small {
+  color: var(--muted);
+  flex: none;
+}
+.app .archive-dialog form label {
+  margin-top: 12px;
+  padding: 0;
+}
+.archive-dialog form input {
+  margin-top: 5px;
+  height: 34px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--panel);
+  padding: 0 10px;
+  color: var(--text);
+  font-size: 13px;
+}
+.archive-dialog form input[type="file"] {
+  height: auto;
+  padding: 12px;
+  cursor: pointer;
+}
+.archive-dialog input::file-selector-button {
+  color: var(--accent);
+  margin-right: 12px;
+}
+.archive-dialog button:disabled,
+.archive-dialog fieldset:disabled {
+  opacity: 0.6;
+}

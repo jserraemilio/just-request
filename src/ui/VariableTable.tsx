@@ -62,6 +62,7 @@ function VariableRow({
       ref={setNodeRef}
       className="variable-row"
       data-dragging={isDragging || undefined}
+      data-required={(!!row.name && row.secret && !row.value) || undefined}
       style={{
         transform: CSS.Translate.toString(transform),
         transition: matchMedia("(prefers-reduced-motion: reduce)").matches
@@ -86,7 +87,13 @@ function VariableRow({
         <input
           key={field}
           aria-label={"Variable " + field + " " + (index + 1)}
-          placeholder={field === "name" ? "Add variable" : "Value"}
+          placeholder={
+            field === "name"
+              ? "Add variable"
+              : row.secret && row.name
+                ? "Required secret"
+                : "Value"
+          }
           spellCheck={false}
           autoComplete="off"
           className={field === "value" && !reveal ? "masked" : ""}

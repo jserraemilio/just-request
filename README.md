@@ -66,6 +66,16 @@ Los valores literales del cuerpo, URL y otras cabeceras del proyecto siguen sien
 
 En la demo web los secretos se excluyen de la recuperación y las descargas. Se pierden al recargar o cambiar de proyecto. Usa solo datos de prueba.
 
+## Exportar e importar
+
+El menú del proyecto y Ctrl+K ofrecen **Export Project**, **Export All Projects** e **Import**. La segunda opción incluye el proyecto activo y todos los proyectos del historial local, incluso los que se ven al pulsar More. No busca otras carpetas del ordenador. Antes de migrar, revisa los proyectos de la vista previa de importación.
+
+- Con **Include secrets** se requiere una contraseña. Todo el archivo `.jrexport` se cifra con AES-256-GCM y una clave derivada con Argon2id (64 MiB, tres pasadas, paralelismo 1). Necesitarás la contraseña para recuperarlo. Guárdala por separado.
+- Sin esa opción, los valores secretos y las credenciales de Auth se vacían tanto en la copia guardada como en los borradores. Se conservan los nombres y las referencias simples como `{{apiKey}}`. Los campos pendientes aparecen en rojo. Las variables normales conservan su valor. Revisa los literales en URL, parámetros, cuerpo, notas y cabeceras personalizadas antes de compartir. Si dejas la contraseña vacía, el archivo será legible.
+- **Include unsaved changes and session** incluye borradores, pestañas y entorno activo. Al desactivarlo solo se incluyen las peticiones guardadas. **Include application settings** viene activada al exportar todos los proyectos. Puedes omitir esas preferencias al importar.
+
+El límite por archivo es 128 MiB. En escritorio, elige una carpeta de destino. Cada proyecto se importa como una copia en una subcarpeta nueva, y sus secretos se vuelven a cifrar para tu cuenta local. Conserva los originales hasta comprobar la importación. Para migrar credenciales usa la app de escritorio. La demo web solo conserva los secretos del proyecto activo en memoria.
+
 ## Límites
 
 Respuestas de texto UTF-8 de hasta 20 MiB, espera máxima de 60 segundos. Las redirecciones se muestran directamente. El transporte calcula Content-Length y Transfer-Encoding. Pretty interpreta JSON con JavaScript, usa Raw para conservar la representación exacta de números grandes.

@@ -46,6 +46,8 @@ fn main() {
             http::send,
             http::cancel,
             project::choose,
+            project::export_archive,
+            project::import_archive,
             project::update_tasks,
             project::focus_project,
             project::open_project_window,

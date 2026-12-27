@@ -4,6 +4,9 @@ import { Menu } from "@base-ui/react/menu";
 import { ContextMenu } from "@base-ui/react/context-menu";
 import {
   ChevronDown,
+  FileUp,
+  FileDown,
+  Files,
   FolderPlus,
   FolderOpen,
   Save,
@@ -159,6 +162,19 @@ export function ProjectMenu({
                     )}
                   </>
                 )}
+                <Menu.Separator />
+                <Menu.Item onClick={commands["Export Project"]}>
+                  <FileDown />
+                  Export Project…
+                </Menu.Item>
+                <Menu.Item onClick={commands["Export All Projects"]}>
+                  <Files />
+                  Export All Projects…
+                </Menu.Item>
+                <Menu.Item onClick={commands.Import}>
+                  <FileUp />
+                  Import…
+                </Menu.Item>
               </Menu.Popup>
             </Menu.Positioner>
           </Menu.Portal>

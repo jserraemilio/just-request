@@ -220,3 +220,104 @@ pub fn launch(args: impl Iterator<Item = String>) -> Option<String> {
         }
     })
 }
+
+#[tauri::command]
+pub async fn export_archive(
+    app: tauri::AppHandle,
+    request: tauri::ipc::Request<'_>,
+) -> Result<bool, String> {
+    let tauri::ipc::InvokeBody::Raw(bytes) = request.body() else {
+        return Err("Missing archive".into());
+    };
+    let Some(target) = app
+        .dialog()
+        .file()
+        .add_filter("Just Request", &["jrexport"])
+        .set_file_name("Just Request.jrexport")
+        .blocking_save_file()
+    else {
+        return Ok(false);
+    };
+    let mut path = target.into_path().map_err(|e| e.to_string())?;
+    if path.extension().is_none() {
+        path.set_extension("jrexport");
+    }
+    if path.extension().and_then(|v| v.to_str()) != Some("jrexport") || path.is_symlink() {
+        return Err("Choose a .jrexport file".into());
+    }
+    vault::write_archive(&path, bytes)?;
+    Ok(true)
+}
+
+// Never use a directory or session ID supplied by the archive. Create new
+// folders even when a project with an identical name already exists.
+#[tauri::command]
+pub async fn import_archive(
+    app: tauri::AppHandle,
+    dir: tauri::State<'_, Directory>,
+    mut sessions: Vec<Value>,
+) -> Result<Option<Vec<Value>>, String> {
+    let Some(parent) = app
+        .dialog()
+        .file()
+        .set_title("Choose a destination for new project folders")
+        .blocking_pick_folder()
+    else {
+        return Ok(None);
+    };
+    let root = parent.into_path().map_err(|e| e.to_string())?;
+    dir.with_vault(&app, |v| {
+        let mut results = Vec::new();
+        let mut files = Vec::new();
+        let mut folders = Vec::new();
+        for data in &mut sessions {
+            let mut import = || -> Result<(), String> {
+                let slot = uuid::Uuid::new_v4().to_string();
+                let file = session_file(&app, Some(&slot))?;
+                let name: String = data["project"]["name"]
+                    .as_str()
+                    .ok_or("Invalid project")?
+                    .chars()
+                    .take(64)
+                    .map(|c| {
+                        if c.is_alphanumeric() || c == '-' || c == '_' || c == ' ' {
+                            c
+                        } else {
+                            '_'
+                        }
+                    })
+                    .collect();
+                let path = root.join(format!("{} - {}", name.trim(), &slot[..8]));
+                fs::create_dir(&path).map_err(|e| e.to_string())?;
+                folders.push(path.clone());
+                let project = if data["saved"].is_null() {
+                    let mut empty = data["project"].clone();
+                    empty["requests"] = json!([]);
+                    empty
+                } else {
+                    data["saved"].clone()
+                };
+                data["saved"] = project;
+                data["path"] = json!(path);
+                data["slot"] = json!(slot);
+                v.save_session(&file, data)?;
+                files.push(file);
+                v.save_project(&path.join(FILE), data["saved"].clone(), None)?;
+                results.push(json!({"slot":slot,"path":path}));
+                Ok(())
+            };
+            if let Err(err) = import() {
+                for file in files {
+                    let _ = fs::remove_file(file);
+                }
+                for folder in folders {
+                    let _ = fs::remove_file(folder.join(FILE));
+                    let _ = fs::remove_dir(folder);
+                }
+                return Err(err);
+            }
+        }
+        dir.paths.lock().unwrap().extend(folders);
+        Ok(Some(results))
+    })
+}

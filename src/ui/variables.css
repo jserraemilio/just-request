@@ -512,3 +512,8 @@
   color: var(--accent);
 }
 .app .variable-row .secret-toggle svg { width: 14px; height: 14px; }
+.variable-row[data-required] input:first-of-type,
+.variable-row[data-required] input::placeholder,
+.app .variable-row[data-required] .secret-toggle {
+  color: #ef6074;
+}

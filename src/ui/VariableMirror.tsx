@@ -1,5 +1,5 @@
 import { type Ref } from "react";
-import { variableSpans, type Values } from "../variables";
+import { missing, variableSpans, type Values } from "../variables";
 
 // Leave the exact advance of the hidden characters in the mirror so the
 // native input still owns hit testing, scrolling, selection and undo.
@@ -29,7 +29,7 @@ export function VariableMirror({
           <mark
             data-end={end}
             data-variable={name}
-            data-missing={!values.has(name) || undefined}
+            data-missing={missing(values, name) || undefined}
           >
             <span className="template-delimiter">
               {value.slice(start, label)}

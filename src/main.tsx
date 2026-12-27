@@ -1,3 +1,4 @@
+import { ArchiveDialog, type Operation } from "./ui/ArchiveDialog";
 import logo from "../logo.svg";
 import "@fontsource-variable/inter/index.css";
 import "./style.css";
@@ -147,6 +148,7 @@ function App({
     initial?.environment ??
       (lab && "initialEnvironment" in lab ? lab.initialEnvironment : ""),
   );
+  const [archive, setArchive] = useState<Operation>();
   const [managing, manageVariables] = useState(false);
   const values = useMemo(
     () => valuesFor(project.bindings, environment),
@@ -756,12 +758,12 @@ function App({
   useEffect(() => {
     function key(e: KeyboardEvent) {
       if (
-        (closing || managing) &&
+        (closing || managing || archive) &&
         (e.ctrlKey || e.metaKey) &&
         e.key.toLowerCase() === "s"
       )
         e.preventDefault();
-      if (modal || closing || managing || blank) return;
+      if (modal || closing || managing || archive || blank) return;
       if (renaming) {
         if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s")
           e.preventDefault();
@@ -871,6 +873,11 @@ function App({
             document.querySelector<HTMLButtonElement>(".lab-trigger")?.click(),
           )
         : projectFile(),
+    ...(!lab && {
+      "Export Project": () => setArchive("Export Project"),
+      "Export All Projects": () => setArchive("Export All Projects"),
+      Import: () => setArchive("Import"),
+    }),
     "Save all": () => projectFile("all"),
     ...(r ? { "Save request": () => projectFile("request") } : {}),
     "Toggle sidebar": toggleSidebar,
@@ -890,6 +897,23 @@ function App({
     },
     "About Just Request": () => open("About"),
   };
+  const transfer = archive && (
+    <ArchiveDialog
+      action={archive}
+      current={recovery}
+      settings={{ prefs, workbench }}
+      close={() => setArchive(undefined)}
+      flush={flush}
+      loaded={(s, settings) => {
+        if (settings) {
+          savePrefs(settings.prefs);
+          localStorage.prefs = JSON.stringify(settings.prefs);
+          switchUI(settings.workbench);
+        }
+        load(s.project, s.path, false, s);
+      }}
+    />
+  );
   if (blank)
     return (
       <div
@@ -920,6 +944,7 @@ function App({
             <Folder />
             Open project…
           </button>
+          <button onClick={commands.Import}>Import…</button>
           {recentProjects().length > 0 && <h3>Recent projects</h3>}
           {recentProjects()
             .slice(0, 5)
@@ -934,6 +959,7 @@ function App({
             ))}
         </div>
         <div id="overlays" ref={overlays} />
+        {transfer}
         <RequestDialog
           modal={modal}
           close={() => open("")}
@@ -1272,6 +1298,7 @@ function App({
         />
       )}
       <div id="overlays" ref={overlays} />
+      {transfer}
       {closing && (
         <CloseTabsDialog
           requests={closing.requests}

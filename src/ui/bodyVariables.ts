@@ -1,5 +1,5 @@
 import { Range, type editor } from "monaco-editor/esm/vs/editor/editor.api";
-import { variableAt, variableSpans, type Values } from "../variables";
+import { variableAt, missing, variableSpans, type Values } from "../variables";
 
 export function paintBodyVariables(
   layer: editor.IEditorDecorationsCollection,
@@ -22,7 +22,7 @@ export function paintBodyVariables(
     decorate(
       label,
       label + name.length,
-      values.has(name) ? "body-variable" : "body-variable missing",
+      !missing(values, name) ? "body-variable" : "body-variable missing",
     );
     decorate(label + name.length, end, "body-delimiter");
   }

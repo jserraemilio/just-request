@@ -41,6 +41,10 @@ fn atomic(path: &Path, bytes: &[u8]) -> Result<()> {
     Ok(())
 }
 
+pub fn write_archive(path: &Path, bytes: &[u8]) -> Result<()> {
+    atomic(path, bytes)
+}
+
 pub struct Vault {
     root: PathBuf,
     key: OnceLock<key::Key>,
