@@ -14,6 +14,7 @@ import { VariablesContext } from "./VariableInput";
 import { overlays } from "./overlays";
 
 export type VariableEditing = {
+  goToVariable: (name: string) => void;
   environment?: Bindings["environments"][number];
   saveVariable: (scope: string, variable: Variable) => void;
 };
@@ -53,6 +54,7 @@ function hit(event: MouseEvent) {
 
 export function VariablePopover({
   panel,
+  goToVariable,
   url,
   environment,
   saveVariable,
@@ -118,8 +120,51 @@ export function VariablePopover({
   }
   useEffect(() => {
     const root = panel.current!;
+    let pointer: MouseEvent | undefined;
+    let linked: HTMLElement | undefined;
+    function link(chip?: HTMLElement) {
+      if (chip === linked) return;
+      linked?.removeAttribute("data-definition");
+      linked = chip;
+      linked?.setAttribute("data-definition", "");
+    }
+    function resetPointer() {
+      pointer = undefined;
+      link();
+      leave();
+    }
+    function modifier(e: KeyboardEvent) {
+      if (e.key !== "Control" && e.key !== "Meta") return;
+      if (e.ctrlKey || e.metaKey) {
+        // Preserve clipboard and selection shortcuts inside the value editor.
+        if (!pointer || popup.current?.matches(":focus-within,:hover")) return;
+        if (current.current) dismiss();
+        link(hit(pointer));
+      } else link();
+    }
+    function navigate(e: MouseEvent) {
+      if (!(e.ctrlKey || e.metaKey) || e.button !== 0) return;
+      const chip = hit(e);
+      const name = chip?.dataset.variable ?? chip?.textContent;
+      if (!name || !variableName.test(name)) return;
+      // Keep native inputs and Monaco from moving the caret before the click.
+      e.preventDefault();
+      e.stopPropagation();
+      if (e.type !== "click") return;
+      resetPointer();
+      dismiss();
+      goToVariable(name);
+    }
     function point(e: MouseEvent) {
-      if (e.buttons || popup.current?.matches(":focus-within")) return;
+      pointer = e;
+      if (popup.current?.matches(":focus-within")) return;
+      if (e.ctrlKey || e.metaKey) {
+        if (current.current) dismiss();
+        link(hit(e));
+        return;
+      }
+      link();
+      if (e.buttons) return;
       const chip = hit(e);
       if (chip) open(chip);
       else leave();
@@ -141,18 +186,29 @@ export function VariablePopover({
       }
       dismiss();
     }
+    window.addEventListener("keydown", modifier, true);
+    window.addEventListener("keyup", modifier, true);
+    window.addEventListener("blur", resetPointer);
+    root.addEventListener("pointerdown", navigate, true);
+    root.addEventListener("click", navigate, true);
     root.addEventListener("mousemove", point, true);
     root.addEventListener("click", point, true);
-    root.addEventListener("mouseleave", leave);
+    root.addEventListener("mouseleave", resetPointer);
     root.addEventListener("keydown", key, true);
     return () => {
       keep();
+      link();
+      window.removeEventListener("keydown", modifier, true);
+      window.removeEventListener("keyup", modifier, true);
+      window.removeEventListener("blur", resetPointer);
+      root.removeEventListener("pointerdown", navigate, true);
+      root.removeEventListener("click", navigate, true);
       root.removeEventListener("mousemove", point, true);
       root.removeEventListener("click", point, true);
-      root.removeEventListener("mouseleave", leave);
+      root.removeEventListener("mouseleave", resetPointer);
       root.removeEventListener("keydown", key, true);
     };
-  }, [panel]);
+  }, [panel, goToVariable]);
   // Keep the URL shortcut for defining a just-completed missing variable.
   useLayoutEffect(() => {
     const mirror = panel.current?.querySelector(".address .url-mirror");

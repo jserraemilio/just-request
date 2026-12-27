@@ -188,6 +188,7 @@ function VariableRow({
 }
 
 export function VariableTable({
+  initialTarget,
   rows,
   remove,
   update,
@@ -195,6 +196,7 @@ export function VariableTable({
   credentials,
   toggle,
 }: {
+  initialTarget?: string;
   rows: DraftVariable[];
   remove: (row: DraftVariable) => void;
   update: (rows: DraftVariable[]) => void;
@@ -202,7 +204,17 @@ export function VariableTable({
   credentials: Set<string>;
   toggle: (show: boolean) => void;
 }) {
-  const [empty, setEmpty] = useState(blank);
+  // Use the unsaved trailing row until the user actually supplies a value.
+  const [pending] = useState(() =>
+    initialTarget && !rows.some((row) => row.name === initialTarget)
+      ? draftVariable({
+          name: initialTarget,
+          value: "",
+          secret: credentials.has(initialTarget) || undefined,
+        })
+      : undefined,
+  );
+  const [empty, setEmpty] = useState(() => pending ?? blank());
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
     useSensor(KeyboardSensor, {
@@ -252,7 +264,11 @@ export function VariableTable({
               change={(next) => {
                 // Preserve the key (and focus) when the trailing input becomes a real row.
                 if (row === empty) {
-                  if (!next.name && !next.value) return setEmpty(next);
+                  if (
+                    !next.value &&
+                    (!next.name || pending?.rowId === next.rowId)
+                  )
+                    return setEmpty(next);
                   setEmpty(blank());
                 }
                 const changed = rows.slice();

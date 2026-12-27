@@ -172,3 +172,12 @@
   padding-inline: 0.32em;
   line-height: inherit;
 }
+
+#request-panel .variable-chip[data-definition] {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+#request-panel :is(.url-mirror, .field-mirror):has([data-definition]) + input {
+  cursor: pointer;
+}

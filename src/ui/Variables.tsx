@@ -122,6 +122,7 @@ function serialize(rows: DraftVariable[]): Variable[] {
   }));
 }
 export function VariablesDialog({
+  targetName,
   restoreRef,
   deleted,
   bindings,
@@ -130,6 +131,7 @@ export function VariablesDialog({
   apply,
 }: {
   bindings?: Bindings;
+  targetName?: string;
   restoreRef: Ref<(d: BindingDeletion) => boolean>;
   deleted: (d: BindingDeletion) => void;
   active: string;
@@ -148,9 +150,18 @@ export function VariablesDialog({
       })) ?? [],
   );
   const scopes = useRef<HTMLDivElement>(null);
-  const [selected, select] = useState(() =>
-    envs.some((e) => e.id === active) ? active : "",
-  );
+  const content = useRef<HTMLDivElement>(null);
+  const [selected, select] = useState(() => {
+    const local = envs.find((e) => e.id === active);
+    if (
+      targetName &&
+      !local?.variables.some((v) => v.name === targetName) &&
+      shared.some((v) => v.name === targetName)
+    )
+      return "";
+    return local?.id ?? "";
+  });
+  const [initialTarget, setInitialTarget] = useState(targetName);
   const [creating, setCreating] = useState("");
   const [deleting, setDeleting] = useState<DraftEnvironment | null>(null);
   const [editing, edit] = useState("");
@@ -327,6 +338,39 @@ export function VariablesDialog({
               'button[aria-pressed="true"]',
             );
             row?.scrollIntoView({ block: "nearest", inline: "nearest" });
+            if (initialTarget) {
+              const fields =
+                content.current?.querySelectorAll<HTMLInputElement>(
+                  ".variable-row > input",
+                );
+              const name = Array.from(fields ?? []).find(
+                (field) => field.value === initialTarget,
+              );
+              const target = name?.parentElement;
+              const value = target?.querySelector<HTMLInputElement>(
+                ".variable-value input",
+              );
+              setInitialTarget(undefined);
+              if (value && target) {
+                target.scrollIntoView({ block: "center", inline: "nearest" });
+                target.animate(
+                  {
+                    backgroundColor: [
+                      "var(--tint)",
+                      "var(--tint)",
+                      "var(--raised)",
+                    ],
+                  },
+                  {
+                    duration: matchMedia("(prefers-reduced-motion: reduce)")
+                      .matches
+                      ? 450
+                      : 1300,
+                  },
+                );
+                return value;
+              }
+            }
             return row;
           }}
         >
@@ -405,7 +449,7 @@ export function VariablesDialog({
                 </ContextMenu.Positioner>
               </ContextMenu.Portal>
             </ContextMenu.Root>
-            <div className="variables-content" key={selected}>
+            <div ref={content} className="variables-content" key={selected}>
               {env && creating === env.id && (
                 <EnvironmentColor
                   key={env.id}
@@ -422,6 +466,7 @@ export function VariablesDialog({
               {invalid?.id === selected && <p role="alert">{error}</p>}
               <VariableTable
                 key={selected}
+                initialTarget={initialTarget}
                 rows={rows}
                 update={update}
                 remove={removeVariable}

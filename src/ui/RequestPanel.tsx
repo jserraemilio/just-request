@@ -17,6 +17,7 @@ export function RequestPanel({
   editor,
   environment,
   saveVariable,
+  goToVariable,
 }: VariableEditing & {
   children: ReactNode;
   r: Req;
@@ -78,6 +79,7 @@ export function RequestPanel({
         url={r.url}
         environment={environment}
         saveVariable={saveVariable}
+        goToVariable={goToVariable}
       />
     </section>
   );

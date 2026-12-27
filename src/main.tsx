@@ -149,7 +149,7 @@ function App({
       (lab && "initialEnvironment" in lab ? lab.initialEnvironment : ""),
   );
   const [archive, setArchive] = useState<Operation>();
-  const [managing, manageVariables] = useState(false);
+  const [managing, manageVariables] = useState<boolean | string>(false);
   const values = useMemo(
     () => valuesFor(project.bindings, environment),
     [project.bindings, environment],
@@ -1180,6 +1180,7 @@ function App({
                     onResize={(size) => patch({ [paneKey]: size })}
                   >
                     <RequestPanel
+                      goToVariable={manageVariables}
                       environment={project.bindings?.environments.find(
                         (e) => e.id === environment,
                       )}
@@ -1282,6 +1283,7 @@ function App({
       </RenameContext.Provider>
       {managing && (
         <VariablesDialog
+          targetName={typeof managing === "string" ? managing : undefined}
           restoreRef={restoreEditor}
           deleted={deleted}
           bindings={project.bindings}
