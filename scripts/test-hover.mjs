@@ -11,6 +11,7 @@ const browser = await chromium.launch(
     : { channel: "chrome" },
 );
 const page = await browser.newPage();
+await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
 page.setDefaultTimeout(12000);
 page.on("pageerror", (err) => console.error(err.message));
 const panel = page.locator("#request-panel");
@@ -36,6 +37,12 @@ try {
   await hover(cells.first(), "10");
   assert.equal(await field.getAttribute("type"), "text");
   assert.equal(await button("Show secret").count(), 0);
+  await field.fill("23");
+  await button("Copy value").click();
+  await button("Copied").waitFor();
+  assert.equal(await page.evaluate(() => navigator.clipboard.readText()), "23");
+  assert.ok(await field.evaluate((el) => el === document.activeElement));
+  await button("Copy value").waitFor();
   await edit("25");
   await hover(cells.last(), "https://dummyjson.com");
   await field.fill("https://test.example");
@@ -63,11 +70,18 @@ try {
   await auth.fill("{{accessToken}}");
   await button("Show token").click();
   await hover(token, "");
+  assert.equal(await button("Copy value").count(), 0);
   assert.equal(await field.getAttribute("type"), "password");
   await button("Show secret").click();
   assert.equal(await field.getAttribute("type"), "text");
   await edit("temporary-token");
   await hover(token, "temporary-token");
+  await button("Copy value").click();
+  await button("Copied").waitFor();
+  assert.equal(
+    await page.evaluate(() => navigator.clipboard.readText()),
+    "temporary-token",
+  );
   assert.equal(await field.getAttribute("type"), "password");
   await button("Show secret").click();
   assert.equal(await field.getAttribute("type"), "text");
@@ -96,6 +110,15 @@ try {
   await url.fill("{{accessToken}}/path");
   await url.blur();
   await hover(page.locator(".address mark").first(), "temporary-token");
+  assert.equal(await field.getAttribute("type"), "password");
+  await page.evaluate(() => {
+    navigator.clipboard.writeText = async () => {
+      throw new Error("Denied");
+    };
+  });
+  await button("Copy value").click();
+  await page.getByText("Could not copy variable value").waitFor();
+  assert.equal(await button("Copied").count(), 0);
   assert.equal(await field.getAttribute("type"), "password");
 } catch (e) {
   console.log(await page.locator(".url-popover").allTextContents());

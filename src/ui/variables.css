@@ -153,10 +153,16 @@
 .variable-value input::-ms-reveal {
   display: none;
 }
-.app .variable-value:has(.value-eye) input {
+.app .variable-value:has(button) input {
   padding-right: 34px;
 }
-.app .variable-value .value-eye {
+.app .variable-value:has(.value-eye + .value-copy) input {
+  padding-right: 60px;
+}
+.app .variable-value:has(.value-copy) .value-eye {
+  right: 29px;
+}
+.app .variable-value button {
   position: absolute;
   inset: 0 3px 0 auto;
   margin: auto;
@@ -166,11 +172,20 @@
   justify-content: center;
   color: var(--muted);
 }
-.app .variable-value .value-eye svg {
+.app .variable-value button svg {
   width: 14px;
   height: 14px;
 }
+.app .variable-value .value-copy[data-copied] {
+  color: var(--green);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .app .variable-value .value-copy {
+    transition: color 120ms ease-out, background-color 120ms ease-out;
+  }
+}
 @media (hover: hover) {
+  .variable-row:not(:hover, :focus-within) .value-copy:not([data-copied]),
   .variable-row:not(:hover, :focus-within) input[type="password"] + .value-eye {
     opacity: 0;
   }

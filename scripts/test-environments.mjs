@@ -13,6 +13,7 @@ const browser = await chromium.launch(
     : { channel: "chrome" },
 );
 const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
 page.setDefaultTimeout(15000);
 try {
   await page.goto(server.resolvedUrls.local[0]);
@@ -265,12 +266,28 @@ try {
   await normalValue.fill("public");
   await page.getByLabel("Variable name 2").fill("publicTest");
   await secretValue.hover();
+  const copy = dialog.locator(".variable-row").first().locator(".value-copy");
+  assert.equal(await copy.evaluate((el) => getComputedStyle(el).opacity), "1");
+  await copy.click();
+  await dialog.getByRole("button", { name: "Copied" }).waitFor();
+  assert.equal(
+    await page.evaluate(() => navigator.clipboard.readText()),
+    "private-browser-value",
+  );
+  assert.equal(await secretValue.getAttribute("type"), "password");
   await button("Show secret").click();
   assert.equal(await secretValue.getAttribute("type"), "text");
   await button("Hide values").click();
   assert.equal(await secretValue.getAttribute("type"), "password");
   assert.equal(await normalValue.getAttribute("type"), "password");
   assert.equal(await button("Show secret").count(), 0);
+  await normalValue.hover();
+  await dialog.locator(".variable-row").nth(1).locator(".value-copy").click();
+  assert.equal(
+    await page.evaluate(() => navigator.clipboard.readText()),
+    "public",
+  );
+  assert.equal(await normalValue.getAttribute("type"), "password");
   await button("Show values").click();
   assert.equal(await normalValue.getAttribute("type"), "text");
   assert.equal(await secretValue.getAttribute("type"), "password");
