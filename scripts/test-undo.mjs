@@ -46,16 +46,41 @@ try {
     await field.press("Control+z");
     assert.equal(await field.inputValue(), inserted);
   }
-  // Incomplete braces must use the normal font even after another chip.
-  for (const raw of ["{", "{{as", "{{baseUrl}}/{{as", "a}"]) {
-    await url.fill(raw);
-    const fonts = await url.evaluate((input) =>
-      [input, input.previousElementSibling].map(
-        (el) => getComputedStyle(el).fontFamily,
-      ),
+  // Every existing chip must keep its size and position as each brace is typed.
+  const prefix = "{{baseUrl}}/api/{{userId}}{{pageSize}}";
+  await url.fill(prefix);
+  await url.press("End");
+  await page.evaluate(() => document.fonts.ready);
+  const metrics = () =>
+    page.locator(".url-mirror").evaluate((mirror) =>
+      [...mirror.querySelectorAll("mark")].slice(0, 3).map((mark) => {
+        const { x, width } = mark.getBoundingClientRect();
+        return [x, width];
+      }),
     );
-    assert.deepEqual(fonts, ["monospace", "monospace"]);
+  const initial = await metrics();
+  assert.equal(initial.length, 3);
+  for (const char of "{{baseUrl}}") {
+    await page.keyboard.type(char);
+    assert.deepEqual(await metrics(), initial);
+    if ((await url.inputValue()) === prefix + "{{") {
+      const height = await url.evaluate((input) => {
+        const ctx = document.createElement("canvas").getContext("2d");
+        const style = getComputedStyle(input);
+        ctx.font = style.fontSize + " " + style.fontFamily;
+        const box = ctx.measureText("{");
+        return box.actualBoundingBoxAscent + box.actualBoundingBoxDescent;
+      });
+      assert.ok(height >= 11, "Visible braces should be full height");
+      await page
+        .locator(".url-mirror")
+        .screenshot({ path: "out/typing-variable.png" });
+    }
   }
+  assert.equal(await url.inputValue(), prefix + "{{baseUrl}}");
+  await url.press("Backspace");
+  assert.equal(await url.inputValue(), prefix);
+  assert.deepEqual(await metrics(), initial);
   // The text layer and native input must agree even after several chips.
   const path = "{{baseUrl}}{{pageSize}}/tail";
   await url.fill(path);

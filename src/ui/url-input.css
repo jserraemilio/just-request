@@ -1,11 +1,9 @@
-/* Keep the native caret and mirror aligned. Only the braces use a
-   narrower advance from the Inter font already bundled with the app. */
+/* Two full-height glyphs with a fixed 0.28em advance. Visible braces and
+   hidden chip delimiters share the same metrics in the input and mirror. */
 @font-face {
   font-family: "Template braces";
-  src: url("@fontsource-variable/inter/files/inter-latin-wght-normal.woff2")
-    format("woff2");
+  src: url("./braces.woff") format("woff");
   unicode-range: U+007B, U+007D;
-  size-adjust: 42%;
 }
 
 .url-field {
@@ -16,7 +14,7 @@
 .url-mirror,
 .url-field > input {
   display: block;
-  font: 13.5px/22px monospace;
+  font: 13.5px/22px "Template braces", monospace;
   letter-spacing: 0;
   padding: 5px 0;
   height: 32px;
@@ -141,7 +139,7 @@
   pointer-events: none;
   padding: 0 12px;
   align-content: center;
-  font: 13px monospace;
+  font: 13px "Template braces", monospace;
   letter-spacing: 0;
   color: var(--text);
   border-left: 1px solid transparent;
@@ -151,16 +149,11 @@
 }
 .app .line > .field-mirror + input {
   grid-row: 1;
-  font-family: monospace;
+  font-family: "Template braces", monospace;
   letter-spacing: 0;
   color: transparent;
   caret-color: var(--text);
   background: transparent;
-}
-
-.app :is(.url-field, .line) > [data-compact-braces],
-.app :is(.url-field, .line) > [data-compact-braces] + input {
-  font-family: "Template braces", monospace;
 }
 
 .body-editor .monaco-editor .body-delimiter {
