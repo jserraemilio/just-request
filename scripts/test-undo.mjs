@@ -46,6 +46,29 @@ try {
     await field.press("Control+z");
     assert.equal(await field.inputValue(), inserted);
   }
+  // The text layer and native input must agree even after several chips.
+  const path = "{{baseUrl}}/users/{{pageSize}}/tail";
+  await url.fill(path);
+  await page.evaluate(() => document.fonts.ready);
+  const position = await page.locator(".url-mirror").evaluate((mirror) => {
+    const chip = mirror.querySelector("mark");
+    const tail = document.createRange();
+    tail.selectNodeContents(mirror.lastChild);
+    return {
+      gap:
+        chip.getBoundingClientRect().left - mirror.getBoundingClientRect().left,
+      x:
+        tail.getBoundingClientRect().left -
+        mirror.getBoundingClientRect().left +
+        tail.getBoundingClientRect().width / 5,
+    };
+  });
+  assert.ok(position.gap >= 0 && position.gap <= 4);
+  await url.click({ position: { x: position.x, y: 14 } });
+  await page.keyboard.type("X");
+  assert.equal(await url.inputValue(), path.replace("/tail", "/Xtail"));
+  await url.press("Control+z");
+  assert.equal(await url.inputValue(), path);
   await url.fill("host/users");
   await url.evaluate((input) => input.setSelectionRange(0, 4));
   await url.press("Control+Space");
