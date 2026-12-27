@@ -2,8 +2,9 @@ import type { EditorOptions } from "./EditorSettings";
 import { BearerToken } from "./BearerToken";
 import { SlidersHorizontal, List, Braces, LockKeyhole } from "lucide-react";
 import type { Req } from "../model";
-import { Suspense, type ReactNode } from "react";
+import { Suspense, useRef, type ReactNode } from "react";
 import { Editor } from "./LazyEditor";
+import { VariablePopover, type VariableEditing } from "./VariablePopover";
 import { Fields } from "./Fields";
 import { sync } from "../model";
 export function RequestPanel({
@@ -14,7 +15,9 @@ export function RequestPanel({
   tab,
   change,
   editor,
-}: {
+  environment,
+  saveVariable,
+}: VariableEditing & {
   children: ReactNode;
   r: Req;
   active: string;
@@ -23,8 +26,9 @@ export function RequestPanel({
   change: (patch: Partial<Req>) => void;
   editor: EditorOptions;
 }) {
+  const panel = useRef<HTMLElement>(null);
   return (
-    <section id="request-panel" aria-label="Request">
+    <section ref={panel} id="request-panel" aria-label="Request">
       {children}
       <nav>
         {["Params", "Headers", "Body", "Auth"].map((x, i) => (
@@ -68,6 +72,13 @@ export function RequestPanel({
           />
         )}
       </div>
+      <VariablePopover
+        key={JSON.stringify([active, pane, environment?.id])}
+        panel={panel}
+        url={r.url}
+        environment={environment}
+        saveVariable={saveVariable}
+      />
     </section>
   );
 }

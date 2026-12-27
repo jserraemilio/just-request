@@ -107,9 +107,10 @@ export function VariableInput({
           update(e.target.value);
         }}
         onClick={(e) => {
-          if (props.onClick) {
+          if (mirror || cell.current || props.onClick) {
+            // A click on a rendered variable opens its editor, not completion.
             move(-1);
-            props.onClick(e);
+            props.onClick?.(e);
           } else move(e.currentTarget.selectionStart ?? -1);
         }}
         onBlur={() => move(-1)}

@@ -1,0 +1,332 @@
+import {
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  useLayoutEffect,
+  type RefObject,
+} from "react";
+import { createPortal } from "react-dom";
+import { Braces } from "lucide-react";
+import { variableName, type Variable, type Bindings } from "../variables";
+import { VariablesContext } from "./VariableInput";
+import { overlays } from "./overlays";
+
+export type VariableEditing = {
+  environment?: Bindings["environments"][number];
+  saveVariable: (scope: string, variable: Variable) => void;
+};
+type Props = VariableEditing & {
+  panel: RefObject<HTMLElement | null>;
+  url: string;
+};
+type Anchor = {
+  chip: HTMLElement;
+  name: string;
+  origin: HTMLElement;
+  left: number;
+  top: number;
+  above: boolean;
+};
+
+// Field chips sit behind transparent native inputs. Monaco renders the
+// decoration in the line itself, including when a line is virtualized.
+function hit(event: MouseEvent) {
+  const target = event.target;
+  if (!(target instanceof HTMLElement)) return;
+  if (target.matches(".body-variable")) return target;
+  if (!(target instanceof HTMLInputElement) || target.type === "password")
+    return;
+  const mirror = target.previousElementSibling;
+  if (!mirror?.matches(".url-mirror,.field-mirror")) return;
+  return Array.from(mirror.querySelectorAll("mark")).find((el) => {
+    const box = el.getBoundingClientRect();
+    return (
+      event.clientX >= box.left &&
+      event.clientX < box.right &&
+      event.clientY >= box.top &&
+      event.clientY <= box.bottom
+    );
+  });
+}
+
+export function VariablePopover({
+  panel,
+  url,
+  environment,
+  saveVariable,
+}: Props) {
+  const values = useContext(VariablesContext);
+  const [anchor, setAnchor] = useState<Anchor | null>(null);
+  const current = useRef<Anchor | null>(null);
+  const popup = useRef<HTMLDivElement>(null);
+  const timer = useRef<number | undefined>(undefined);
+  function keep() {
+    clearTimeout(timer.current);
+    timer.current = undefined;
+  }
+  function dismiss() {
+    keep();
+    current.current = null;
+    setAnchor(null);
+  }
+  function leave() {
+    if (!current.current || timer.current !== undefined) return;
+    timer.current = window.setTimeout(() => {
+      timer.current = undefined;
+      if (!popup.current?.matches(":focus-within,:hover")) dismiss();
+    }, 180);
+  }
+  function open(chip: HTMLElement) {
+    const origin =
+      chip.closest(".body-editor")?.querySelector("textarea") ??
+      chip.closest(".url-mirror,.field-mirror")?.nextElementSibling;
+    if (!(origin instanceof HTMLElement)) return;
+    const name = chip.dataset.variable ?? chip.textContent ?? "";
+    keep();
+    if (current.current?.chip === chip && current.current.name === name) return;
+    const rect = chip.getBoundingClientRect();
+    const bounds =
+      origin instanceof HTMLInputElement
+        ? origin.getBoundingClientRect()
+        : rect;
+    if (rect.right <= bounds.left || rect.left >= bounds.right) return;
+    const left = Math.max(
+      8,
+      Math.min(innerWidth - 308, Math.max(rect.left, bounds.left) - 8),
+    );
+    // Anchor close to the label in dense grids so the pointer never needs
+    // to cross a variable in the following row to reach the editor.
+    const edge = chip.closest(".address") ? bounds : rect;
+    const above = edge.bottom + 126 > innerHeight && edge.top > innerHeight / 2;
+    const next = {
+      chip,
+      name,
+      origin,
+      left,
+      above,
+      top: above ? edge.top - 6 : edge.bottom + 6,
+    };
+    current.current = next;
+    setAnchor(next);
+  }
+  function finish() {
+    const origin = current.current?.origin;
+    dismiss();
+    origin?.focus({ preventScroll: true });
+  }
+  useEffect(() => {
+    const root = panel.current!;
+    function point(e: MouseEvent) {
+      if (e.buttons || popup.current?.matches(":focus-within")) return;
+      const chip = hit(e);
+      if (chip) open(chip);
+      else leave();
+    }
+    function key(e: KeyboardEvent) {
+      if (!current.current) return;
+      if (
+        e.key === "Tab" &&
+        !e.shiftKey &&
+        e.target === current.current.origin
+      ) {
+        const field = popup.current?.querySelector("input");
+        if (field) {
+          e.preventDefault();
+          e.stopPropagation();
+          field.focus();
+          return;
+        }
+      }
+      dismiss();
+    }
+    root.addEventListener("mousemove", point, true);
+    root.addEventListener("click", point, true);
+    root.addEventListener("mouseleave", leave);
+    root.addEventListener("keydown", key, true);
+    return () => {
+      keep();
+      root.removeEventListener("mousemove", point, true);
+      root.removeEventListener("click", point, true);
+      root.removeEventListener("mouseleave", leave);
+      root.removeEventListener("keydown", key, true);
+    };
+  }, [panel]);
+  // Keep the URL shortcut for defining a just-completed missing variable.
+  useLayoutEffect(() => {
+    const mirror = panel.current?.querySelector(".address .url-mirror");
+    const field = mirror?.nextElementSibling;
+    if (
+      !(field instanceof HTMLInputElement) ||
+      field !== document.activeElement
+    )
+      return;
+    const chip = mirror?.querySelector<HTMLElement>(
+      '[data-end="' + field.selectionStart + '"][data-missing]',
+    );
+    if (chip) open(chip);
+  }, [panel, url]);
+  useLayoutEffect(() => {
+    if (!anchor) return;
+    function outside(e: Event) {
+      if (e.target instanceof Node && popup.current?.contains(e.target)) return;
+      dismiss();
+    }
+    function escape(e: KeyboardEvent) {
+      if (e.key === "Escape") {
+        if (popup.current?.matches(":focus-within")) finish();
+        else dismiss();
+      }
+    }
+    const { origin } = anchor;
+    function scroll(e: Event) {
+      if (e.target instanceof Node && e.target.contains(origin)) dismiss();
+    }
+    document.addEventListener("pointerdown", outside, true);
+    document.addEventListener("focusin", outside, true);
+
+    document.addEventListener("scroll", scroll, true);
+    document.addEventListener("keydown", escape);
+    window.addEventListener("resize", dismiss);
+    window.addEventListener("blur", dismiss);
+    return () => {
+      document.removeEventListener("pointerdown", outside, true);
+      document.removeEventListener("focusin", outside, true);
+      document.removeEventListener("scroll", scroll, true);
+      document.removeEventListener("keydown", escape);
+      window.removeEventListener("resize", dismiss);
+      window.removeEventListener("blur", dismiss);
+    };
+  }, [anchor]);
+  if (!anchor || !overlays.current) return null;
+  const entry = values.get(anchor.name);
+  return createPortal(
+    <div
+      ref={popup}
+      className="action-menu url-popover"
+      key={anchor.name}
+      style={{
+        top: anchor.top,
+        left: anchor.left,
+        transform: anchor.above ? "translateY(-100%)" : undefined,
+      }}
+      onMouseEnter={keep}
+      onMouseLeave={leave}
+      role="dialog"
+      aria-label={anchor.name}
+    >
+      <VariableEditor
+        initialValue={entry?.value}
+        secret={
+          entry?.secret ?? (!entry && !!anchor.origin.closest(".token-control"))
+        }
+        name={anchor.name}
+        environment={environment}
+        saveVariable={saveVariable}
+        submit={finish}
+      />
+    </div>,
+    overlays.current,
+  );
+}
+function VariableEditor({
+  secret,
+  initialValue,
+  name,
+  environment,
+  saveVariable,
+  submit,
+}: Pick<Props, "environment" | "saveVariable"> & {
+  name: string;
+  initialValue?: string;
+  secret?: boolean;
+  submit: () => void;
+}) {
+  const valid = variableName.test(name);
+  const editing = initialValue !== undefined;
+  const local = environment?.variables.some((v) => v.name === name);
+  const initialScope = editing && !local ? "" : (environment?.id ?? "");
+  const [scope, select] = useState(initialScope);
+  const [value, setValue] = useState(initialValue ?? "");
+  const changed =
+    !!value.trim() && (value !== initialValue || scope !== initialScope);
+  // All dismissal paths, including tab switches, unmount this keyed form.
+  // Read the latest committed edit once, never on a change of focus within it.
+  const draft = useRef({ scope, value, saveVariable, changed });
+  useLayoutEffect(() => {
+    draft.current = { scope, value, saveVariable, changed };
+  });
+  useLayoutEffect(
+    () => () => {
+      const { scope, value, saveVariable, changed } = draft.current;
+      if (changed)
+        saveVariable(scope, {
+          name,
+          value,
+          ...(secret ? { secret: true } : {}),
+        });
+    },
+    [name],
+  );
+  return (
+    <>
+      <div className="url-popover-title">
+        <Braces />
+        <b className="truncate" title={name}>
+          {name || "Missing name"}
+        </b>
+        {valid && (
+          <div className="url-scopes">
+            {local ? (
+              <small className="truncate" title={environment?.name}>
+                {environment?.name}
+              </small>
+            ) : (
+              <button
+                type="button"
+                disabled={!environment}
+                aria-pressed={!scope}
+                onClick={() => select("")}
+              >
+                Project
+              </button>
+            )}
+            {environment && !local && (
+              <button
+                type="button"
+                title={environment.name}
+                aria-pressed={!!scope}
+                onClick={() => select(environment.id)}
+              >
+                <span className="truncate">{environment.name}</span>
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+      {valid ? (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            submit();
+          }}
+        >
+          <input
+            type={secret ? "password" : "text"}
+            aria-label="Variable value"
+            placeholder="Enter value"
+            value={value}
+            autoComplete="off"
+            spellCheck={false}
+            onChange={(e) => setValue(e.target.value)}
+          />
+        </form>
+      ) : (
+        <p>
+          Use letters, numbers, dots, underscores or hyphens. Start with a
+          letter or underscore.
+        </p>
+      )}
+    </>
+  );
+}

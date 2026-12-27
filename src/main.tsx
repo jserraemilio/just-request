@@ -1180,6 +1180,22 @@ function App({
                     onResize={(size) => patch({ [paneKey]: size })}
                   >
                     <RequestPanel
+                      environment={project.bindings?.environments.find(
+                        (e) => e.id === environment,
+                      )}
+                      saveVariable={(scope, variable) =>
+                        set((state) => {
+                          if (state.session !== session) return state;
+                          const project = state.project;
+                          const bindings = defineVariable(
+                            project.bindings,
+                            scope,
+                            variable,
+                          );
+                          stageBindings(bindings);
+                          return { project: { ...project, bindings } };
+                        })
+                      }
                       r={r}
                       active={active}
                       pane={pane}
@@ -1195,25 +1211,6 @@ function App({
                           />
                           <UrlInput
                             key={active}
-                            environment={project.bindings?.environments.find(
-                              (e) => e.id === environment,
-                            )}
-                            saveVariable={(scope, variable) =>
-                              set((state) => {
-                                if (state.session !== session) return state;
-                                const project = state.project;
-                                return {
-                                  project: {
-                                    ...project,
-                                    bindings: defineVariable(
-                                      project.bindings,
-                                      scope,
-                                      variable,
-                                    ),
-                                  },
-                                };
-                              })
-                            }
                             value={r.url}
                             run={run}
                             update={(url) =>
