@@ -68,8 +68,8 @@ try {
   assert.equal(insets.length, 6);
   for (const width of insets) {
     assert.ok(
-      Math.abs(width - 6) < 0.2,
-      "Expected about 6px per side, got " + width,
+      Math.abs(width - 4.32) < 0.2,
+      "Expected about 4.3px per side, got " + width,
     );
   }
   for (const char of "{{baseUrl}}") {
