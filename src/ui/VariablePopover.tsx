@@ -122,6 +122,7 @@ export function VariablePopover({
     const root = panel.current!;
     let pointer: MouseEvent | undefined;
     let linked: HTMLElement | undefined;
+    let pressed: HTMLElement | undefined;
     function link(chip?: HTMLElement) {
       if (chip === linked) return;
       linked?.removeAttribute("data-definition");
@@ -130,6 +131,7 @@ export function VariablePopover({
     }
     function resetPointer() {
       pointer = undefined;
+      pressed = undefined;
       link();
       leave();
     }
@@ -143,14 +145,24 @@ export function VariablePopover({
       } else link();
     }
     function navigate(e: MouseEvent) {
-      if (!(e.ctrlKey || e.metaKey) || e.button !== 0) return;
+      // Capture the modifier on press, even if it is released before mouseup.
+      // Still require a click on the same chip so dragging away cancels it.
+      const start = pressed;
+      pressed = undefined;
+      if (e.button !== 0) return;
+      const modified = e.ctrlKey || e.metaKey;
+      if (!modified && !(e.type === "click" && start)) return;
       const chip = hit(e);
+      if (e.type === "click" && start && chip !== start) return;
       const name = chip?.dataset.variable ?? chip?.textContent;
       if (!name || !variableName.test(name)) return;
       // Keep native inputs and Monaco from moving the caret before the click.
       e.preventDefault();
-      e.stopPropagation();
-      if (e.type !== "click") return;
+      e.stopImmediatePropagation();
+      if (e.type === "pointerdown") {
+        pressed = chip;
+        return;
+      }
       resetPointer();
       dismiss();
       goToVariable(name);
@@ -189,6 +201,7 @@ export function VariablePopover({
     window.addEventListener("keydown", modifier, true);
     window.addEventListener("keyup", modifier, true);
     window.addEventListener("blur", resetPointer);
+    root.addEventListener("pointercancel", resetPointer);
     root.addEventListener("pointerdown", navigate, true);
     root.addEventListener("click", navigate, true);
     root.addEventListener("mousemove", point, true);
@@ -201,6 +214,7 @@ export function VariablePopover({
       window.removeEventListener("keydown", modifier, true);
       window.removeEventListener("keyup", modifier, true);
       window.removeEventListener("blur", resetPointer);
+      root.removeEventListener("pointercancel", resetPointer);
       root.removeEventListener("pointerdown", navigate, true);
       root.removeEventListener("click", navigate, true);
       root.removeEventListener("mousemove", point, true);

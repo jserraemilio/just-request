@@ -52,7 +52,7 @@ async function close() {
   await dialog.waitFor({ state: "detached" });
 }
 try {
-  await page.goto(server.resolvedUrls.local[0]);
+  await page.goto(process.env.JR_TEST_URL || server.resolvedUrls.local[0]);
   await url.fill("{{baseUrl}}/{{noValue}}?{{pageSize}}={{baseUrl}}");
   await url.blur();
   await address.first().waitFor();
@@ -63,6 +63,18 @@ try {
   await popupInput.press("Control+a");
   assert.ok(await popupInput.isVisible());
   await popupInput.press("Escape");
+  // A fast Ctrl+click can end with keyup before mouseup.
+  await page.keyboard.down("Control");
+  await page.mouse.move(first.x + 5, first.y + 5);
+  await page.mouse.down();
+  await page.keyboard.up("Control");
+  await page.mouse.up();
+  await dialog.locator(".variable-value input:focus").waitFor();
+  assert.equal(
+    await dialog.locator(".variable-row:focus-within > input").inputValue(),
+    "baseUrl",
+  );
+  await close();
   await jump(address.nth(1), "noValue");
   await close();
   await jump(address.first(), "baseUrl");
