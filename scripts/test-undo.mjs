@@ -109,7 +109,40 @@ try {
   await panel.getByText("Headers", { exact: false }).first().click();
   await check(panel.getByPlaceholder("Value").first(), "hello", "enter");
   await panel.getByText("Auth", { exact: true }).click();
-  await check(panel.getByPlaceholder("Enter token"), "", "click");
+  const auth = panel.getByPlaceholder("Enter token");
+  const reveal = panel.getByRole("button", { name: "Show token" });
+  const hide = panel.getByRole("button", { name: "Hide token" });
+  assert.equal(await auth.getAttribute("type"), "password");
+  await reveal.waitFor();
+  await auth.fill("test-literal");
+  await auth.blur();
+  await reveal.click();
+  assert.equal(await auth.getAttribute("type"), "text");
+  assert.equal(
+    await panel.locator(".token-control .url-mirror").innerText(),
+    "test-literal",
+  );
+  await hide.click();
+  await reveal.click();
+  await page.evaluate(() => window.dispatchEvent(new Event("blur")));
+  await reveal.waitFor();
+  await check(auth, "", "click");
+  await reveal.click();
+  await panel.locator(".token-control mark").waitFor();
+  assert.equal(
+    await panel.locator(".token-control mark").innerText(),
+    "baseUrl",
+  );
+  assert.equal(await auth.inputValue(), "{{baseUrl}}");
+  await auth.press("End");
+  await auth.press("Backspace");
+  assert.equal(await auth.inputValue(), "");
+  await auth.press("Control+z");
+  assert.equal(await auth.inputValue(), "{{baseUrl}}");
+  await panel.getByText("Body", { exact: true }).click();
+  await panel.getByText("Auth", { exact: true }).click();
+  assert.equal(await auth.getAttribute("type"), "password");
+  assert.equal(await panel.locator(".token-control .url-mirror").count(), 0);
   await panel.getByText("Body", { exact: true }).click();
   const line = page.locator(".body-editor .view-line").first();
   await line.click();

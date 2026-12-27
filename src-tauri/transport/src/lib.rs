@@ -89,6 +89,7 @@ mod tests {
             assert!(text.contains("post /users?x=1&x=2"));
             assert!(text.contains("host: test.local"));
             assert!(text.contains("user-agent: custom"));
+            assert!(text.contains("authorization: bearer dev-only"));
             conn.write_all(b"HTTP/1.1 422 Unprocessable Entity\r\nContent-Length: 3\r\n\r\nbad")
                 .unwrap();
         });
@@ -99,6 +100,7 @@ mod tests {
             vec![
                 ("Host".into(), "test.local".into()),
                 ("User-Agent".into(), "custom".into()),
+                ("Authorization".into(), "Bearer dev-only".into()),
             ],
             "hello".into(),
         )

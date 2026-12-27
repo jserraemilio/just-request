@@ -1,5 +1,5 @@
 import type { EditorOptions } from "./EditorSettings";
-import { VariableInput } from "./VariableInput";
+import { BearerToken } from "./BearerToken";
 import { SlidersHorizontal, List, Braces, LockKeyhole } from "lucide-react";
 import type { Req } from "../model";
 import { Suspense, type ReactNode } from "react";
@@ -50,18 +50,11 @@ export function RequestPanel({
             />
           </Suspense>
         ) : pane === "Auth" ? (
-          <label className="auth-field">
-            Bearer token
-            <VariableInput
-              type="password"
-              placeholder="Enter token"
-              value={r.token}
-              update={(token) => change({ token })}
-            />
-            <span>
-              Stored in plain text in local recovery and saved projects.
-            </span>
-          </label>
+          <BearerToken
+            key={active}
+            value={r.token}
+            update={(token) => change({ token })}
+          />
         ) : (
           <Fields
             rows={pane === "Params" ? r.params : r.headers}
